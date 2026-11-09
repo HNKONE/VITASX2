@@ -1,7 +1,8 @@
-# EE Lab 0.4.0: packed integer operations
+# EE Lab 0.5.0: MMI and accumulator operations
 
-The lab implements 67 selected PCSX2 MMI functions: the previous 27 logical,
-pack/unpack, permutation and HI/LO moves, plus the 40 operations below. These
+The lab implements 94 selected functions from PCSX2's MMI.cpp: 27 logical,
+pack/unpack, permutation and HI/LO moves, the 40 operations below, and 27
+accumulator/shift/move operations added in 0.5.0. These
 are integer CPU operations; this release adds no renderer or FPU arithmetic.
 
 | Family | Added operations |
@@ -33,11 +34,60 @@ PEXT5 expands packed 5/5/5/1 fields to 8/8/8/8 positions; PPAC5 packs them back.
 The tests check all 65536 16-bit input patterns, with irrelevant upper bits set.
 No colour conversion, display output, or graphics acceleration is implied.
 
+## Added in 0.5.0
+
+| Family | Operations |
+|---|---|
+| Scalar accumulation | MADD, MADDU, MADD1, MADDU1 |
+| Scalar second bank | MULT1, MULTU1, DIV1, DIVU1, MFHI1, MFLO1, MTHI1, MTLO1 |
+| Packed word products/division | PMULTW, PMULTUW, PDIVW, PDIVUW, PMADDUW |
+| Packed halfword products/accumulation | PMULTH, PMADDH, PMSUBH |
+| Broadcast division | PDIVBW |
+| Variable word shifts | PSLLVW, PSRLVW, PSRAVW |
+| Halfword permutation | PREVH |
+| Combined accumulator moves | PMFHL.LW/UW/SLW/LH/SH, PMTHL.LW |
+
+Scalar operations use the low source word. Their destination, when present,
+receives the sign-extended low result word and preserves its upper 64 bits.
+The `1` instructions use HI/LO's upper 64-bit bank, while MADD/MADDU use the
+lower bank; the other bank is preserved. MADD combines HI's and LO's low words
+into a 64-bit accumulator and adds the signed 32x32 product modulo 2^64.
+MADDU uses an unsigned product. Both accumulator halves are sign-extended
+separately back to 64 bits, including for unsigned operations.
+
+PMULTW/PMULTUW and PMADDUW use source word lanes 0 and 2. They return two
+full 64-bit products/sums in the destination; HI and LO hold sign-extended
+high and low words separately. PDIVW/PDIVUW write those HI/LO banks and do
+not write a GPR. Signed division truncates toward zero. INT_MIN / -1 yields
+INT_MIN and remainder zero; division by zero yields quotient -1 (or +1 for a
+negative signed dividend) and the original dividend as remainder. No divide
+exception is raised. PDIVBW divides each of four signed words by rt's low
+signed halfword, writing four quotient/remainder words without sign-extending
+each one to 64 bits.
+
+PMULTH/PMADDH/PMSUBH compute eight signed 16x16 products. HI/LO word order is
+LO[0,1], HI[0,1], LO[2,3], HI[2,3]; accumulation/subtraction wraps per 32-bit
+word. Destination words select LO[0], HI[0], LO[2], HI[2]. A zero destination
+suppresses GPR writes while HI/LO still update. Variable word shifts also use
+lanes 0 and 2, mask each source shift count to five bits, and sign-extend each
+32-bit result to 64 bits, including logical shifts.
+
+PMFHL.LW reads even HI/LO words; UW reads odd words. SLW clamps reconstructed
+signed 64-bit accumulators to signed 32-bit limits. LH selects low halfwords
+of the accumulator words; SH clamps all signed accumulator words to signed
+16-bit limits. PMTHL.LW writes even HI/LO words while preserving odd words.
+Only selectors 0..4 for PMFHL and 0 for PMTHL are accepted; other selectors
+stop as unsupported before any register write.
+
 ## Source binding and checks
 
 `third_party/pcsx2/MMI.cpp` stays byte-identical to the pinned upstream source.
 The extractor follows selected functions' helper dependencies, adds explicit CPU
-parameters and helper-call arguments, and retains operation logic. PLZCW's
+parameters and helper-call arguments. One explicit adaptation changes
+MADD/MADD1 accumulation to unsigned 64-bit addition and converts their signed
+product to unsigned before addition, making wraparound defined in C++ while
+preserving all result bits. The extractor checks the exact source expressions
+before applying this transformation. Other imported operation logic is retained. PLZCW's
 `Common::CountLeadingSignBits` dependency has a small portable implementation.
 Both generated includes and the source hashes are verified at build time.
 
@@ -49,6 +99,18 @@ four 8-bit saturation operations, and all 65536 packed pixel round trips.
 `packed.elf` provides a separate decoded integration sequence and checks its
 register masks, final scalar results and 64 scratchpad bytes.
 
-Packed multiply/divide/accumulate, QFSRV, PMFHL/PMTHL and other unlisted MMI
-operations remain unsupported. Complete EE compatibility and game performance
+The 27 new operation groups use 128 deterministic edge/random samples with eight
+source/destination combinations, all PMFHL selectors and variable shift masks.
+Additional groups check all 65536 PDIVBW divisors, signed accumulator wraparound,
+exact PMFHL saturation boundaries, rejected selectors, unsupported operations
+and a DIV1 in a taken branch's delay slot. The total self-test count is 144.
+`accumulator.elf` runs 26 instructions through signed products, unsigned packed
+accumulation, signed packed division, scalar bank-1 accumulation and partial
+HI/LO transfers. Its verifier checks 96 scratchpad bytes, scalar registers,
+both accumulator banks, instruction count, stop address and exception state.
+
+PMADDW, PMSUBW, PHMADH, PHMSBH, QFSRV and other unlisted MMI operations remain
+unsupported. Their hardware quirks have not been validated here. Accumulator
+latencies, pipeline hazards and EE multiplication hardware quirks are not modeled.
+Complete EE compatibility and game performance
 are not established by these tests.

@@ -89,6 +89,33 @@ PACKED_WORDS = PACKED_PROGRAM + [0] * (64 - len(PACKED_PROGRAM)) + [
     1, 0xffffffff, 1, 0x80000000,
 ]
 
+# Full products -> packed accumulation -> signed division -> bank-1 scalar
+# accumulation -> partial HI/LO write. Six 128-bit results go to scratchpad.
+ACCUMULATOR_PROGRAM = [
+    i(15,0,8,0x0010), i(13,8,8,0x0100),
+    i(0x1e,8,9,0), i(0x1e,8,10,16), i(15,0,17,0x7000),
+    mmi(9,12,9,10,11),          # PMULTW: -7*3 and INT_MIN*-1
+    mmi(0x30,0,0,0,12),        # PMFHL.LW: reconstructed products
+    i(0x1f,17,11,0), i(0x1f,17,12,16),
+    mmi(0x29,0,9,10,13),       # PMADDUW: unsigned products + existing HI/LO
+    i(0x1f,17,13,32),
+    mmi(9,13,9,10,0),          # PDIVW: -7/3 and INT_MIN/-1
+    mmi(9,9,0,0,14), mmi(9,8,0,0,15),
+    i(0x1f,17,14,48), i(0x1f,17,15,64),
+    i(9,0,18,6), i(9,0,19,-7),
+    mmi(0x18,0,18,19,20),      # MULT1: -42
+    mmi(0x20,0,18,18,21),      # MADD1: -42 + 36 = -6
+    mmi(0x12,0,0,0,2), mmi(0x10,0,0,0,4),
+    mmi(0x31,0,12,0,0),        # PMTHL.LW preserves odd HI/LO words
+    mmi(0x30,0,0,0,22), i(0x1f,17,22,80),
+    0x0000000d,
+]
+assert len(ACCUMULATOR_PROGRAM) == 26
+ACCUMULATOR_WORDS = ACCUMULATOR_PROGRAM + [0]*(64-len(ACCUMULATOR_PROGRAM)) + [
+    0xfffffff9,0x13579bdf,0x80000000,0x2468ace0,
+    3,0x11223344,0xffffffff,0x55667788,
+]
+
 
 def write_elf(target, words, handler=None):
     target = Path(target)
@@ -116,3 +143,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[3], SYSTEM_WORDS, SYSTEM_HANDLER)
     if len(sys.argv) > 4:
         write_elf(sys.argv[4], PACKED_WORDS)
+    if len(sys.argv) > 5:
+        write_elf(sys.argv[5], ACCUMULATOR_WORDS)

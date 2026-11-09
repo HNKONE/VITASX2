@@ -219,7 +219,15 @@ bool Cpu::mmi_instruction(u32 at) {
     using Fn = void (*)(Cpu&);
     Fn fn = nullptr;
     switch (group) {
+    case 0: fn = ops::MADD; break; case 1: fn = ops::MADDU; break;
     case 4: fn = ops::PLZCW; break;
+    case 0x10: fn = ops::MFHI1; break; case 0x11: fn = ops::MTHI1; break;
+    case 0x12: fn = ops::MFLO1; break; case 0x13: fn = ops::MTLO1; break;
+    case 0x18: fn = ops::MULT1; break; case 0x19: fn = ops::MULTU1; break;
+    case 0x1a: fn = ops::DIV1; break; case 0x1b: fn = ops::DIVU1; break;
+    case 0x20: fn = ops::MADD1; break; case 0x21: fn = ops::MADDU1; break;
+    case 0x30: if (sub <= 4) fn = ops::PMFHL; break;
+    case 0x31: if (sub == 0) fn = ops::PMTHL; break;
     case 0x34: fn = ops::PSLLH; break; case 0x36: fn = ops::PSRLH; break;
     case 0x37: fn = ops::PSRAH; break; case 0x3c: fn = ops::PSLLW; break;
     case 0x3e: fn = ops::PSRLW; break; case 0x3f: fn = ops::PSRAW; break;
@@ -254,16 +262,23 @@ bool Cpu::mmi_instruction(u32 at) {
         }
     } else if (group == 9) {
         switch (sub) {
+        case 2: fn = ops::PSLLVW; break; case 3: fn = ops::PSRLVW; break;
         case 8: fn = ops::PMFHI; break; case 9: fn = ops::PMFLO; break;
         case 10: fn = ops::PINTH; break; case 14: fn = ops::PCPYLD; break;
+        case 12: fn = ops::PMULTW; break; case 13: fn = ops::PDIVW; break;
+        case 16: fn = ops::PMADDH; break; case 20: fn = ops::PMSUBH; break;
         case 18: fn = ops::PAND; break; case 19: fn = ops::PXOR; break;
         case 26: fn = ops::PEXEH; break; case 30: fn = ops::PEXEW; break;
+        case 27: fn = ops::PREVH; break; case 28: fn = ops::PMULTH; break;
+        case 29: fn = ops::PDIVBW; break;
         case 31: fn = ops::PROT3W; break;
         }
     } else if (group == 0x29) {
         switch (sub) {
+        case 0: fn = ops::PMADDUW; break; case 3: fn = ops::PSRAVW; break;
         case 8: fn = ops::PMTHI; break; case 9: fn = ops::PMTLO; break;
         case 10: fn = ops::PINTEH; break; case 14: fn = ops::PCPYUD; break;
+        case 12: fn = ops::PMULTUW; break; case 13: fn = ops::PDIVUW; break;
         case 18: fn = ops::POR; break; case 19: fn = ops::PNOR; break;
         case 26: fn = ops::PEXCH; break; case 27: fn = ops::PCPYH; break;
         case 30: fn = ops::PEXCW; break;

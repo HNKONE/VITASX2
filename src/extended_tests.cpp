@@ -278,7 +278,7 @@ TestStats extended_tests(Cpu& c, Emit emit, void* context, unsigned first_index)
     check("All 27 MMI ops, 108 destination/alias cases", mmi_ok);
 
     restart(c, {mmi(9, 0, 1, 2, 3), brk});
-    check("Unimplemented MMI multiply stops", c.run(8) == Stop::Unsupported && !c.exception.valid);
+    check("PMADDW remains unsupported", c.run(8) == Stop::Unsupported && !c.exception.valid);
     restart(c, {(0x11u << 26) | 1u, brk});
     check("Malformed COP1 transfer rejected", c.run(8) == Stop::Unsupported);
 

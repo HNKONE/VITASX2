@@ -157,6 +157,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += system.passed; total += system.total;
     const auto packed = mmi_arithmetic_tests(c, emit, context, total);
     passed += packed.passed; total += packed.total;
+    const auto accumulators = mmi_accumulator_tests(c, emit, context, total);
+    passed += accumulators.passed; total += accumulators.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -197,6 +199,24 @@ bool verify_bundled(const Cpu& c, BundledProgram program) {
         return memory_ok && c.fault_pc == base + 68 && c.instructions == 18
             && c.GPR.r[2].UD[0] == 0x7fffffff && c.GPR.r[4].UD[0] == 0x7ffffffe
             && c.GPR.r[13].UD[0] == 0xffffffffffffffffULL && c.GPR.r[13].UD[1] == 0
+            && !c.exception.valid && !c.exception_count;
+    }
+    if (program == BundledProgram::Accumulator) {
+        const u64 expected[]={0xffffffffffffffebULL,0x0000000080000000ULL,
+            0xffffffffffffffebULL,0x0000000080000000ULL,
+            0x00000002ffffffd6ULL,0x8000000000000000ULL,
+            0xfffffffffffffffeULL,0xffffffff80000000ULL,0xffffffffffffffffULL,0,
+            0xffffffffffffffebULL,0x0000000080000000ULL};
+        bool memory_ok=true;
+        for (unsigned i=0;i<12;++i) {
+            u64 value=0;
+            memory_ok &= c.read(Cpu::scratch_base+8*i,8,value) && value==expected[i];
+        }
+        return memory_ok && c.fault_pc==base+100 && c.instructions==26
+            && c.GPR.r[2].UD[0]==0xfffffffffffffffaULL && c.GPR.r[4].UD[0]==0xffffffffffffffffULL
+            && c.GPR.r[20].UD[0]==0xffffffffffffffd6ULL && c.GPR.r[21].UD[0]==0xfffffffffffffffaULL
+            && c.HI.UD[0]==0xffffffffffffffffULL && c.HI.UD[1]==0xffffffff00000000ULL
+            && c.LO.UD[0]==0xffffffffffffffebULL && c.LO.UD[1]==0xffffffff80000000ULL
             && !c.exception.valid && !c.exception_count;
     }
     return c.fault_pc == base + 84 && c.instructions == 22 && c.GPR.r[2].UD[0] == 0x1122340e

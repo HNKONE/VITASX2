@@ -9,9 +9,14 @@
 - License: GPL-3.0-or-later, as stated in the upstream SPDX header.
 - Original sources are retained under `third_party/pcsx2/`.
 - `ee_integer_ops.inc` is mechanically generated from 49 selected functions;
-  `ee_mmi_ops.inc` contains 67 selected MMI functions from `MMI.cpp`, plus
+  `ee_mmi_ops.inc` contains 94 selected functions from `MMI.cpp`, plus
   their required internal helpers. Explicit `Cpu& cpuRegs` parameters and
-  helper-call arguments bind the standalone CPU state; arithmetic logic is retained.
+  helper-call arguments bind the standalone CPU state.
+  MADD/MADD1 have one documented arithmetic adaptation: their accumulator is
+  `u64` and their signed 32x32 product is converted to `u64` before addition,
+  preserving modulo-2^64 result bits without C++ signed-overflow undefined
+  behavior. The extractor checks the exact expressions before replacement.
+  Other imported operation logic is retained.
   A portable leading-sign-bit adapter supplies PLZCW's bit utility.
   Selection, original-file hash and revision are in
   `tools/extract_pcsx2_ops.py`. Other PCSX2 subsystems are not bundled here.
@@ -31,8 +36,8 @@
 ## Assets and test programs
 
 LiveArea images are simple original text/shape assets, without Sony logos.
-`tools/make_smoke_elf.py` builds four original bare-metal tests, including
-exception-handler and packed-arithmetic programs; no Sony SDK, proprietary
+`tools/make_smoke_elf.py` builds five original bare-metal tests, including
+exception-handler, packed-arithmetic and accumulator programs; no Sony SDK, proprietary
 BIOS, game images, keys or game assets are included.
 
 The source and changes in this prototype were prepared with AI assistance.

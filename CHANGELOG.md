@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.5.0 — 2026-11-09
+
+- Add 27 selected PCSX2 MMI.cpp operations: scalar MADD/MADDU and bank-1
+  arithmetic/moves, packed signed/unsigned products/division, PMADDUW,
+  halfword multiply/accumulate/subtract, broadcast division, variable word
+  shifts, PREVH, PMFHL and PMTHL. The imported MMI.cpp total is now 94.
+- Adapt MADD/MADD1 to explicit unsigned 64-bit accumulation to avoid host
+  signed-overflow UB while preserving modulo-2^64 results. Original sources
+  remain unchanged; the checked transformation is part of the extractor.
+- Add 33 test groups, totaling 144: per-op byte/scalar oracles with aliases,
+  65536 PDIVBW divisors, saturation and overflow boundaries, reserved selectors,
+  unsupported controls and branch-delay execution.
+- Add `accumulator.elf`, a 26-instruction integration sequence with both HI/LO
+  banks and 96 scratchpad bytes verified. All five ELF tests run from TRIANGLE.
+- Use versioned log `test-0.5.0.log` and package `00.50`; keep `HNKVITA02`.
+- PMADDW, PMSUBW, PHMADH, PHMSBH and QFSRV remain unsupported. No games,
+  BIOS boot, rendering, audio, JIT or cycle-accurate pipeline are implemented.
+
+Device feedback for 0.4.0: all 111 groups and four bundled ELFs passed on
+PCH-2000 / actual firmware 3.65. The scalar benchmark reported 4.205 guest MIPS
+(237822 us), essentially unchanged from 0.3.0 in single runs.
+Version 0.5.0 awaits device testing.
+
 ## 0.4.0 — 2026-11-09
 
 - Add 40 mechanically extracted PCSX2 MMI operations: wraparound and signed/
@@ -16,7 +39,8 @@
 
 PCH-2000 feedback for 0.3.0: 68/68 groups and all three ELF checks passed,
 including the CP0 handler/ERET scenario. The loop benchmark reported 4.205
-guest MIPS, versus 3.629 for 0.2.0 in single runs. Version 0.4.0 awaits device testing.
+guest MIPS, versus 3.629 for 0.2.0 in single runs. Subsequent 0.4.0 device results
+are recorded under 0.5.0 above.
 
 ## 0.3.0 — 2026-11-09
 
