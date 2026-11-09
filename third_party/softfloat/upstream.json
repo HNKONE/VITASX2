@@ -101,6 +101,36 @@
       "path": "platform.h",
       "upstream": "build/Linux-ARM-VFPv2-GCC/platform.h",
       "git_blob": "df8b305061327a8e23d09563f53cc34e82c53209"
+    },
+    {
+      "path": "source/f32_div.c",
+      "upstream": "source/f32_div.c",
+      "git_blob": "8d44479145b564b3ded8765f67571bdaf348a19b"
+    },
+    {
+      "path": "source/f32_sqrt.c",
+      "upstream": "source/f32_sqrt.c",
+      "git_blob": "9c6a9984651ed9a09ba089f45d497d0b0a755ace"
+    },
+    {
+      "path": "source/s_approxRecip32_1.c",
+      "upstream": "source/s_approxRecip32_1.c",
+      "git_blob": "f4fdbfe5b07622ea4baac8b5a46a871b82fe8959"
+    },
+    {
+      "path": "source/s_approxRecip_1Ks.c",
+      "upstream": "source/s_approxRecip_1Ks.c",
+      "git_blob": "54b1b0fab54643aba9b8d7452c06c18ee139a99e"
+    },
+    {
+      "path": "source/s_approxRecipSqrt32_1.c",
+      "upstream": "source/s_approxRecipSqrt32_1.c",
+      "git_blob": "28eca6495dd0e36fe4d65796470c01d1fac5c5d9"
+    },
+    {
+      "path": "source/s_approxRecipSqrt_1Ks.c",
+      "upstream": "source/s_approxRecipSqrt_1Ks.c",
+      "git_blob": "7a8663b51239c5b94832ecb3927dfd9dd732cee4"
     }
   ]
 }

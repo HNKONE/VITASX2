@@ -194,6 +194,26 @@ ARITHMETIC_WORDS = ARITHMETIC_PROGRAM + [0]*(64-len(ARITHMETIC_PROGRAM)) + [
     0x3fc00000,0x40100000,0x7f7fffff,0x40000000,0x00800000,0x3f000000,
 ]
 
+# DIV/SQRT nearest rounding, negative root, x/0, 0/0 and quiet negative zero.
+# Record results and I/D/SI/SD at each stage; SQRT's EE source is ft.
+DIVIDE_UNIT_PROGRAM = [
+    i(15,0,8,0x0010), i(13,8,8,0x0100), i(15,0,17,0x7000),
+    i(0x31,8,1,0), i(0x31,8,2,4), single(3,1,2,3),
+    i(0x31,8,5,8), single(4,0,5,4), i(0x39,17,3,0), i(0x39,17,4,4),
+    i(0x31,8,6,12), single(4,0,6,7), cop1(2,9,31),
+    i(0x39,17,7,8), i(0x2b,17,9,12),
+    single(3,1,0,8), cop1(2,10,31), i(0x39,17,8,16), i(0x2b,17,10,20),
+    single(3,0,0,9), cop1(2,11,31), i(0x39,17,9,24), i(0x2b,17,11,28),
+    i(0x31,8,10,16), single(4,0,10,11), cop1(2,12,31),
+    i(0x39,17,11,32), i(0x2b,17,12,36),
+    single(3,1,2,12), cop1(2,4,31), i(0x39,17,12,40), i(0x2b,17,4,44),
+    cop1(0,2,3), 0x0000000d,
+]
+assert len(DIVIDE_UNIT_PROGRAM)==34
+DIVIDE_UNIT_WORDS = DIVIDE_UNIT_PROGRAM+[0]*(64-len(DIVIDE_UNIT_PROGRAM))+[
+    0x3f800000,0x40400000,0x40000000,0xc0800000,0x80000000,
+]
+
 
 def write_elf(target, words, handler=None):
     target = Path(target)
@@ -229,3 +249,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[7], CONVERT_WORDS)
     if len(sys.argv) > 8:
         write_elf(sys.argv[8], ARITHMETIC_WORDS)
+    if len(sys.argv) > 9:
+        write_elf(sys.argv[9], DIVIDE_UNIT_WORDS)

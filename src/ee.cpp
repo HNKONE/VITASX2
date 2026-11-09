@@ -268,6 +268,10 @@ bool Cpu::cop1_instruction(u32 at) {
         return true;
     }
     if (format != 16) { fail(Stop::Unsupported, at); return false; }
+    if (fn == 3 || (fn == 4 && fs == 0)) {
+        fpu_div_sqrt(*this,fn == 4);
+        return true;
+    }
     if (fn <= 2 || (fn >= 0x18 && fn <= 0x1a && fd == 0)) {
         fpu_arithmetic(*this,fn <= 2 ? fn : fn - 0x18,fn >= 0x18);
         return true;

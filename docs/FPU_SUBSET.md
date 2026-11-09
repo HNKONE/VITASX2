@@ -1,8 +1,9 @@
-# EE Lab 0.8.0: COP1 subset and arithmetic profile
+# EE Lab 0.9.0: COP1 subset and arithmetic profile
 
-The lab supports 23 instructions beyond the existing MFC1/MTC1/LWC1/SWC1
+The lab supports 25 instructions beyond the existing MFC1/MTC1/LWC1/SWC1
 transfers: 15 added in 0.6.0, two conversions in 0.7.0 and six arithmetic
-operations in 0.8.0. It implements a limited arithmetic profile and no PS2 boot.
+operations in 0.8.0, plus DIV.S/SQRT.S in 0.9.0. It implements a limited
+arithmetic profile and no PS2 boot.
 
 | Family | Instructions |
 |---|---|
@@ -14,6 +15,7 @@ operations in 0.8.0. It implements a limited arithmetic profile and no PS2 boot.
 | Numeric conversions | CVT.S.W, CVT.W.S |
 | Arithmetic to FPR | ADD.S, SUB.S, MUL.S |
 | Arithmetic to ACC | ADDA.S, SUBA.S, MULA.S |
+| Divide unit | DIV.S, SQRT.S |
 
 ## Registers and flags
 
@@ -118,12 +120,40 @@ instruction roles, input normalization and flag layout; arithmetic is not
 mechanically extracted from them.
 
 The backend uses unmodified Berkeley SoftFloat 3e files at revision
-`07ebd29db0cfb55723a79fbbffe99103ef38e305`. Only ADD/SUB/MUL and necessary
+`07ebd29db0cfb55723a79fbbffe99103ef38e305`. ADD/SUB/MUL/DIV/SQRT and necessary
 helpers are compiled. Original file hashes are checked against the vendored
 manifest at every build. Its license is retained and included in the VPK.
 Rounding, tininess and exception state are saved/restored around each call;
 the lab supports one executing CPU/thread, with no concurrent SoftFloat users.
 No host floating-point arithmetic or ARM FP control changes are used by this backend.
+
+## Divide-unit profile added in 0.9.0
+
+DIV.S uses fs/ft and writes fd. SQRT.S uses the EE ft field (bits 20..16),
+writes fd and accepts only fs=0 encodings in this lab. This follows execution
+in the retained FPU.cpp and the pinned x86/iFPU.cpp SQRT path; the generic
+MIPS assembler table is not used to encode the bundled tests.
+
+Both operations normalize inputs as above and use SoftFloat nearest-even
+rounding, independently of stored FCR31 rounding bits. ADD/SUB/MUL continue
+using chop/zero. For example 1/3 gives `0x3eaaaaab` and sqrt(2) gives
+`0x3fb504f3`. The rounding choice follows the pinned PCSX2 divide/sqrt JIT
+paths rather than relying on ambient host floating-point settings.
+
+Every divide-unit operation clears current I/D (`0x30000`) while preserving
+all sticky bits, O/U and C. Division by normalized zero returns signed Fmax,
+with sign from fs XOR ft. A nonzero numerator sets D/SD (`0x10020`); zero/zero
+sets I/SI (`0x20040`). SQRT of normalized signed zero returns the same zero
+sign quietly. A negative nonzero root operand sets I/SI and returns the root
+of its absolute value. Normal operations do not clear existing sticky SI/SD.
+
+Overflowing division results clamp to signed Fmax; subnormal results flush
+to signed zero. These output adjustments do not modify O/U/SO/SU. Nearest
+rounding can promote a value just below the normal boundary to min-normal,
+which remains normal. FPU ACC and unrelated FPRs/GPRs are preserved.
+FPU conditions only update FCR31; no CP0 FPU exception is dispatched.
+These are explicit lab policies; complete PS2 divide-unit hardware behavior
+and extended-exponent accuracy remain unverified.
 
 ## Source and validation
 
@@ -172,6 +202,17 @@ Corpus generation and upstream hashes are checked without network access.
 overflow, underflow and a normal result. Expected BREAK PC=`0x00100080`,
 v0=2, a0/FCR31=`0x18`, ACC=`0x40340000` (2.8125).
 
-DIV, square root, multiply-accumulate/fused arithmetic, other conversions, FPU exception
+Version 0.9.0 adds 16 groups, totaling 216, with 656 DIV and 788 SQRT
+reference vectors. Division uses exact rational quotients and nearest-even
+quantization; roots use integer bit-pattern search and exact squared-midpoint
+comparisons, without Python/host floating-point square roots. Corpora cover
+aliases, zero signs, exponent extremes, all exponent/sign pairs for SQRT and
+initial flags. Directed cases check I/D/SI/SD, O/U preservation, environment
+restoration, canonical SQRT fields and delay-slot budgets.
+`divide_unit.elf` checks 34 executed instructions, 48 scratchpad bytes and
+successive divide/root flags. Expected BREAK PC=`0x00100084`,
+v0=`0x3eaaaaab`, a0/FCR31=`0x60`, ACC=0.
+
+Reciprocal square root, multiply-accumulate/fused arithmetic, other conversions, FPU exception
 dispatch, coprocessor-enable/privilege checks, pipeline hazards and exact cycle
 timing remain unimplemented. This subset cannot execute ordinary PS2 games.

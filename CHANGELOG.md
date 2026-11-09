@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.0 — 2026-11-09
+
+- Add DIV.S/SQRT.S with explicit nearest-even rounding and the documented
+  divide-unit normalization/output profile. SQRT uses the EE ft source field.
+- Add current I/D and sticky SI/SD behavior, signed-zero handling, signed-Fmax
+  zero-division results and sqrt(abs) results for negative nonzero operands.
+  Preserve O/U, unrelated flags, ACC and backend environment state.
+- Extend the same pinned SoftFloat subset by six original files for DIV/SQRT
+  and reciprocal approximation helpers. Verify all 26 upstream file hashes.
+- Add 16 groups, totaling 216, using 656 exact-rational DIV vectors and 788
+  exact squared-midpoint SQRT vectors plus directed state/encoding checks.
+- Add `divide_unit.elf`, verifying 34 instructions, 48 scratchpad bytes,
+  nearest rounding and successive I/D/sticky flag changes. TRIANGLE runs nine ELFs.
+- Use log `test-0.9.0.log` and package `00.90`; keep `HNKVITA02`.
+- Reciprocal sqrt, multiply-accumulate, full PS2 boot and games remain unsupported.
+
+Device feedback for 0.8.0: 200/200 groups and all eight ELFs passed on PCH-2000 /
+actual firmware 3.65. Five benchmark runs passed: median 4.108 guest MIPS
+(243403 us), range 4.102–4.112 (243179–243789 us), about 0.7% below the prior
+series median. The cause is not established. Version 0.9.0 awaits device testing.
+
 ## 0.8.0 — 2026-11-09
 
 - Add ADD/SUB/MUL.S and ADDA/SUBA/MULA.S with a separate resettable FPU ACC.
@@ -20,7 +41,7 @@
 
 Device feedback for 0.7.0: all 180 groups and seven ELFs passed on PCH-2000 /
 actual firmware 3.65. All five benchmark runs passed; median 4.138 guest MIPS
-(241667 us), range 4.125–4.149 (241033–242416 us). Version 0.8.0 awaits device testing.
+(241667 us), range 4.125–4.149 (241033–242416 us). Subsequent 0.8.0 results are above.
 
 ## 0.7.0 — 2026-11-09
 

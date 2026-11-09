@@ -39,14 +39,15 @@
 - Author: John R. Hauser; copyright The Regents of the University of California.
 - License: BSD-style three-clause license, retained in
   `third_party/softfloat/COPYING.txt` and included as `licenses/SoftFloat.txt` in the VPK.
-- Twenty unmodified source/header/license files provide binary32 ADD/SUB/MUL,
+- Twenty-six unmodified source/header/license files provide binary32 ADD/SUB/MUL/DIV/SQRT,
   required helpers and the upstream Linux ARM GCC platform header. File mappings
   and original Git blob hashes are in `third_party/softfloat/upstream.json`;
   `tools/verify_softfloat.py` verifies them at every build. CMake builds the
-  subset with `INLINE_LEVEL=5`; the platform header is shared by native GCC
+  subset with `INLINE_LEVEL=5`; reciprocal approximation helpers support DIV/SQRT.
+  The platform header is shared by native GCC
   and the ARMv7 VitaSDK build. No upstream Makefile or other operations are compiled.
-- `src/fpu_math.cpp` supplies the lab's normalization, chop rounding, output
-  flushing/clamping and guest flag policy. Complete PS2 hardware FPU behavior
+- `src/fpu_math.cpp` supplies the lab's normalization, chop or nearest rounding,
+  output flushing/clamping and guest flag policy. Complete PS2 hardware FPU behavior
   is outside this subset; see `docs/FPU_SUBSET.md`.
 
 ## VitaSDK samples
@@ -62,11 +63,14 @@
 ## Assets and test programs
 
 LiveArea images are simple original text/shape assets, without Sony logos.
-`tools/make_smoke_elf.py` builds eight original bare-metal tests, including
-exception-handler, packed-arithmetic, accumulator, COP1, conversion and FPU arithmetic programs; no Sony SDK, proprietary
+`tools/make_smoke_elf.py` builds nine original bare-metal tests, including
+exception-handler, packed-arithmetic, accumulator, COP1, conversion, FPU arithmetic
+and divide-unit programs; no Sony SDK, proprietary
 BIOS, game images, keys or game assets are included.
 `tools/make_fpu_vectors.py` creates original arithmetic vectors using exact
 rational calculations, independently of the software floating-point backend.
+`tools/make_fpu_unit_vectors.py` uses exact quotients and squared-midpoint
+search to generate independent DIV/SQRT vectors.
 
 The source and changes in this prototype were prepared with AI assistance.
 No contribution or automated issue/PR has been submitted to the PCSX2 project.
