@@ -117,6 +117,42 @@ ACCUMULATOR_WORDS = ACCUMULATOR_PROGRAM + [0]*(64-len(ACCUMULATOR_PROGRAM)) + [
 ]
 
 
+def cop1(format, rt, fs, fd=0, fn=0):
+    return (0x11 << 26) | (format << 21) | (rt << 16) | (fs << 11) | (fd << 6) | fn
+
+
+def single(fn, fs, ft=0, fd=0):
+    return cop1(16, ft, fs, fd, fn)
+
+
+def bc1(kind, offset):
+    return cop1(8, kind, 0) | (offset & 0xffff)
+
+
+# Exercise all four branch kinds, four comparisons, raw payload preservation,
+# MIN/MAX raw-bit ordering and FCR31 flag preservation. Invalid words must
+# either be jumped over or annulled; executing one is always a failure.
+COP1_PROGRAM = [
+    i(15,0,8,0x0010), i(13,8,8,0x0100),
+    i(0x31,8,1,0), i(0x31,8,2,4), i(0x31,8,3,8), i(0x31,8,4,12),
+    i(15,0,9,3), i(13,9,9,0xc078), cop1(6,9,31),
+    single(5,1,fd=5), single(7,2,fd=6), single(6,3,fd=7),
+    single(0x32,1,2), bc1(1,2), i(9,2,2,1), 0xffffffff,
+    single(0x32,3,4), bc1(2,2), 0xffffffff,
+    single(0x29,1,2,8), single(0x28,3,4,9),
+    single(0x34,6,1), bc1(0,2), i(9,2,2,2), 0xffffffff,
+    single(0x36,8,5), bc1(3,2), i(9,2,2,4), 0xffffffff,
+    cop1(2,4,31), i(15,0,17,0x7000),
+    i(0x39,17,5,0), i(0x39,17,6,4), i(0x39,17,7,8),
+    i(0x39,17,8,12), i(0x39,17,9,16), i(0x2b,17,4,20),
+    0x0000000d,
+]
+assert len(COP1_PROGRAM) == 38
+COP1_WORDS = COP1_PROGRAM + [0]*(64-len(COP1_PROGRAM)) + [
+    0x80000000,0x00000001,0x7fc12345,0x7f7fffff,
+]
+
+
 def write_elf(target, words, handler=None):
     target = Path(target)
     ident = b"\x7fELF" + bytes([1, 1, 1]) + bytes(9)
@@ -145,3 +181,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[4], PACKED_WORDS)
     if len(sys.argv) > 5:
         write_elf(sys.argv[5], ACCUMULATOR_WORDS)
+    if len(sys.argv) > 6:
+        write_elf(sys.argv[6], COP1_WORDS)

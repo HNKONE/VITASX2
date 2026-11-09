@@ -9,7 +9,8 @@ TestStats extended_tests(Cpu& cpu, Emit emit, void* context, unsigned first_inde
 TestStats system_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
 TestStats mmi_arithmetic_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
 TestStats mmi_accumulator_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
-enum class BundledProgram { Smoke, Extended, System, Packed, Accumulator };
+TestStats fpu_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
+enum class BundledProgram { Smoke, Extended, System, Packed, Accumulator, Cop1 };
 void configure_bundled(Cpu& cpu, BundledProgram program);
 bool verify_bundled(const Cpu& cpu, BundledProgram program);
 bool self_tests(Cpu& cpu, Emit emit, void* context);

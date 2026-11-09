@@ -59,6 +59,7 @@ public:
     static constexpr u32 status_exl = 1u << 1;
     static constexpr u32 status_erl = 1u << 2;
     static constexpr u32 status_bev = 1u << 22;
+    static constexpr u32 fpu_condition = 1u << 23;
     Cpu();
     bool ready() const { return static_cast<bool>(ram_); }
     void reset(u32 entry = 0x00100000);
@@ -73,7 +74,8 @@ public:
 
     struct { Gpr r[32]; } GPR{};
     Gpr HI{}, LO{};
-    u32 fpr[32]{}; // Raw COP1 transfer bits; floating-point arithmetic is unsupported.
+    u32 fpr[32]{}; // Raw bits; scalar FPU arithmetic is still unsupported.
+    u32 fcr31 = 0; // Lab reset; control flags and one COP1 condition bit.
     ExceptionState exception{};
     Cp0State cp0{};
     ExceptionMode exception_mode = ExceptionMode::Stop;
@@ -93,6 +95,7 @@ private:
     const u8* memory(u32 address, std::size_t count) const;
     u8* memory(u32 address, std::size_t count);
     bool cop0_instruction(u32 instruction_pc);
+    bool cop1_instruction(u32 instruction_pc);
     bool memory_instruction(unsigned opcode, u32 instruction_pc);
     bool mmi_instruction(u32 instruction_pc);
     void checked_arithmetic(unsigned destination, u64 left, u64 right, bool wide, bool subtract, u32 at);

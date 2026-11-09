@@ -159,6 +159,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += packed.passed; total += packed.total;
     const auto accumulators = mmi_accumulator_tests(c, emit, context, total);
     passed += accumulators.passed; total += accumulators.total;
+    const auto fpu = fpu_tests(c, emit, context, total);
+    passed += fpu.passed; total += fpu.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -219,6 +221,18 @@ bool verify_bundled(const Cpu& c, BundledProgram program) {
             && c.LO.UD[0]==0xffffffffffffffebULL && c.LO.UD[1]==0xffffffff80000000ULL
             && !c.exception.valid && !c.exception_count;
     }
+    if (program == BundledProgram::Cop1) {
+        const u32 expected[]={0,0x80000001,0x7fc12345,0x80000000,0x7fc12345,0x00830078};
+        bool memory_ok=true;
+        for (unsigned i=0;i<6;++i) {
+            u64 value=0;
+            memory_ok &= c.read(Cpu::scratch_base+4*i,4,value) && value==expected[i];
+        }
+        return memory_ok && c.fault_pc==base+148 && c.instructions==34
+            && c.GPR.r[2].UD[0]==7 && c.GPR.r[4].UD[0]==0x00830078 && c.fcr31==0x00830078
+            && c.fpr[5]==0 && c.fpr[6]==0x80000001 && c.fpr[7]==0x7fc12345
+            && c.fpr[8]==0x80000000 && c.fpr[9]==0x7fc12345 && !c.exception.valid && !c.exception_count;
+    }
     return c.fault_pc == base + 84 && c.instructions == 22 && c.GPR.r[2].UD[0] == 0x1122340e
         && c.GPR.r[4].UD[0] == 0xca && c.GPR.r[14].UD[0] == 0x11223344
         && c.GPR.r[12].UD[0] == 0x11223344 && c.GPR.r[12].UD[1] == 0xffffffffaabbccddULL
@@ -229,6 +243,10 @@ void report_cpu(const Cpu& c, Emit emit, void* context) {
     char line[180];
     std::snprintf(line, sizeof(line), "%s PC=%08x OP=%08x ADDR=%08x", stop_name(c.stop), unsigned(c.fault_pc), unsigned(c.code), unsigned(c.fault_address));
     emit(context, line);
+    if (c.fcr31) {
+        std::snprintf(line, sizeof(line), "FCR31=%08x C=%u",unsigned(c.fcr31),unsigned(bool(c.fcr31 & Cpu::fpu_condition)));
+        emit(context, line);
+    }
     if (c.exception.valid) {
         std::snprintf(line, sizeof(line), "Last EE event: Cause=%08x EPC=%08x BadVAddr=%08x BD=%u",
             unsigned(c.exception.cause), unsigned(c.exception.epc), unsigned(c.exception.bad_vaddr),

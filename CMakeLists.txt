@@ -7,7 +7,7 @@ if(VITASX2_VITA AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   endif()
   set(CMAKE_TOOLCHAIN_FILE "$ENV{VITASDK}/share/vita.toolchain.cmake" CACHE FILEPATH "Vita toolchain")
 endif()
-project(VITASX2 VERSION 0.5.0 LANGUAGES C CXX)
+project(VITASX2 VERSION 0.6.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -16,16 +16,16 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_custom_target(verify_upstream ALL
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/extract_pcsx2_ops.py" --check
   VERBATIM)
-add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp)
+add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp)
 add_dependencies(ee_core verify_upstream)
 target_include_directories(ee_core PUBLIC include PRIVATE third_party/pcsx2)
 # PCSX2 represents register lanes with a union. Preserve its aliasing model.
 target_compile_options(ee_core PRIVATE -Wall -Wextra -Wno-unused-parameter -fno-strict-aliasing)
 
-add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf"
-  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_smoke_elf.py" "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf"
+add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf"
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_smoke_elf.py" "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf"
   DEPENDS tools/make_smoke_elf.py VERBATIM)
-add_custom_target(smoke_elf ALL DEPENDS "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf")
+add_custom_target(smoke_elf ALL DEPENDS "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf")
 
 if(VITASX2_VITA)
   include("${VITASDK}/share/vita.cmake" REQUIRED)
@@ -36,12 +36,13 @@ if(VITASX2_VITA)
   add_dependencies(vitasx2 smoke_elf)
   vita_create_self(eboot.bin vitasx2)
   vita_create_vpk(VITASX2.vpk HNKVITA02 eboot.bin
-    VERSION 00.50 NAME "VITASX2 EE Lab"
+    VERSION 00.60 NAME "VITASX2 EE Lab"
     FILE "${CMAKE_BINARY_DIR}/smoke.elf" smoke.elf
     FILE "${CMAKE_BINARY_DIR}/extended.elf" extended.elf
     FILE "${CMAKE_BINARY_DIR}/system.elf" system.elf
     FILE "${CMAKE_BINARY_DIR}/packed.elf" packed.elf
     FILE "${CMAKE_BINARY_DIR}/accumulator.elf" accumulator.elf
+    FILE "${CMAKE_BINARY_DIR}/cop1.elf" cop1.elf
     FILE assets/icon0.png sce_sys/icon0.png
     FILE assets/bg.png sce_sys/livearea/contents/bg.png
     FILE assets/startup.png sce_sys/livearea/contents/startup.png
@@ -63,4 +64,5 @@ else()
   add_test(NAME system_elf COMMAND vitasx2_host --system-check "${CMAKE_BINARY_DIR}/system.elf")
   add_test(NAME packed_elf COMMAND vitasx2_host --packed-check "${CMAKE_BINARY_DIR}/packed.elf")
   add_test(NAME accumulator_elf COMMAND vitasx2_host --accumulator-check "${CMAKE_BINARY_DIR}/accumulator.elf")
+  add_test(NAME cop1_elf COMMAND vitasx2_host --cop1-check "${CMAKE_BINARY_DIR}/cop1.elf")
 endif()

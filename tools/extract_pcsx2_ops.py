@@ -27,6 +27,10 @@ PMULTH PMADDH PMSUBH PDIVBW PREVH PMFHL PMTHL""".split()
 MMI_SOURCE = ROOT / "third_party/pcsx2/MMI.cpp"
 MMI_OUTPUT = ROOT / "third_party/pcsx2/ee_mmi_ops.inc"
 MMI_SHA256 = "5b5a045dfbf896bc470d8aed658dfc492a07a5b74859a0d7832b2969f539159a"
+FPU_SOURCE = ROOT / "third_party/pcsx2/FPU.cpp"
+FPU_OUTPUT = ROOT / "third_party/pcsx2/ee_fpu_ops.inc"
+FPU_SHA256 = "204dcb290f9f56e9112622ab313ef12d2192eda5b43d24efcf2dbc8ca3fa7344"
+FPU_NAMES = "ABS_S MOV_S NEG_S MAX_S MIN_S C_F CFC1 CTC1".split()
 
 
 def generate(path=SOURCE, digest=SHA256, names=NAMES):
@@ -48,7 +52,7 @@ def generate(path=SOURCE, digest=SHA256, names=NAMES):
     def extract(name):
         if name in definitions:
             return definitions[name]
-        match = re.search(r"\bvoid\s+" + re.escape(name) + r"\s*\(([^)]*)\)\s*\{", source)
+        match = re.search(r"\b(void|u32)\s+" + re.escape(name) + r"\s*\(([^)]*)\)\s*\{", source)
         if not match:
             raise SystemExit("Missing operation: " + name)
         depth = 1
@@ -59,7 +63,7 @@ def generate(path=SOURCE, digest=SHA256, names=NAMES):
                 depth -= 1
             if depth == 0:
                 body = source[match.end() - 1:item.end()]
-                definitions[name] = (match.group(1).strip(), body)
+                definitions[name] = (match.group(1), match.group(2).strip(), body)
                 return definitions[name]
         else:
             raise SystemExit("Unterminated operation: " + name)
@@ -75,8 +79,8 @@ def generate(path=SOURCE, digest=SHA256, names=NAMES):
         if name in visiting:
             raise SystemExit("Recursive operation dependency: " + name)
         visiting.add(name)
-        _, body = extract(name)
-        helpers = re.findall(r"\b(_P\w+|PMFHL_CLAMP)\s*\(", protected.sub("", body))
+        _, _, body = extract(name)
+        helpers = re.findall(r"\b(_P\w+|PMFHL_CLAMP|fp_min|fp_max)\s*\(", protected.sub("", body))
         for helper in dict.fromkeys(helpers):
             visit(helper)
         visiting.remove(name)
@@ -87,7 +91,13 @@ def generate(path=SOURCE, digest=SHA256, names=NAMES):
     helpers = [name for name in order if name not in names]
     binding = re.compile(protected.pattern + r'|\b(' + '|'.join(map(re.escape, helpers)) + r')\s*\(', re.S) if helpers else None
     for name in order:
-        params, body = definitions[name]
+        result_type, params, body = definitions[name]
+        if path == FPU_SOURCE:
+            # Bind the two control-register references to the standalone state.
+            body = body.replace("fpuRegs.fprc[31]", "cpuRegs.fcr31")
+            body = body.replace("fpuRegs.fprc[_Fs_]", "cpuRegs.fcr31")
+            if "fpuRegs" in protected.sub("", body):
+                raise SystemExit("Unbound FPU state: " + name)
         if name in ("MADD", "MADD1"):
             # Signed 32x32 multiplication fits s64, but adding it to an arbitrary
             # signed accumulator does not. Preserve the EE's low 64 result bits.
@@ -102,7 +112,7 @@ def generate(path=SOURCE, digest=SHA256, names=NAMES):
         if binding:
             body = binding.sub(lambda match: match.group(1) + "(cpuRegs, " if match.group(1) else match.group(), body)
         params = "Cpu& cpuRegs" + (", " + params if params else "")
-        parts.append(f"void {name}({params}) {body}\n")
+        parts.append(f"{result_type} {name}({params}) {body}\n")
     return "\n".join(parts)
 
 
@@ -111,11 +121,12 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     for path, digest, names, output in [(SOURCE, SHA256, NAMES, OUTPUT),
-                                        (MMI_SOURCE, MMI_SHA256, MMI_NAMES, MMI_OUTPUT)]:
+                                        (MMI_SOURCE, MMI_SHA256, MMI_NAMES, MMI_OUTPUT),
+                                        (FPU_SOURCE, FPU_SHA256, FPU_NAMES, FPU_OUTPUT)]:
         result = generate(path, digest, names)
         if args.check:
             if not output.exists() or output.read_text() != result:
                 raise SystemExit(f"Generated operation file is stale: {output}")
         else:
             output.write_text(result)
-    print(f"Verified {len(NAMES)} integer + {len(MMI_NAMES)} MMI PCSX2 operations from {REVISION}")
+    print(f"Verified {len(NAMES)} integer + {len(MMI_NAMES)} MMI + {len(FPU_NAMES)} FPU PCSX2 operations from {REVISION}")

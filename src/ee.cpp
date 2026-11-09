@@ -3,6 +3,7 @@
 
 #include <cstring>
 #include <new>
+#include <algorithm>
 
 namespace vitasx2 {
 namespace ops {
@@ -24,6 +25,29 @@ unsigned CountLeadingSignBits(s32 value) {
 #define _ImmU_ (cpuRegs.code & 0xffff)
 #include "ee_integer_ops.inc"
 #include "ee_mmi_ops.inc"
+#define _Fs_ ((cpuRegs.code >> 11) & 31)
+#define _Ft_ ((cpuRegs.code >> 16) & 31)
+#define _Fd_ ((cpuRegs.code >> 6) & 31)
+#define _FsValUl_ cpuRegs.fpr[_Fs_]
+#define _FtValUl_ cpuRegs.fpr[_Ft_]
+#define _FdValUl_ cpuRegs.fpr[_Fd_]
+#define _ContVal_ cpuRegs.fcr31
+#define FPUflagC Cpu::fpu_condition
+#define FPUflagO 0x00008000u
+#define FPUflagU 0x00004000u
+#define clearFPUFlags(flags) { _ContVal_ &= ~(flags); }
+#include "ee_fpu_ops.inc"
+#undef clearFPUFlags
+#undef FPUflagU
+#undef FPUflagO
+#undef FPUflagC
+#undef _ContVal_
+#undef _FdValUl_
+#undef _FtValUl_
+#undef _FsValUl_
+#undef _Fd_
+#undef _Ft_
+#undef _Fs_
 #undef _Rs_
 #undef _Rt_
 #undef _Rd_
@@ -52,6 +76,7 @@ void Cpu::reset(u32 entry) {
     std::memset(&HI, 0, sizeof(HI));
     std::memset(&LO, 0, sizeof(LO));
     std::memset(fpr, 0, sizeof(fpr));
+    fcr31 = 0;
     exception = {};
     cp0 = {};
     exception_mode = ExceptionMode::Stop;
@@ -212,6 +237,48 @@ void Cpu::checked_arithmetic(unsigned destination, u64 left, u64 right, bool wid
         : (~(left ^ right) & (left ^ result) & sign) != 0;
     if (overflow) { raise(12, at); return; }
     if (destination) GPR.r[destination].UD[0] = wide ? result : u64(s64(s32(result)));
+}
+
+bool Cpu::cop1_instruction(u32 at) {
+    const unsigned format = (code >> 21) & 31, rt = (code >> 16) & 31;
+    const unsigned fs = (code >> 11) & 31, fd = (code >> 6) & 31, fn = code & 63;
+    if (format == 0 || format == 2 || format == 4 || format == 6) {
+        if (code & 0x7ff) { fail(Stop::Unsupported, at); return false; }
+        switch (format) {
+        case 0: if (rt) GPR.r[rt].UD[0] = u64(s64(s32(fpr[fs]))); break;
+        case 2: ops::CFC1(*this); break;
+        case 4: fpr[fs] = GPR.r[rt].UL[0]; break;
+        case 6: ops::CTC1(*this); break;
+        }
+        return true;
+    }
+    if (format != 16) { fail(Stop::Unsupported, at); return false; }
+    using Fn = void (*)(Cpu&);
+    Fn operation = nullptr;
+    if (fn >= 5 && fn <= 7 && rt == 0) {
+        if (fn == 5) operation = ops::ABS_S;
+        else if (fn == 6) operation = ops::MOV_S;
+        else operation = ops::NEG_S;
+    } else if (fn == 0x28) operation = ops::MAX_S;
+    else if (fn == 0x29) operation = ops::MIN_S;
+    else if (fd == 0 && fn == 0x30) operation = ops::C_F;
+    else if (fd == 0 && (fn == 0x32 || fn == 0x34 || fn == 0x36)) {
+        // Match pinned PCSX2 fpuDouble comparison inputs without host floats:
+        // exponent 0 becomes signed zero, exponent 255 becomes signed Fmax.
+        auto ordered = [](u32 bits) {
+            const u32 exponent = bits & 0x7f800000u;
+            if (!exponent) return 0x80000000u; // Both zero signs compare equal.
+            if (exponent == 0x7f800000u) bits = (bits & 0x80000000u) | 0x7f7fffffu;
+            return bits & 0x80000000u ? ~bits : bits ^ 0x80000000u;
+        };
+        const u32 left = ordered(fpr[fs]), right = ordered(fpr[rt]);
+        const bool condition = fn == 0x32 ? left == right : fn == 0x34 ? left < right : left <= right;
+        fcr31 = (fcr31 & ~fpu_condition) | (condition ? fpu_condition : 0);
+        return true;
+    }
+    if (!operation) { fail(Stop::Unsupported, at); return false; }
+    operation(*this);
+    return true;
 }
 
 bool Cpu::mmi_instruction(u32 at) {
@@ -395,7 +462,8 @@ bool Cpu::step() {
     const unsigned fn = code & 63;
     const bool was_delay = delay_slot;
     const bool is_branch = (op == 1 && rt <= 3) || op == 2 || op == 3 || (op >= 4 && op <= 7)
-        || (op >= 0x14 && op <= 0x17) || (op == 0 && (fn == 8 || fn == 9));
+        || (op >= 0x14 && op <= 0x17) || (op == 0 && (fn == 8 || fn == 9))
+        || (op == 0x11 && rs == 8 && rt <= 3);
     if (was_delay && is_branch) {
         // Branches in delay slots are not implemented; do not silently guess.
         fail(Stop::Unsupported, at);
@@ -511,11 +579,11 @@ bool Cpu::step() {
         case 0x0e: ops::XORI(*this); break;
         case 0x0f: ops::LUI(*this); break;
         case 0x10: cop0_instruction(at); break;
-        case 0x11: // Only raw MFC1/MTC1 transfers, not floating-point arithmetic.
-            if ((code & 0x7ff) != 0) unsupported();
-            else if (rs == 0) { if (rt) GPR.r[rt].UD[0] = u64(s64(s32(fpr[rd]))); }
-            else if (rs == 4) fpr[rd] = GPR.r[rt].UL[0];
-            else unsupported();
+        case 0x11:
+            if (rs == 8) {
+                if (rt > 3) unsupported();
+                else branch(bool(fcr31 & fpu_condition) == bool(rt & 1), rt & 2);
+            } else cop1_instruction(at);
             break;
         case 0x18: checked_arithmetic(rt, GPR.r[rs].UD[0], u64(s64(s16(code))), true, false, at); break;
         case 0x19: ops::DADDIU(*this); break;

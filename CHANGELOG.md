@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.0 — 2026-11-09
+
+- Add 15 COP1 instructions: CFC1/CTC1, BC1F/T/FL/TL, ABS/MOV/NEG.S,
+  MIN/MAX.S and C.F/EQ/LT/LE.S. Add raw FCR31 state and reset behavior.
+- Retain pinned original PCSX2 FPU.cpp and extract eight selected operations
+  with explicit CPU/control-state bindings; verify its hash during every build.
+- Implement comparisons through integer keys with the pinned interpreter's
+  denormal-to-zero and exponent-255-to-Fmax normalization, avoiding host FPU
+  settings. Add COP1 branches to delay-slot rejection and normal branch handling.
+- Add 26 self-test groups, totaling 170: bit-pattern/flag oracles, all control
+  indices, branch conditions, annul, backward offsets, budgets and delay faults.
+- Add `cop1.elf`, verifying 34 executed instructions, four branch kinds, raw
+  payloads, control flags and 24 scratchpad bytes. TRIANGLE now runs six ELFs.
+- Use versioned log `test-0.6.0.log` and package `00.60`; keep `HNKVITA02`.
+- General FPU arithmetic, conversions, FPU exceptions and PS2 games remain
+  unsupported. This is a control/bit/comparison subset, not a complete FPU.
+
+Device feedback for 0.5.0: all 144 groups and five bundled ELFs passed on
+PCH-2000 / actual firmware 3.65. Benchmark: 4.208 guest MIPS (237646 us),
+essentially unchanged from 0.4.0 in single runs. The system ELF's one SYSCALL
+was handled and returned through ERET as expected. Version 0.6.0 awaits device testing.
+
 ## 0.5.0 — 2026-11-09
 
 - Add 27 selected PCSX2 MMI.cpp operations: scalar MADD/MADDU and bank-1
@@ -21,7 +43,7 @@
 Device feedback for 0.4.0: all 111 groups and four bundled ELFs passed on
 PCH-2000 / actual firmware 3.65. The scalar benchmark reported 4.205 guest MIPS
 (237822 us), essentially unchanged from 0.3.0 in single runs.
-Version 0.5.0 awaits device testing.
+Subsequent 0.5.0 device results are recorded under 0.6.0 above.
 
 ## 0.4.0 — 2026-11-09
 
