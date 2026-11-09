@@ -371,6 +371,7 @@ bool Cpu::mmi_instruction(u32 at) {
         }
     } else if (group == 9) {
         switch (sub) {
+        case 0: fn = ops::PMADDW; break; case 4: fn = ops::PMSUBW; break;
         case 2: fn = ops::PSLLVW; break; case 3: fn = ops::PSRLVW; break;
         case 8: fn = ops::PMFHI; break; case 9: fn = ops::PMFLO; break;
         case 10: fn = ops::PINTH; break; case 14: fn = ops::PCPYLD; break;

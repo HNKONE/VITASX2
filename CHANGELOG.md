@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.12.0 — 2026-11-09
+
+- Add PMADDW/PMSUBW and their helpers: 99 imported MMI functions total.
+- Retain the pinned interpreter's unusual high-word division by 2^32-1 and
+  lower-bank, operand-order-dependent PMADDW correction. Explicitly define
+  originally undefined signed shifts/overflows using modular intermediates,
+  signed interpretation and low-word sign extension. These hardware quirks
+  and the chosen overflow profile remain unverified on PS2 hardware.
+- Add 16 groups (265 total), with 944 exact big-integer reference input sets
+  per instruction, both banks, aliases, zero destinations, negative quotients,
+  wraparound, carry/borrow separation, delay slots and dependent instructions.
+- Add `word_mac.elf`: 30 instructions, 144 checked scratchpad bytes and exact
+  HI/LO/scalar/exception checks. TRIANGLE runs twelve bundled ELFs.
+- Replace obsolete unsupported-instruction checks with reserved MMI2 controls.
+- Use log `test-0.12.0.log`, package `01.20`, and the same `HNKVITA02` title ID.
+- PS2 boot, devices, graphics/audio, JIT and game execution remain unimplemented.
+
+Device feedback for 0.11.0: 249/249 groups and all eleven ELFs passed on PCH-2000 /
+actual firmware 3.65. Five benchmark runs passed: median 4.142 guest MIPS
+(241404 us), range 4.130–4.148 (241053–242125 us), about 0.7% above 0.10.0's
+series median. The cause is not established. Version 0.12.0 awaits device testing.
+
 ## 0.11.0 — 2026-11-09
 
 - Add PHMADH/PHMSBH from the pinned interpreter, with exact pair-result and
@@ -18,7 +40,7 @@
 Device feedback for 0.10.0: 236/236 groups and all ten ELFs passed on PCH-2000 /
 actual firmware 3.65. All five benchmark runs passed: median 4.115 guest MIPS
 (243007 us), range 4.111–4.118 (242856–243230 us), about 0.3% below the 0.9.0
-series median. The cause is not established. Version 0.11.0 awaits device testing.
+series median. The cause is not established. Subsequent 0.11.0 device results are above.
 
 ## 0.10.0 — 2026-11-09
 

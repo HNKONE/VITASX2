@@ -7,7 +7,7 @@ if(VITASX2_VITA AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   endif()
   set(CMAKE_TOOLCHAIN_FILE "$ENV{VITASDK}/share/vita.toolchain.cmake" CACHE FILEPATH "Vita toolchain")
 endif()
-project(VITASX2 VERSION 0.11.0 LANGUAGES C CXX)
+project(VITASX2 VERSION 0.12.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -19,6 +19,7 @@ add_custom_target(verify_upstream ALL
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_fpu_vectors.py" --check
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_fpu_unit_vectors.py" --check
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_fpu_accumulate_vectors.py" --check
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_word_mac_vectors.py" --check
   VERBATIM)
 set(SF_ROOT "${CMAKE_SOURCE_DIR}/third_party/softfloat")
 add_library(softfloat STATIC
@@ -34,17 +35,17 @@ target_include_directories(softfloat PUBLIC ${SF_ROOT}/source/include PRIVATE ${
 target_compile_definitions(softfloat PRIVATE INLINE_LEVEL=5)
 set_property(TARGET softfloat PROPERTY C_STANDARD 99)
 add_dependencies(softfloat verify_upstream)
-add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp src/fpu_unit_tests.cpp src/fpu_accumulate_tests.cpp src/mmi_horizontal_tests.cpp)
+add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp src/fpu_unit_tests.cpp src/fpu_accumulate_tests.cpp src/mmi_horizontal_tests.cpp src/mmi_word_mac_tests.cpp)
 target_link_libraries(ee_core PRIVATE softfloat)
 add_dependencies(ee_core verify_upstream)
 target_include_directories(ee_core PUBLIC include PRIVATE third_party/pcsx2)
 # PCSX2 represents register lanes with a union. Preserve its aliasing model.
 target_compile_options(ee_core PRIVATE -Wall -Wextra -Wno-unused-parameter -fno-strict-aliasing)
 
-add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf" "${CMAKE_BINARY_DIR}/arithmetic.elf" "${CMAKE_BINARY_DIR}/divide_unit.elf" "${CMAKE_BINARY_DIR}/composed.elf" "${CMAKE_BINARY_DIR}/horizontal.elf"
-  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_smoke_elf.py" "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf" "${CMAKE_BINARY_DIR}/arithmetic.elf" "${CMAKE_BINARY_DIR}/divide_unit.elf" "${CMAKE_BINARY_DIR}/composed.elf" "${CMAKE_BINARY_DIR}/horizontal.elf"
+add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf" "${CMAKE_BINARY_DIR}/arithmetic.elf" "${CMAKE_BINARY_DIR}/divide_unit.elf" "${CMAKE_BINARY_DIR}/composed.elf" "${CMAKE_BINARY_DIR}/horizontal.elf" "${CMAKE_BINARY_DIR}/word_mac.elf"
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_smoke_elf.py" "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf" "${CMAKE_BINARY_DIR}/arithmetic.elf" "${CMAKE_BINARY_DIR}/divide_unit.elf" "${CMAKE_BINARY_DIR}/composed.elf" "${CMAKE_BINARY_DIR}/horizontal.elf" "${CMAKE_BINARY_DIR}/word_mac.elf"
   DEPENDS tools/make_smoke_elf.py VERBATIM)
-add_custom_target(smoke_elf ALL DEPENDS "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf" "${CMAKE_BINARY_DIR}/arithmetic.elf" "${CMAKE_BINARY_DIR}/divide_unit.elf" "${CMAKE_BINARY_DIR}/composed.elf" "${CMAKE_BINARY_DIR}/horizontal.elf")
+add_custom_target(smoke_elf ALL DEPENDS "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf" "${CMAKE_BINARY_DIR}/arithmetic.elf" "${CMAKE_BINARY_DIR}/divide_unit.elf" "${CMAKE_BINARY_DIR}/composed.elf" "${CMAKE_BINARY_DIR}/horizontal.elf" "${CMAKE_BINARY_DIR}/word_mac.elf")
 
 if(VITASX2_VITA)
   include("${VITASDK}/share/vita.cmake" REQUIRED)
@@ -55,7 +56,7 @@ if(VITASX2_VITA)
   add_dependencies(vitasx2 smoke_elf)
   vita_create_self(eboot.bin vitasx2)
   vita_create_vpk(VITASX2.vpk HNKVITA02 eboot.bin
-    VERSION 01.10 NAME "VITASX2 EE Lab"
+    VERSION 01.20 NAME "VITASX2 EE Lab"
     FILE "${CMAKE_BINARY_DIR}/smoke.elf" smoke.elf
     FILE "${CMAKE_BINARY_DIR}/extended.elf" extended.elf
     FILE "${CMAKE_BINARY_DIR}/system.elf" system.elf
@@ -67,6 +68,7 @@ if(VITASX2_VITA)
     FILE "${CMAKE_BINARY_DIR}/divide_unit.elf" divide_unit.elf
     FILE "${CMAKE_BINARY_DIR}/composed.elf" composed.elf
     FILE "${CMAKE_BINARY_DIR}/horizontal.elf" horizontal.elf
+    FILE "${CMAKE_BINARY_DIR}/word_mac.elf" word_mac.elf
     FILE third_party/softfloat/COPYING.txt licenses/SoftFloat.txt
     FILE LICENSE licenses/GPL-3.0.txt
     FILE THIRD_PARTY.md licenses/THIRD_PARTY.md
@@ -98,4 +100,5 @@ else()
   add_test(NAME divide_unit_elf COMMAND vitasx2_host --divide-unit-check "${CMAKE_BINARY_DIR}/divide_unit.elf")
   add_test(NAME composed_elf COMMAND vitasx2_host --composed-check "${CMAKE_BINARY_DIR}/composed.elf")
   add_test(NAME horizontal_elf COMMAND vitasx2_host --horizontal-check "${CMAKE_BINARY_DIR}/horizontal.elf")
+  add_test(NAME word_mac_elf COMMAND vitasx2_host --word-mac-check "${CMAKE_BINARY_DIR}/word_mac.elf")
 endif()

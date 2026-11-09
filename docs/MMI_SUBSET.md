@@ -1,9 +1,10 @@
-# EE Lab 0.11.0: MMI and accumulator operations
+# EE Lab 0.12.0: MMI and accumulator operations
 
-The lab implements 97 selected functions from PCSX2's MMI.cpp: 27 logical,
+The lab implements 99 selected functions from PCSX2's MMI.cpp: 27 logical,
 pack/unpack, permutation and HI/LO moves, the 40 operations below, and 27
 accumulator/shift/move operations added in 0.5.0 and three horizontal/shift
-operations added in 0.11.0. These are integer CPU operations; this MMI subset
+operations added in 0.11.0 and two signed word accumulators in 0.12.0.
+These are integer CPU operations; this MMI subset
 does not provide graphics or FPU arithmetic.
 
 | Family | Added operations |
@@ -97,6 +98,32 @@ GPR or HI/LO writes, including when rd is r0. This restriction avoids undefined
 host shift counts; it does not assert a PS2 hardware masking rule. MTSA uses
 the source's low word; MTSAB/MTSAH produce byte/even-byte offsets.
 
+## Added in 0.12.0: explicit PMADDW/PMSUBW profile
+
+These two commands use word lanes 0 and 2 and both HI/LO banks. This profile
+follows the pinned interpreter's unusual high-word formula, including its
+source comments about multiplication errors. The original expressions contain
+undefined signed shifts/overflow; the lab explicitly chooses modulo-2^64
+intermediates and modulo-2^32 low-word sums. Their PS2 hardware accuracy is
+unverified. This is not an ordinary 64-bit multiply-accumulate.
+
+For signed product p = s32(rs) * s32(rt), define the high intermediate:
+
+| Command | High intermediate before wrapping |
+|---|---|
+| PMADDW | (s32(HI.word) * 2^32) + p + correction |
+| PMSUBW | (s32(HI.word) * 2^32) - p |
+
+PMADDW adds correction 0x70000000 only to bank 0 when
+`(rt.word & 0x7fffffff)` is 0 or 0x7fffffff and the source words differ.
+It is deliberately operand-order dependent. Wrap the intermediate to 64 bits,
+interpret it as signed, divide by 4294967295 with truncation toward zero,
+and keep the low 32 quotient bits as HI. LO is its original word plus/minus
+the low product word modulo 2^32. LO carries/borrows do not change HI.
+Sign-extend each resulting HI and LO word to its 64-bit bank, replacing the
+old odd words. The GPR destination holds [LO0, HI0, LO2, HI2]; rd=0 suppresses
+only that destination. Source aliases are permitted.
+
 ## Source binding and checks
 
 `third_party/pcsx2/MMI.cpp` stays byte-identical to the pinned upstream source.
@@ -108,7 +135,12 @@ preserving all result bits. The extractor checks the exact source expressions
 before applying this transformation. PHMADH's two signed halfword products
 are converted to u32 before addition, defining the 0x80000000 wraparound when
 both products are INT16_MIN * INT16_MIN. Exact helper expressions are checked
-before this second adaptation. Other imported operation logic is retained. PLZCW's
+before this second adaptation. PMADDW/PMSUBW replace the signed high-word
+shift and sum/subtraction with u64 arithmetic, convert the wrapped bits to a
+signed value without out-of-range casts before division, and use explicit
+u32 low-word arithmetic plus sign extension. Their correction remains in its
+original position. Each replaced expression is checked exactly. Other imported
+operation logic is retained. PLZCW's
 `Common::CountLeadingSignBits` dependency has a small portable implementation.
 Both generated includes and the source hashes are verified at build time.
 
@@ -134,12 +166,23 @@ The 13 groups added in 0.11.0 use an independent byte/lane oracle with 128
 edge/random samples per operation and eight register combinations. They cover
 all 16 supported QFSRV offsets, invalid SA values, signed product boundaries,
 HI/LO complement words, zero destinations, MTSA/MTSAB/MTSAH chains and delay
-slots across execution budgets. The current total, including CPU/FPU/loader
-groups, is 249. `horizontal.elf` runs 32 instructions and checks all 144
+slots across execution budgets. The total, including CPU/FPU/loader groups,
+was 249 in 0.11.0. `horizontal.elf` runs 32 instructions and checks all 144
 scratchpad bytes, HI/LO, SA, scalar results and exception state.
 
-PMADDW, PMSUBW, QFSRV with SA>15 and other unlisted MMI operations remain
+The 16 groups added in 0.12.0 bring the total to 265. The Python big-integer
+reference generator supplies 944 input sets, each with PMADDW outputs for
+both correction policies and PMSUBW outputs. Both instructions run all vectors
+with separate, aliased and zero destinations. Directed checks cover discarded
+carry/borrow, operand-order correction, equal/zero/repeated sources, negative
+quotients, wide wraparound, delay slots, likely annulment and dependent chains.
+The generator uses arbitrary-width signed integers and explicit modular
+reduction, independently of the C++ execution path. Builds check regeneration.
+`word_mac.elf` runs 30 instructions and checks all 144 scratchpad bytes,
+HI/LO, scalar results, SA and exception state.
+
+QFSRV with SA>15 and other unlisted MMI operations remain
 unsupported. Unmodeled hardware quirks have not been validated here. Accumulator
-latencies, pipeline hazards and EE multiplication hardware quirks are not modeled.
+latencies, pipeline hazards and complete EE multiplication hardware behavior are not modeled.
 Complete EE compatibility and game performance
 are not established by these tests.

@@ -8,6 +8,8 @@
 
 // PHMADH helpers use unsigned 32-bit sums for defined lane wraparound.
 
+// PMADDW/PMSUBW use defined word/wide wraparound and signed division; see docs/MMI_SUBSET.md.
+
 void PAND(Cpu& cpuRegs) {
 	if (!_Rd_) return;
 
@@ -1479,4 +1481,59 @@ void QFSRV(Cpu& cpuRegs) {				// JayteeMaster: changed a bit to avoid screw up
 			cpuRegs.GPR.r[_Rd_] = Rd;
 		}
 	}
+}
+
+void _PMADDW(Cpu& cpuRegs, int dd, int ss) {
+	s64 temp = ((s64)cpuRegs.GPR.r[_Rs_].SL[ss] * (s64)cpuRegs.GPR.r[_Rt_].SL[ss]);
+	u64 temp2 = (u64)temp + ((u64)cpuRegs.HI.UL[ss] << 32);
+
+	//PlayStation 2 division voodoo, for some reason only the lower half is affected
+	if (ss == 0)
+	{
+		if (((cpuRegs.GPR.r[_Rt_].SL[ss] & 0x7FFFFFFF) == 0 || (cpuRegs.GPR.r[_Rt_].SL[ss] & 0x7FFFFFFF) == 0x7FFFFFFF) &&
+			cpuRegs.GPR.r[_Rs_].SL[ss] != cpuRegs.GPR.r[_Rt_].SL[ss])
+			temp2 += 0x70000000;
+	}
+	//Multiplication error on the PS2 causes this not to be exactly >> 32 (off by 1)
+	const s64 signed_temp2 = (s64)(temp2 & 0x7fffffffffffffffULL) + (temp2 >> 63 ? (-9223372036854775807LL - 1) : 0);
+	temp2 = (u64)(signed_temp2 / 4294967295LL);
+
+	cpuRegs.LO.UL[dd * 2] = (u32)temp + cpuRegs.LO.UL[ss];
+	cpuRegs.LO.UL[dd * 2 + 1] = cpuRegs.LO.UL[dd * 2] >> 31 ? 0xffffffffu : 0;
+	cpuRegs.HI.SD[dd] = (s64)(u32)temp2 - ((temp2 & 0x80000000ULL) ? 4294967296LL : 0);
+
+	if (_Rd_)
+	{
+		cpuRegs.GPR.r[_Rd_].UL[dd * 2] = cpuRegs.LO.UL[dd * 2];
+		cpuRegs.GPR.r[_Rd_].UL[(dd * 2) + 1] = cpuRegs.HI.UL[dd * 2];
+	}
+}
+
+void PMADDW(Cpu& cpuRegs) {
+	_PMADDW(cpuRegs, 0, 0);
+	_PMADDW(cpuRegs, 1, 2);
+}
+
+void _PMSUBW(Cpu& cpuRegs, int dd, int ss) {
+	s64 temp = ((s64)cpuRegs.GPR.r[_Rs_].SL[ss] * (s64)cpuRegs.GPR.r[_Rt_].SL[ss]);
+	u64 temp2 = ((u64)cpuRegs.HI.UL[ss] << 32) - (u64)temp;
+
+	//Multiplication error on the PS2 causes this not to be exactly >> 32 (off by 1)
+	const s64 signed_temp2 = (s64)(temp2 & 0x7fffffffffffffffULL) + (temp2 >> 63 ? (-9223372036854775807LL - 1) : 0);
+	temp2 = (u64)(signed_temp2 / 4294967295LL);
+
+	cpuRegs.LO.UL[dd * 2] = cpuRegs.LO.UL[ss] - (u32)temp;
+	cpuRegs.LO.UL[dd * 2 + 1] = cpuRegs.LO.UL[dd * 2] >> 31 ? 0xffffffffu : 0;
+	cpuRegs.HI.SD[dd] = (s64)(u32)temp2 - ((temp2 & 0x80000000ULL) ? 4294967296LL : 0);
+
+	if (_Rd_)
+	{
+		cpuRegs.GPR.r[_Rd_].UL[dd * 2] = cpuRegs.LO.UL[dd * 2];
+		cpuRegs.GPR.r[_Rd_].UL[(dd * 2) + 1] = cpuRegs.HI.UL[dd * 2];
+	}
+}
+
+void PMSUBW(Cpu& cpuRegs) {
+	_PMSUBW(cpuRegs, 0, 0);
+	_PMSUBW(cpuRegs, 1, 2);
 }

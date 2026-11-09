@@ -9,7 +9,7 @@
 - License: GPL-3.0-or-later, as stated in the upstream SPDX header.
 - Original sources are retained under `third_party/pcsx2/`.
 - `ee_integer_ops.inc` is mechanically generated from 49 selected functions;
-  `ee_mmi_ops.inc` contains 97 selected functions from `MMI.cpp`, plus
+  `ee_mmi_ops.inc` contains 99 selected functions from `MMI.cpp`, plus
   their required internal helpers. Explicit `Cpu& cpuRegs` parameters and
   helper-call arguments bind the standalone CPU state.
   MADD/MADD1 have one documented arithmetic adaptation: their accumulator is
@@ -20,6 +20,12 @@
   The extractor checks the exact expressions before replacement.
   The decoder permits QFSRV only for SA=0..15; other values stop before
   calling the imported implementation. No hardware masking rule is assumed.
+  PMADDW/PMSUBW's undefined signed shift/overflow expressions are explicitly
+  bound to modulo-2^64 high intermediates and modulo-2^32 low sums, followed by
+  defined signed interpretation/division and word sign extension. The pinned
+  correction/division rules are retained; this selected overflow profile has
+  not been validated against PS2 hardware. Exact expressions are checked before
+  replacement; see `docs/MMI_SUBSET.md`.
   Other imported operation logic is retained.
   A portable leading-sign-bit adapter supplies PLZCW's bit utility.
   `ee_fpu_ops.inc` contains eight selected control/bit-operation functions
@@ -69,9 +75,9 @@
 ## Assets and test programs
 
 LiveArea images are simple original text/shape assets, without Sony logos.
-`tools/make_smoke_elf.py` builds eleven original bare-metal tests, including
+`tools/make_smoke_elf.py` builds twelve original bare-metal tests, including
 exception-handler, packed-arithmetic, accumulator, COP1, conversion, FPU arithmetic,
-divide-unit, composed-operation and horizontal-MMI programs; no Sony SDK, proprietary
+divide-unit, composed-operation, horizontal-MMI and word-MAC programs; no Sony SDK, proprietary
 BIOS, game images, keys or game assets are included.
 `tools/make_fpu_vectors.py` creates original arithmetic vectors using exact
 rational calculations, independently of the software floating-point backend.
@@ -79,6 +85,8 @@ rational calculations, independently of the software floating-point backend.
 search to generate independent DIV/SQRT vectors.
 `tools/make_fpu_accumulate_vectors.py` composes those exact reference methods
 to generate independent MAC/RSQRT stage vectors.
+`tools/make_word_mac_vectors.py` generates exact big-integer references for
+the explicit signed-word accumulator profile, with independent modular reduction.
 
 The source and changes in this prototype were prepared with AI assistance.
 No contribution or automated issue/PR has been submitted to the PCSX2 project.

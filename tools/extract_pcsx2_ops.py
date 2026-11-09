@@ -23,7 +23,7 @@ PABSH PCEQH PMINH PCEQB PADDUW PSUBUW PADDUH PSUBUH PADDUB PSUBUB
 PSLLH PSRLH PSRAH PSLLW PSRLW PSRAW PEXT5 PPAC5 PLZCW
 MADD MADDU MADD1 MADDU1 MFHI1 MFLO1 MTHI1 MTLO1 MULT1 MULTU1 DIV1 DIVU1
 PSLLVW PSRLVW PSRAVW PMULTW PDIVW PMULTUW PDIVUW PMADDUW
-PMULTH PMADDH PMSUBH PDIVBW PREVH PMFHL PMTHL PHMADH PHMSBH QFSRV""".split()
+PMULTH PMADDH PMSUBH PDIVBW PREVH PMFHL PMTHL PHMADH PHMSBH QFSRV PMADDW PMSUBW""".split()
 MMI_SOURCE = ROOT / "third_party/pcsx2/MMI.cpp"
 MMI_OUTPUT = ROOT / "third_party/pcsx2/ee_mmi_ops.inc"
 MMI_SHA256 = "5b5a045dfbf896bc470d8aed658dfc492a07a5b74859a0d7832b2969f539159a"
@@ -47,6 +47,7 @@ def generate(path=SOURCE, digest=SHA256, names=NAMES):
              "// accumulation for defined modulo-2^64 overflow; see THIRD_PARTY.md.\n"]
     if path == MMI_SOURCE:
         parts.append("// PHMADH helpers use unsigned 32-bit sums for defined lane wraparound.\n")
+        parts.append("// PMADDW/PMSUBW use defined word/wide wraparound and signed division; see docs/MMI_SUBSET.md.\n")
     # Match comments/strings separately so braces inside them cannot end a function.
     token = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]', re.S)
     definitions = {}
@@ -117,6 +118,33 @@ def generate(path=SOURCE, digest=SHA256, names=NAMES):
             if body.count(old) != 1:
                 raise SystemExit("Review PHMADH lane-sum adaptation: " + name)
             body = body.replace(old, new, 1)
+        if name in ("_PMADDW", "_PMSUBW"):
+            # Bind the pinned interpreter's unusual high-word calculation to
+            # explicit two's-complement wraparound. Do not substitute a normal
+            # 64-bit multiply-accumulate: it would change the observable bits.
+            replacements = [
+                ("s64 temp2 = temp + ((s64)cpuRegs.HI.SL[ss] << 32);",
+                 "u64 temp2 = (u64)temp + ((u64)cpuRegs.HI.UL[ss] << 32);")
+                if name == "_PMADDW" else
+                ("s64 temp2 = ((s64)cpuRegs.HI.SL[ss] << 32) - temp;",
+                 "u64 temp2 = ((u64)cpuRegs.HI.UL[ss] << 32) - (u64)temp;"),
+                ("temp2 = (s32)(temp2 / 4294967295);",
+                 "const s64 signed_temp2 = (s64)(temp2 & 0x7fffffffffffffffULL) + "
+                 "(temp2 >> 63 ? (-9223372036854775807LL - 1) : 0);\n\t"
+                 "temp2 = (u64)(signed_temp2 / 4294967295LL);"),
+                ("cpuRegs.LO.SD[dd] = (s32)(temp & 0xffffffff) + cpuRegs.LO.SL[ss];",
+                 "cpuRegs.LO.UL[dd * 2] = (u32)temp + cpuRegs.LO.UL[ss];\n\t"
+                 "cpuRegs.LO.UL[dd * 2 + 1] = cpuRegs.LO.UL[dd * 2] >> 31 ? 0xffffffffu : 0;")
+                if name == "_PMADDW" else
+                ("cpuRegs.LO.SD[dd] = cpuRegs.LO.SL[ss] - (s32)(temp & 0xffffffff);",
+                 "cpuRegs.LO.UL[dd * 2] = cpuRegs.LO.UL[ss] - (u32)temp;\n\t"
+                 "cpuRegs.LO.UL[dd * 2 + 1] = cpuRegs.LO.UL[dd * 2] >> 31 ? 0xffffffffu : 0;"),
+                ("cpuRegs.HI.SD[dd] = (s32)temp2;",
+                 "cpuRegs.HI.SD[dd] = (s64)(u32)temp2 - ((temp2 & 0x80000000ULL) ? 4294967296LL : 0);")]
+            for old, new in replacements:
+                if body.count(old) != 1:
+                    raise SystemExit("Review packed word accumulation adaptation: " + name)
+                body = body.replace(old, new, 1)
         if binding:
             body = binding.sub(lambda match: match.group(1) + "(cpuRegs, " if match.group(1) else match.group(), body)
         params = "Cpu& cpuRegs" + (", " + params if params else "")

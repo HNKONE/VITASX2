@@ -259,6 +259,29 @@ HORIZONTAL_WORDS=HORIZONTAL_PROGRAM+[0]*(64-len(HORIZONTAL_PROGRAM))+[
 ]
 
 
+# Signed word accumulation with lower-bank correction, wrapped wide sums,
+# dependent subtraction and an aliased final destination. Nine SPR vectors.
+WORD_MAC_PROGRAM = [
+    i(15,0,8,0x0010),i(13,8,8,0x0100),i(15,0,17,0x7000),
+    i(0x1e,8,9,0),i(0x1e,8,10,16),i(0x1e,8,11,32),i(0x1e,8,12,48),
+    mmi(0x29,8,11,0,0),mmi(0x29,9,12,0,0),
+    mmi(9,0,9,10,13),mmi(9,9,0,0,14),mmi(9,8,0,0,15),
+    i(0x1f,17,13,0),i(0x1f,17,14,16),i(0x1f,17,15,32),
+    mmi(9,4,9,10,16),mmi(9,9,0,0,18),mmi(9,8,0,0,19),
+    i(0x1f,17,16,48),i(0x1f,17,18,64),i(0x1f,17,19,80),
+    mmi(9,0,9,10,9),mmi(9,9,0,0,20),mmi(9,8,0,0,21),
+    i(0x1f,17,9,96),i(0x1f,17,20,112),i(0x1f,17,21,128),
+    (2<<11)|0x12,(4<<11)|0x10,0x0000000d,
+]
+assert len(WORD_MAC_PROGRAM)==30
+WORD_MAC_WORDS=WORD_MAC_PROGRAM+[0]*(64-len(WORD_MAC_PROGRAM))+[
+    2,0x11223344,0x80000000,0x55667788,
+    0x7fffffff,0xdeadbeef,0x80000000,0xcafebabe,
+    0,0x12345678,0x7fffffff,0x87654321,
+    0xffffffff,0x44444444,0,0x99999999,
+]
+
+
 def write_elf(target, words, handler=None):
     target = Path(target)
     ident = b"\x7fELF" + bytes([1, 1, 1]) + bytes(9)
@@ -299,3 +322,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[10], COMPOSED_WORDS)
     if len(sys.argv) > 11:
         write_elf(sys.argv[11], HORIZONTAL_WORDS)
+    if len(sys.argv) > 12:
+        write_elf(sys.argv[12], WORD_MAC_WORDS)

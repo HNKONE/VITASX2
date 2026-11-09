@@ -171,6 +171,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += composed.passed; total += composed.total;
     const auto horizontal = mmi_horizontal_tests(c, emit, context, total);
     passed += horizontal.passed; total += horizontal.total;
+    const auto word_mac = mmi_word_mac_tests(c, emit, context, total);
+    passed += word_mac.passed; total += word_mac.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -303,6 +305,23 @@ bool verify_bundled(const Cpu& c, BundledProgram program) {
             && c.fpu_acc==0x40300000 && c.fpr[4]==0x40700000 && c.fpr[5]==0x40100000
             && c.fpr[6]==0x40300000 && c.fpr[8]==0x3f800000 && c.fpr[10]==0x3f800000
             && c.fpr[12]==0xff7fffff && c.fpr[13]==0x3f800000 && !c.exception.valid && !c.exception_count;
+    }
+    if (program == BundledProgram::WordMac) {
+        const u64 expected[]={0x00000001fffffffdULL,0xbfffffff00000000ULL,
+            0xfffffffffffffffdULL,0,1,0xffffffffbfffffffULL,
+            0x00000000ffffffffULL,0x7fffffff00000000ULL,
+            0xffffffffffffffffULL,0,0,0x000000007fffffffULL,
+            0x00000001fffffffdULL,0xbfffffff00000000ULL,
+            0xfffffffffffffffdULL,0,1,0xffffffffbfffffffULL};
+        bool memory_ok=true;
+        for(unsigned i=0;i<18;++i) {
+            u64 value=0;
+            memory_ok &= c.read(Cpu::scratch_base+8*i,8,value) && value==expected[i];
+        }
+        return memory_ok && c.fault_pc==base+116 && c.instructions==30 && c.GPR.r[2].UD[0]==u64(-3LL)
+            && c.GPR.r[4].UD[0]==1 && c.sa==0 && c.LO.UD[0]==u64(-3LL) && c.LO.UD[1]==0
+            && c.HI.UD[0]==1 && c.HI.UD[1]==0xffffffffbfffffffULL && c.fcr31==0 && c.fpu_acc==0
+            && !c.exception.valid && !c.exception_count;
     }
     if (program == BundledProgram::Horizontal) {
         const u64 expected[]={0x0000000e00000006ULL,0x0000001e00000016ULL,
