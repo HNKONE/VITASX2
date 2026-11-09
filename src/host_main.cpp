@@ -16,10 +16,11 @@ int main(int argc, char** argv) {
     const bool smoke = !std::strcmp(argv[1], "--smoke-check");
     const bool extended = !std::strcmp(argv[1], "--extended-check");
     const bool system = !std::strcmp(argv[1], "--system-check");
+    const bool packed = !std::strcmp(argv[1], "--packed-check");
     const bool vectors = !std::strcmp(argv[1], "--vectors");
-    const bool path_option = smoke || extended || system || vectors;
+    const bool path_option = smoke || extended || system || packed || vectors;
     if (path_option && argc != 3) {
-        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--vectors FILE\n", stderr); return 1;
+        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--vectors FILE\n", stderr); return 1;
     }
     if (benchmark) prepare_benchmark(cpu);
     else {
@@ -36,8 +37,9 @@ int main(int argc, char** argv) {
     std::printf("Elapsed=%.6f s Guest MIPS=%.3f (not game FPS)\n", seconds,
         seconds > 0 ? double(cpu.instructions) / seconds / 1e6 : 0);
     if (benchmark) return cpu.stop == Stop::Break && cpu.GPR.r[1].UD[0] == 250000 && cpu.GPR.r[2].UD[0] == 0 ? 0 : 1;
-    if (smoke || extended || system) {
-        const bool ok = verify_bundled(cpu, smoke ? BundledProgram::Smoke : system ? BundledProgram::System : BundledProgram::Extended);
+    if (smoke || extended || system || packed) {
+        const bool ok = verify_bundled(cpu, smoke ? BundledProgram::Smoke : system ? BundledProgram::System
+            : packed ? BundledProgram::Packed : BundledProgram::Extended);
         std::puts(ok ? "BUNDLED ELF PASS" : "BUNDLED ELF FAIL");
         return ok ? 0 : 1;
     }

@@ -21,7 +21,9 @@ union alignas(16) Gpr {
     u32 UL[4];
     s32 SL[4];
     u16 US[8];
+    s16 SS[8];
     u8 UC[16];
+    s8 SC[16];
 };
 static_assert(sizeof(Gpr) == 16, "EE registers must preserve all 128 bits");
 

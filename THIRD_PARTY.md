@@ -9,9 +9,11 @@
 - License: GPL-3.0-or-later, as stated in the upstream SPDX header.
 - Original sources are retained under `third_party/pcsx2/`.
 - `ee_integer_ops.inc` is mechanically generated from 49 selected functions;
-  `ee_mmi_ops.inc` contains 27 selected MMI functions from `MMI.cpp`.
-  The only function change is an explicit `Cpu& cpuRegs` parameter. Function
-  bodies are unchanged. Selection, original-file hash and revision are in
+  `ee_mmi_ops.inc` contains 67 selected MMI functions from `MMI.cpp`, plus
+  their required internal helpers. Explicit `Cpu& cpuRegs` parameters and
+  helper-call arguments bind the standalone CPU state; arithmetic logic is retained.
+  A portable leading-sign-bit adapter supplies PLZCW's bit utility.
+  Selection, original-file hash and revision are in
   `tools/extract_pcsx2_ops.py`. Other PCSX2 subsystems are not bundled here.
 - VITASX2's remaining core and frontend code is GPL-3.0-or-later. The full
   GPLv3 license text is in `LICENSE`.
@@ -29,8 +31,9 @@
 ## Assets and test programs
 
 LiveArea images are simple original text/shape assets, without Sony logos.
-`tools/make_smoke_elf.py` builds original seven-word and 22-word bare-metal
-tests; no Sony SDK, proprietary BIOS, game images, keys or game assets are included.
+`tools/make_smoke_elf.py` builds four original bare-metal tests, including
+exception-handler and packed-arithmetic programs; no Sony SDK, proprietary
+BIOS, game images, keys or game assets are included.
 
 The source and changes in this prototype were prepared with AI assistance.
 No contribution or automated issue/PR has been submitted to the PCSX2 project.

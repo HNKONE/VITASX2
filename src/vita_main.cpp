@@ -17,7 +17,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.3.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.4.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -36,17 +36,17 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.3.0 - PCSX2 integer/MMI operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.4.0 - PCSX2 integer/MMI operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
 }
 void controls() {
     line(nullptr, "");
-    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: three bundled ELFs");
+    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: four bundled ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.3.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.4.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 void run(vitasx2::Cpu& cpu, bool benchmark) {
@@ -85,10 +85,11 @@ void run_elf(vitasx2::Cpu& cpu, const char* path) {
 }
 void bundled_suite(vitasx2::Cpu& cpu) {
     using namespace vitasx2;
-    heading("Bundled smoke + extended + system ELF suite. SELECT cancels.");
-    for (auto kind : {BundledProgram::Smoke, BundledProgram::Extended, BundledProgram::System}) {
+    heading("Bundled smoke + extended + system + packed ELF suite. SELECT cancels.");
+    for (auto kind : {BundledProgram::Smoke, BundledProgram::Extended, BundledProgram::System, BundledProgram::Packed}) {
         const char* path = kind == BundledProgram::Smoke ? "app0:smoke.elf"
-            : kind == BundledProgram::Extended ? "app0:extended.elf" : "app0:system.elf";
+            : kind == BundledProgram::Extended ? "app0:extended.elf"
+            : kind == BundledProgram::System ? "app0:system.elf" : "app0:packed.elf";
         line(nullptr, path);
         std::string error;
         if (!load_elf_file(cpu, path, error)) {

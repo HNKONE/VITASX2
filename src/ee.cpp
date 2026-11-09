@@ -7,6 +7,15 @@
 namespace vitasx2 {
 namespace ops {
 using GPR_reg = Gpr;
+namespace Common {
+// Portable binding for the upstream bit utility; no compiler ISA intrinsics.
+unsigned CountLeadingSignBits(s32 value) {
+    const u32 bits = value < 0 ? ~u32(value) : u32(value);
+    unsigned count = 0;
+    for (u32 mask = u32(1) << 31; mask && !(bits & mask); mask >>= 1) ++count;
+    return count;
+}
+} // namespace Common
 #define _Rs_ ((cpuRegs.code >> 21) & 31)
 #define _Rt_ ((cpuRegs.code >> 16) & 31)
 #define _Rd_ ((cpuRegs.code >> 11) & 31)
@@ -209,15 +218,38 @@ bool Cpu::mmi_instruction(u32 at) {
     const unsigned group = code & 63, sub = (code >> 6) & 31;
     using Fn = void (*)(Cpu&);
     Fn fn = nullptr;
+    switch (group) {
+    case 4: fn = ops::PLZCW; break;
+    case 0x34: fn = ops::PSLLH; break; case 0x36: fn = ops::PSRLH; break;
+    case 0x37: fn = ops::PSRAH; break; case 0x3c: fn = ops::PSLLW; break;
+    case 0x3e: fn = ops::PSRLW; break; case 0x3f: fn = ops::PSRAW; break;
+    }
     if (group == 8) {
         switch (sub) {
+        case 0: fn = ops::PADDW; break; case 1: fn = ops::PSUBW; break;
+        case 2: fn = ops::PCGTW; break; case 3: fn = ops::PMAXW; break;
+        case 4: fn = ops::PADDH; break; case 5: fn = ops::PSUBH; break;
+        case 6: fn = ops::PCGTH; break; case 7: fn = ops::PMAXH; break;
+        case 8: fn = ops::PADDB; break; case 9: fn = ops::PSUBB; break;
+        case 10: fn = ops::PCGTB; break;
+        case 16: fn = ops::PADDSW; break; case 17: fn = ops::PSUBSW; break;
         case 18: fn = ops::PEXTLW; break; case 19: fn = ops::PPACW; break;
+        case 20: fn = ops::PADDSH; break; case 21: fn = ops::PSUBSH; break;
         case 22: fn = ops::PEXTLH; break; case 23: fn = ops::PPACH; break;
+        case 24: fn = ops::PADDSB; break; case 25: fn = ops::PSUBSB; break;
         case 26: fn = ops::PEXTLB; break; case 27: fn = ops::PPACB; break;
+        case 30: fn = ops::PEXT5; break; case 31: fn = ops::PPAC5; break;
         }
     } else if (group == 0x28) {
         switch (sub) {
+        case 1: fn = ops::PABSW; break; case 2: fn = ops::PCEQW; break;
+        case 3: fn = ops::PMINW; break; case 4: fn = ops::PADSBH; break;
+        case 5: fn = ops::PABSH; break; case 6: fn = ops::PCEQH; break;
+        case 7: fn = ops::PMINH; break; case 10: fn = ops::PCEQB; break;
+        case 16: fn = ops::PADDUW; break; case 17: fn = ops::PSUBUW; break;
         case 18: fn = ops::PEXTUW; break; case 22: fn = ops::PEXTUH; break;
+        case 20: fn = ops::PADDUH; break; case 21: fn = ops::PSUBUH; break;
+        case 24: fn = ops::PADDUB; break; case 25: fn = ops::PSUBUB; break;
         case 26: fn = ops::PEXTUB; break;
         }
     } else if (group == 9) {

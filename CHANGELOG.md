@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 — 2026-11-09
+
+- Add 40 mechanically extracted PCSX2 MMI operations: wraparound and signed/
+  unsigned saturation arithmetic, comparisons, min/max, clamped absolute value,
+  immediate shifts, packed pixel conversion and leading-sign-bit count.
+- Extend the extraction script to include required helpers and pass explicit
+  CPU state through helper calls; retain pinned upstream source/hash verification.
+- Add independent byte-lane/scalar reference tests, source/destination alias
+  coverage, all encoded shift counts, all 262144 byte-saturation operand pairs,
+  and all 65536 packed pixel round trips. Self-test now contains 111 groups.
+- Add `packed.elf`, checking an 18-instruction arithmetic chain, register masks
+  and 64 scratchpad result bytes. All four bundled ELF results are checked.
+- Use versioned log `test-0.4.0.log` and package `00.40`; keep `HNKVITA02`.
+
+PCH-2000 feedback for 0.3.0: 68/68 groups and all three ELF checks passed,
+including the CP0 handler/ERET scenario. The loop benchmark reported 4.205
+guest MIPS, versus 3.629 for 0.2.0 in single runs. Version 0.4.0 awaits device testing.
+
 ## 0.3.0 — 2026-11-09
 
 - Add separate 16 KiB scratchpad data memory with bounded scalar/merge/quadword accesses.
@@ -16,7 +34,7 @@
 Device feedback: user confirms **PCH-2000**, with photo-reported firmware
 `3.65 変革-2`. Version 0.2.0 passed all 49 groups and both bundled ELFs;
 its loop benchmark reported 3.629 guest MIPS. The firmware API returned 3.74,
-consistent with possible version spoofing. Version 0.3.0 awaits device testing.
+consistent with possible version spoofing. Subsequent 0.3.0 device results are above.
 
 ## 0.2.0 — 2026-11-09
 

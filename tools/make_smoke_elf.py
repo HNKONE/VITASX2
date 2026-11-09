@@ -66,6 +66,29 @@ SYSTEM_HANDLER = [
     0x42000018,                   # ERET has no delay slot
 ]
 
+# Packed arithmetic integration test. Constants follow BREAK at +0x100 and
+# are part of the load segment, not executed instructions.
+PACKED_PROGRAM = [
+    i(15, 0, 8, 0x0010), i(13, 8, 8, 0x0100),
+    i(0x1e, 8, 9, 0), i(0x1e, 8, 10, 16),
+    mmi(8, 16, 9, 10, 11),       # PADDSW -> signed saturation
+    mmi(0x28, 17, 9, 10, 12),    # PSUBUW -> unsigned saturation
+    mmi(0x28, 2, 11, 9, 13),     # PCEQW -> lane masks
+    mmi(8, 0, 9, 10, 14),        # PADDW -> wraparound
+    mmi(0x3e, 1, 0, 14, 15),     # PSRLW by 1
+    mmi(0x28, 7, 12, 9, 16),     # PMINH signed halfword minima
+    i(15, 0, 17, 0x7000),        # scratchpad output
+    i(0x1f, 17, 11, 0), i(0x1f, 17, 12, 16),
+    i(0x1f, 17, 15, 32), i(0x1f, 17, 16, 48),
+    i(0x23, 17, 2, 0), i(0x23, 17, 4, 16),
+    0x0000000d,
+]
+assert len(PACKED_PROGRAM) == 18
+PACKED_WORDS = PACKED_PROGRAM + [0] * (64 - len(PACKED_PROGRAM)) + [
+    0x7fffffff, 0x80000000, 0xffffffff, 0,
+    1, 0xffffffff, 1, 0x80000000,
+]
+
 
 def write_elf(target, words, handler=None):
     target = Path(target)
@@ -82,7 +105,7 @@ def write_elf(target, words, handler=None):
     if handler:
         content = content.ljust(0x2000, b"\0") + handler_code
     target.write_bytes(content)
-    print(f"Created {target}: {len(words)} instruction words")
+    print(f"Created {target}: {len(words)} payload words")
 
 
 if __name__ == "__main__":
@@ -91,3 +114,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[2], EXTENDED_WORDS)
     if len(sys.argv) > 3:
         write_elf(sys.argv[3], SYSTEM_WORDS, SYSTEM_HANDLER)
+    if len(sys.argv) > 4:
+        write_elf(sys.argv[4], PACKED_WORDS)

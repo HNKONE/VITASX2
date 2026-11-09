@@ -155,6 +155,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += extra.passed; total += extra.total;
     const auto system = system_tests(c, emit, context, total);
     passed += system.passed; total += system.total;
+    const auto packed = mmi_arithmetic_tests(c, emit, context, total);
+    passed += packed.passed; total += packed.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -182,6 +184,20 @@ bool verify_bundled(const Cpu& c, BundledProgram program) {
             && scratch_value == 0x1234 && scratch_cause == 0x20 && c.exception_count == 1
             && c.exception.dispatched && c.exception.epc == base + 20
             && c.cp0.epc == base + 24 && (c.cp0.status & Cpu::status_exl) == 0;
+    }
+    if (program == BundledProgram::Packed) {
+        const u64 expected[] = {0x800000007fffffffULL,0x8000000000000000ULL,
+            0x000000007ffffffeULL,0x00000000fffffffeULL,0x3fffffff40000000ULL,0x4000000000000000ULL,
+            0x800000007ffffffeULL,0x00000000fffffffeULL};
+        bool memory_ok = true;
+        for (unsigned i = 0; i < 8; ++i) {
+            u64 value = 0;
+            memory_ok &= c.read(Cpu::scratch_base + 8 * i, 8, value) && value == expected[i];
+        }
+        return memory_ok && c.fault_pc == base + 68 && c.instructions == 18
+            && c.GPR.r[2].UD[0] == 0x7fffffff && c.GPR.r[4].UD[0] == 0x7ffffffe
+            && c.GPR.r[13].UD[0] == 0xffffffffffffffffULL && c.GPR.r[13].UD[1] == 0
+            && !c.exception.valid && !c.exception_count;
     }
     return c.fault_pc == base + 84 && c.instructions == 22 && c.GPR.r[2].UD[0] == 0x1122340e
         && c.GPR.r[4].UD[0] == 0xca && c.GPR.r[14].UD[0] == 0x11223344
