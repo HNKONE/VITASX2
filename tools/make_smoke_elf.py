@@ -214,6 +214,27 @@ DIVIDE_UNIT_WORDS = DIVIDE_UNIT_PROGRAM+[0]*(64-len(DIVIDE_UNIT_PROGRAM))+[
     0x3f800000,0x40400000,0x40000000,0xc0800000,0x80000000,
 ]
 
+# Seed ACC, use all four MAC forms, read it back without changing it, then
+# exercise RSQRT with normal, negative and negative-zero root operands.
+COMPOSED_PROGRAM = [
+    i(15,0,8,0x0010),i(13,8,8,0x0100),i(15,0,17,0x7000),
+    i(0x31,8,1,0),i(0x31,8,2,4),i(0x31,8,3,8),
+    single(0x1a,1,2),single(0x1c,1,3,4),single(0x1d,1,3,5),
+    single(0x1e,1,3),single(0x1f,2,3),single(0x1c,0,0,6),
+    i(0x31,8,7,12),single(0x16,2,7,8),
+    i(0x39,17,4,0),i(0x39,17,5,4),i(0x39,17,6,8),i(0x39,17,8,12),
+    i(0x31,8,9,16),single(0x16,2,9,10),cop1(2,9,31),
+    i(0x39,17,10,16),i(0x2b,17,9,20),
+    i(0x31,8,11,20),single(0x16,2,11,12),cop1(2,10,31),
+    i(0x39,17,12,24),i(0x2b,17,10,28),
+    single(0x16,2,7,13),cop1(2,4,31),i(0x39,17,13,32),i(0x2b,17,4,36),
+    single(0x24,4,fd=14),cop1(0,2,14),0x0000000d,
+]
+assert len(COMPOSED_PROGRAM)==35
+COMPOSED_WORDS=COMPOSED_PROGRAM+[0]*(64-len(COMPOSED_PROGRAM))+[
+    0x3fc00000,0x40000000,0x3f000000,0x40800000,0xc0800000,0x80000000,
+]
+
 
 def write_elf(target, words, handler=None):
     target = Path(target)
@@ -251,3 +272,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[8], ARITHMETIC_WORDS)
     if len(sys.argv) > 9:
         write_elf(sys.argv[9], DIVIDE_UNIT_WORDS)
+    if len(sys.argv) > 10:
+        write_elf(sys.argv[10], COMPOSED_WORDS)

@@ -48,7 +48,7 @@ jobs:
         run: cmake --build build-vita --parallel 2
       - name: Package checksums
         working-directory: build-vita
-        run: sha256sum VITASX2.vpk smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf > SHA256SUMS
+        run: sha256sum VITASX2.vpk smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf composed.elf > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: VITASX2-EE-Lab-${{ github.sha }}
@@ -63,6 +63,7 @@ jobs:
             build-vita/convert.elf
             build-vita/arithmetic.elf
             build-vita/divide_unit.elf
+            build-vita/composed.elf
             build-vita/SHA256SUMS
           if-no-files-found: error
           retention-days: 30

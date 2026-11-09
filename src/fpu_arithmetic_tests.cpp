@@ -135,11 +135,11 @@ TestStats fpu_arithmetic_tests(Cpu& c,Emit emit,void* context,unsigned first_ind
     check("SoftFloat rounding/tininess/exception state restored",environment);
 
     bool unsupported=true;
-    for(unsigned fn: {0x16u,0x1cu,0x1du,0x1eu,0x1fu}) {
+    for(unsigned fn: {8u,9u,0xau,0xbu,0x17u}) {
         restart(c,(0x11u<<26)|(16u<<21)|(2u<<16)|(1u<<11)|(3u<<6)|fn); const u32 flags=c.fcr31;
         unsupported &= c.run(4)==Stop::Unsupported && c.fcr31==flags && c.fpu_acc==0xdeadbeef;
     }
-    check("Reciprocal sqrt/fused operations remain unsupported",unsupported);
+    check("Reserved FPU arithmetic functions remain unsupported",unsupported);
 
     check("FPR arithmetic preserves previous ACC bits",one(c,0,0x3f800000,0x3f800000,0x40000000));
 

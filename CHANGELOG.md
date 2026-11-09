@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.10.0 — 2026-11-09
+
+- Add MADD/MSUB/MADDA/MSUBA.S using separately rounded multiply and add/subtract
+  stages. Define quiet intermediate clamping/flushing and final-stage O/U flag
+  updates explicitly; preserve ACC for FPR destinations and support aliases.
+- Add RSQRT.S with separately rounded nearest-even root/division stages and
+  documented negative/zero-root I/D behavior. Preserve ACC and unrelated flags.
+- Reuse the existing pinned SoftFloat primitives; no fused FMA is compiled.
+- Add 20 groups, totaling 236, with 656 independent composed-stage vectors each
+  for MADD/MSUB/RSQRT plus directed rounding, flags, alias and delay checks.
+- Add `composed.elf`, checking 35 instructions, 40 scratchpad bytes, ACC and
+  flag transitions. TRIANGLE now runs ten bundled ELFs.
+- Use log `test-0.10.0.log`; advance Vita package from `00.90` to `01.00` while
+  the lab version remains 0.10.0. Keep `HNKVITA02` for installation over 0.9.0.
+- Complete PS2 FPU hardware accuracy, PS2 boot, devices and games remain unimplemented.
+
+Device feedback for 0.9.0: 216/216 groups and all nine ELFs passed on PCH-2000 /
+actual firmware 3.65. Five benchmark runs passed: median 4.126 guest MIPS
+(242365 us), range 4.124–4.135 (241866–242474 us), about 0.4% above the previous
+series median. Version 0.10.0 awaits device testing.
+
 ## 0.9.0 — 2026-11-09
 
 - Add DIV.S/SQRT.S with explicit nearest-even rounding and the documented
@@ -19,7 +40,7 @@
 Device feedback for 0.8.0: 200/200 groups and all eight ELFs passed on PCH-2000 /
 actual firmware 3.65. Five benchmark runs passed: median 4.108 guest MIPS
 (243403 us), range 4.102–4.112 (243179–243789 us), about 0.7% below the prior
-series median. The cause is not established. Version 0.9.0 awaits device testing.
+series median. The cause is not established. Subsequent 0.9.0 results are above.
 
 ## 0.8.0 — 2026-11-09
 

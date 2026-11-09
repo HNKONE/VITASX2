@@ -124,8 +124,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     program(c, {imm(0x23, 1, 2, 0), brk}); c.GPR.r[1].UD[0] = 0x10000000;
     check("MMIO is rejected, never RAM-masked", c.run(16) == Stop::AddressError && c.fault_address == 0x10000000);
 
-    program(c, {0x46000016, brk});
-    check("Unsupported FPU reciprocal square root stops", c.run(16) == Stop::Unsupported && c.fault_pc == base && c.code == 0x46000016);
+    program(c, {0x46000008, brk});
+    check("Reserved FPU function stops", c.run(16) == Stop::Unsupported && c.fault_pc == base && c.code == 0x46000008);
 
     program(c, {imm(4, 0, 0, -1), 0});
     check("Infinite loop is instruction-limited", c.run(100) == Stop::Budget && c.instructions == 100);
@@ -167,6 +167,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += arithmetic.passed; total += arithmetic.total;
     const auto divide_unit = fpu_unit_tests(c, emit, context, total);
     passed += divide_unit.passed; total += divide_unit.total;
+    const auto composed = fpu_accumulate_tests(c, emit, context, total);
+    passed += composed.passed; total += composed.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -285,6 +287,20 @@ bool verify_bundled(const Cpu& c, BundledProgram program) {
             && c.fpu_acc==0 && c.fpr[3]==0x3eaaaaab && c.fpr[4]==0x3fb504f3
             && c.fpr[7]==0x40000000 && c.fpr[8]==0x7f7fffff && c.fpr[9]==0x7f7fffff
             && c.fpr[11]==0x80000000 && !c.exception.valid && !c.exception_count;
+    }
+    if (program == BundledProgram::Composed) {
+        const u32 expected[]={0x40700000,0x40100000,0x40300000,0x3f800000,0x3f800000,
+            0x20040,0xff7fffff,0x10060,0x3f800000,0x60};
+        bool memory_ok=true;
+        for(unsigned i=0;i<10;++i) {
+            u64 value=0;
+            memory_ok &= c.read(Cpu::scratch_base+4*i,4,value) && value==expected[i];
+        }
+        return memory_ok && c.fault_pc==base+136 && c.instructions==35
+            && c.GPR.r[2].UD[0]==3 && c.GPR.r[4].UD[0]==0x60 && c.fcr31==0x60
+            && c.fpu_acc==0x40300000 && c.fpr[4]==0x40700000 && c.fpr[5]==0x40100000
+            && c.fpr[6]==0x40300000 && c.fpr[8]==0x3f800000 && c.fpr[10]==0x3f800000
+            && c.fpr[12]==0xff7fffff && c.fpr[13]==0x3f800000 && !c.exception.valid && !c.exception_count;
     }
     return c.fault_pc == base + 84 && c.instructions == 22 && c.GPR.r[2].UD[0] == 0x1122340e
         && c.GPR.r[4].UD[0] == 0xca && c.GPR.r[14].UD[0] == 0x11223344

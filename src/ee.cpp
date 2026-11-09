@@ -268,8 +268,12 @@ bool Cpu::cop1_instruction(u32 at) {
         return true;
     }
     if (format != 16) { fail(Stop::Unsupported, at); return false; }
-    if (fn == 3 || (fn == 4 && fs == 0)) {
-        fpu_div_sqrt(*this,fn == 4);
+    if (fn == 3 || (fn == 4 && fs == 0) || fn == 0x16) {
+        fpu_div_sqrt(*this,fn == 0x16 ? 2u : fn == 4 ? 1u : 0u);
+        return true;
+    }
+    if (fn == 0x1c || fn == 0x1d || ((fn == 0x1e || fn == 0x1f) && fd == 0)) {
+        fpu_multiply_accumulate(*this,fn & 1,fn >= 0x1e);
         return true;
     }
     if (fn <= 2 || (fn >= 0x18 && fn <= 0x1a && fd == 0)) {

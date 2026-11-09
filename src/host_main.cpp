@@ -47,10 +47,11 @@ int main(int argc, char** argv) {
     const bool convert = !std::strcmp(argv[1], "--convert-check");
     const bool arithmetic = !std::strcmp(argv[1], "--arithmetic-check");
     const bool divide_unit = !std::strcmp(argv[1], "--divide-unit-check");
+    const bool composed = !std::strcmp(argv[1], "--composed-check");
     const bool vectors = !std::strcmp(argv[1], "--vectors");
-    const bool path_option = smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || vectors;
+    const bool path_option = smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || composed || vectors;
     if (path_option && argc != 3) {
-        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--arithmetic-check|--divide-unit-check|--vectors FILE\n", stderr); return 1;
+        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--arithmetic-check|--divide-unit-check|--composed-check|--vectors FILE\n", stderr); return 1;
     }
     if (benchmark) return benchmark_series(cpu);
     {
@@ -66,9 +67,9 @@ int main(int argc, char** argv) {
     report_cpu(cpu, print_line, nullptr);
     std::printf("Elapsed=%.6f s Guest MIPS=%.3f (not game FPS)\n", seconds,
         seconds > 0 ? double(cpu.instructions) / seconds / 1e6 : 0);
-    if (smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit) {
+    if (smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || composed) {
         const bool ok = verify_bundled(cpu, smoke ? BundledProgram::Smoke : system ? BundledProgram::System
-            : divide_unit ? BundledProgram::DivideUnit : arithmetic ? BundledProgram::Arithmetic : convert ? BundledProgram::Convert : cop1 ? BundledProgram::Cop1 : accumulator ? BundledProgram::Accumulator : packed ? BundledProgram::Packed : BundledProgram::Extended);
+            : composed ? BundledProgram::Composed : divide_unit ? BundledProgram::DivideUnit : arithmetic ? BundledProgram::Arithmetic : convert ? BundledProgram::Convert : cop1 ? BundledProgram::Cop1 : accumulator ? BundledProgram::Accumulator : packed ? BundledProgram::Packed : BundledProgram::Extended);
         std::puts(ok ? "BUNDLED ELF PASS" : "BUNDLED ELF FAIL");
         return ok ? 0 : 1;
     }

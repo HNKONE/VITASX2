@@ -1,9 +1,9 @@
-# EE Lab 0.9.0: COP1 subset and arithmetic profile
+# EE Lab 0.10.0: COP1 subset and arithmetic profile
 
-The lab supports 25 instructions beyond the existing MFC1/MTC1/LWC1/SWC1
+The lab supports 30 instructions beyond the existing MFC1/MTC1/LWC1/SWC1
 transfers: 15 added in 0.6.0, two conversions in 0.7.0 and six arithmetic
-operations in 0.8.0, plus DIV.S/SQRT.S in 0.9.0. It implements a limited
-arithmetic profile and no PS2 boot.
+operations in 0.8.0, DIV.S/SQRT.S in 0.9.0 and five composed operations in
+0.10.0. It implements a limited arithmetic profile and no PS2 boot.
 
 | Family | Instructions |
 |---|---|
@@ -16,6 +16,8 @@ arithmetic profile and no PS2 boot.
 | Arithmetic to FPR | ADD.S, SUB.S, MUL.S |
 | Arithmetic to ACC | ADDA.S, SUBA.S, MULA.S |
 | Divide unit | DIV.S, SQRT.S |
+| Multiply/accumulate | MADD.S, MSUB.S, MADDA.S, MSUBA.S |
+| Composed divide unit | RSQRT.S |
 
 ## Registers and flags
 
@@ -121,7 +123,8 @@ mechanically extracted from them.
 
 The backend uses unmodified Berkeley SoftFloat 3e files at revision
 `07ebd29db0cfb55723a79fbbffe99103ef38e305`. ADD/SUB/MUL/DIV/SQRT and necessary
-helpers are compiled. Original file hashes are checked against the vendored
+helpers are compiled. Composed operations reuse these primitives rather than
+calling fused multiply-add. Original file hashes are checked against the vendored
 manifest at every build. Its license is retained and included in the VPK.
 Rounding, tininess and exception state are saved/restored around each call;
 the lab supports one executing CPU/thread, with no concurrent SoftFloat users.
@@ -154,6 +157,34 @@ which remains normal. FPU ACC and unrelated FPRs/GPRs are preserved.
 FPU conditions only update FCR31; no CP0 FPU exception is dispatched.
 These are explicit lab policies; complete PS2 divide-unit hardware behavior
 and extended-exponent accuracy remain unverified.
+
+## Composed profiles added in 0.10.0
+
+MADD.S writes ACC + fs*ft to fd; MSUB.S writes ACC - fs*ft. MADDA.S/MSUBA.S
+write the corresponding value back to ACC and require fd=0. All source bits,
+including the old ACC, are used before the destination is changed.
+
+The multiplication stage uses the 0.8.0 chop profile, including normalization,
+finite overflow clamping and signed-zero flushing of tiny results. Its flags
+are discarded. The final add/subtract stage normalizes ACC and the rounded
+product, uses chop rounding, and supplies the current O/U and sticky SO/SU
+updates. Other FCR31 bits are retained. This explicitly defined two-stage
+profile does not use fused FMA or carry unrounded product bits into the sum.
+For example `(1+2^-23)*(1-2^-24)` first chops to 1; adding ACC=-1 then gives
+zero. A single exact/fused expression would retain a nonzero residual.
+
+RSQRT.S computes fs / sqrt(abs(ft)) in two stages: nearest-even binary32
+square root, then nearest-even binary32 division by that rounded root. It
+preserves ACC, O/U/SO/SU and unrelated flags, clearing current I/D like the
+other divide-unit operations. A negative nonzero ft sets I/SI. A normalized
+zero ft returns Fmax with ft's sign and sets D/SD regardless of numerator;
+this includes zero/zero and negative zero. This special rule follows the
+retained PCSX2 RSQRT_S control flow. Existing sticky I/D bits are retained.
+
+These models make composed operations deterministic and testable on ARMv7.
+Full PS2 multiplier/ACC precision, per-stage flags, instruction hazards and
+RSQRT hardware rounding accuracy remain unverified. The arithmetic profile is
+not an assertion that all PCSX2 host-float implementation corner cases match.
 
 ## Source and validation
 
@@ -213,6 +244,17 @@ restoration, canonical SQRT fields and delay-slot budgets.
 successive divide/root flags. Expected BREAK PC=`0x00100084`,
 v0=`0x3eaaaaab`, a0/FCR31=`0x60`, ACC=0.
 
-Reciprocal square root, multiply-accumulate/fused arithmetic, other conversions, FPU exception
+Version 0.10.0 adds 20 groups, totaling 236. Three corpora of 656 vectors
+provide separate MADD, MSUB and RSQRT expectations, calculated by composing
+the independent exact-rational/rounded-root oracles. The four MAC opcodes and
+RSQRT run with seven alias combinations and three initial flag states.
+Directed cases distinguish staged rounding from fused evaluation, quiet product
+overflow/underflow, final-stage flags, ACC normalization, signed-zero RSQRT,
+reserved fields, delay slots and backend environment preservation.
+`composed.elf` executes 35 instructions and checks 40 scratchpad bytes,
+MAC/RSQRT results, ACC and flag transitions. Expected BREAK PC=`0x00100088`,
+v0=3, a0/FCR31=`0x60`, ACC=`0x40300000` (2.75).
+
+Other conversions/formats, FPU exception
 dispatch, coprocessor-enable/privilege checks, pipeline hazards and exact cycle
 timing remain unimplemented. This subset cannot execute ordinary PS2 games.
