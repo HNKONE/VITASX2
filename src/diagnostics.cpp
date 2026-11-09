@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "vitasx2/diagnostics.hpp"
+#include "vitasx2/elf.hpp"
+
+#include <cstdio>
+#include <initializer_list>
+
+namespace vitasx2 {
+namespace {
+constexpr u32 base = 0x00100000;
+constexpr u32 brk = 0x0000000d;
+u32 imm(unsigned op, unsigned rs, unsigned rt, int value) {
+    return (op << 26) | (rs << 21) | (rt << 16) | u16(value);
+}
+u32 reg(unsigned fn, unsigned rs, unsigned rt, unsigned rd, unsigned shift = 0) {
+    return (rs << 21) | (rt << 16) | (rd << 11) | (shift << 6) | fn;
+}
+void program(Cpu& cpu, std::initializer_list<u32> words) {
+    cpu.reset(base);
+    u32 at = base;
+    for (u32 word : words) { cpu.write(at, 4, word); at += 4; }
+}
+void put16(std::vector<u8>& v, std::size_t p, u16 x) { v[p] = u8(x); v[p + 1] = u8(x >> 8); }
+void put32(std::vector<u8>& v, std::size_t p, u32 x) {
+    for (unsigned i = 0; i < 4; ++i) v[p + i] = u8(x >> (8 * i));
+}
+std::vector<u8> test_elf() {
+    std::vector<u8> v(0x108, 0);
+    v[0] = 0x7f; v[1] = 'E'; v[2] = 'L'; v[3] = 'F'; v[4] = v[5] = v[6] = 1;
+    put16(v, 16, 2); put16(v, 18, 8); put32(v, 20, 1);
+    put32(v, 24, base); put32(v, 28, 52);
+    put16(v, 40, 52); put16(v, 42, 32); put16(v, 44, 1);
+    put32(v, 52, 1); put32(v, 56, 0x100); put32(v, 60, base);
+    put32(v, 68, 8); put32(v, 72, 16); put32(v, 76, 5); put32(v, 80, 4);
+    put32(v, 0x100, imm(9, 0, 2, 42)); put32(v, 0x104, brk);
+    return v;
+}
+} // namespace
+
+bool self_tests(Cpu& c, Emit emit, void* context) {
+    unsigned total = 0, passed = 0;
+    auto check = [&](const char* name, bool ok) {
+        ++total;
+        if (ok) ++passed;
+        char line[160];
+        std::snprintf(line, sizeof(line), "%s %02u %s", ok ? "PASS" : "FAIL", total, name);
+        emit(context, line);
+    };
+    if (!c.ready()) { emit(context, "FAIL: could not allocate EE RAM"); return false; }
+
+    program(c, {imm(9, 1, 2, 1), brk});
+    c.GPR.r[1].UD[0] = 0x7fffffff;
+    c.GPR.r[2].UD[1] = 0x1122334455667788ULL;
+    check("ADDIU wrap/sign + upper 64 bits", c.run(16) == Stop::Break
+        && c.GPR.r[2].UD[0] == 0xffffffff80000000ULL && c.GPR.r[2].UD[1] == 0x1122334455667788ULL);
+
+    program(c, {imm(0x19, 1, 2, 1), brk}); c.GPR.r[1].UD[0] = ~u64(0);
+    check("DADDIU 64-bit wrap", c.run(16) == Stop::Break && c.GPR.r[2].UD[0] == 0);
+
+    program(c, {imm(0x0b, 1, 2, -1), imm(0x0f, 0, 3, 0x8000), brk}); c.GPR.r[1].UD[0] = 1;
+    check("SLTIU signed immediate / LUI", c.run(16) == Stop::Break
+        && c.GPR.r[2].UD[0] == 1 && c.GPR.r[3].UD[0] == 0xffffffff80000000ULL);
+
+    program(c, {reg(0x1a, 1, 2, 0), brk});
+    c.GPR.r[1].UD[0] = 0x80000000; c.GPR.r[2].UD[0] = 0xffffffff;
+    check("DIV INT_MIN / -1", c.run(16) == Stop::Break
+        && c.LO.UD[0] == 0xffffffff80000000ULL && c.HI.UD[0] == 0);
+
+    program(c, {reg(0x1a, 1, 2, 0), brk}); c.GPR.r[1].SD[0] = -3;
+    check("DIV negative / zero", c.run(16) == Stop::Break && c.LO.UD[0] == 1 && c.HI.SD[0] == -3);
+
+    program(c, {reg(0x1b, 1, 2, 0), brk}); c.GPR.r[1].UD[0] = 0x80000000; c.GPR.r[2].UD[0] = 1;
+    check("DIVU result sign extension", c.run(16) == Stop::Break && c.LO.UD[0] == 0xffffffff80000000ULL);
+
+    program(c, {reg(0x18, 1, 2, 3), brk}); c.GPR.r[1].SD[0] = -2; c.GPR.r[2].UD[0] = 3;
+    check("MULT HI/LO and EE rd", c.run(16) == Stop::Break && c.LO.SD[0] == -6
+        && c.HI.SD[0] == -1 && c.GPR.r[3].SD[0] == -6);
+
+    program(c, {reg(2, 0, 1, 2), reg(0x3c, 0, 3, 4, 1), brk});
+    c.GPR.r[1].UD[0] = 0x80000000; c.GPR.r[3].UD[0] = 1;
+    check("SRL sign extension / DSLL32", c.run(16) == Stop::Break
+        && c.GPR.r[2].UD[0] == 0xffffffff80000000ULL && c.GPR.r[4].UD[0] == 0x200000000ULL);
+
+    program(c, {imm(9, 0, 0, 7), reg(0x21, 1, 1, 0), brk}); c.GPR.r[1].UD[0] = 3;
+    check("Zero register is immutable", c.run(16) == Stop::Break && c.GPR.r[0].UD[0] == 0 && c.GPR.r[0].UD[1] == 0);
+
+    program(c, {imm(4, 0, 0, 2), imm(9, 0, 1, 7), imm(9, 0, 1, 99), brk});
+    check("Taken branch executes delay slot", c.run(16) == Stop::Break && c.GPR.r[1].UD[0] == 7 && c.instructions == 3);
+
+    program(c, {imm(5, 0, 0, 2), imm(9, 0, 1, 7), imm(9, 1, 1, 1), brk});
+    check("Untaken branch keeps delay slot", c.run(16) == Stop::Break && c.GPR.r[1].UD[0] == 8);
+
+    program(c, {imm(0x15, 0, 0, 2), imm(9, 0, 1, 99), imm(9, 0, 2, 7), brk});
+    check("Untaken likely annuls delay slot", c.run(16) == Stop::Break && c.GPR.r[1].UD[0] == 0 && c.GPR.r[2].UD[0] == 7);
+
+    program(c, {imm(4, 0, 0, 2), imm(1, 1, 0x18, 3), 0, reg(0x28, 0, 0, 2), brk});
+    c.GPR.r[1].UD[0] = 5;
+    check("MTSAB is legal inside a delay slot", c.run(16) == Stop::Break && c.GPR.r[2].UD[0] == 6);
+
+    program(c, {(3u << 26) | ((base + 12) >> 2), imm(9, 0, 1, 7), brk, reg(8, 31, 0, 0), imm(9, 1, 1, 1)});
+    check("JAL/JR link and both delay slots", c.run(16) == Stop::Break
+        && c.GPR.r[31].UD[0] == base + 8 && c.GPR.r[1].UD[0] == 8);
+
+    program(c, {imm(0x2b, 1, 2, 0), imm(0x23, 1, 3, 0), imm(0x27, 1, 4, 0), brk});
+    c.GPR.r[1].UD[0] = 0x2000; c.GPR.r[2].UD[0] = 0x80000001;
+    check("SW/LW/LWU little endian", c.run(16) == Stop::Break
+        && c.GPR.r[3].UD[0] == 0xffffffff80000001ULL && c.GPR.r[4].UD[0] == 0x80000001);
+
+    program(c, {imm(0x3f, 1, 2, 0), imm(0x37, 1, 3, 0), brk});
+    c.GPR.r[1].UD[0] = 0xa0002000; c.GPR.r[2].UD[0] = 0x1122334455667788ULL;
+    u64 memory = 0;
+    const bool sd_ok = c.run(16) == Stop::Break;
+    c.read(0x2000, 8, memory);
+    check("SD/LD and KSEG1 RAM alias", sd_ok && c.GPR.r[3].UD[0] == memory && memory == 0x1122334455667788ULL);
+
+    program(c, {imm(0x20, 1, 2, 0), imm(0x24, 1, 3, 0), imm(0x21, 1, 4, 0), brk});
+    c.GPR.r[1].UD[0] = 0x2000; c.write(0x2000, 2, 0xff80);
+    check("Signed/unsigned byte and halfword", c.run(16) == Stop::Break
+        && c.GPR.r[2].SD[0] == -128 && c.GPR.r[3].UD[0] == 128 && c.GPR.r[4].SD[0] == -128);
+
+    program(c, {imm(0x23, 1, 0, 1), brk}); c.GPR.r[1].UD[0] = 0x2000;
+    check("Unaligned load to zero still faults", c.run(16) == Stop::AddressError && c.fault_pc == base && c.fault_address == 0x2001);
+
+    program(c, {imm(0x23, 1, 2, 0), brk}); c.GPR.r[1].UD[0] = 0x10000000;
+    check("MMIO is rejected, never RAM-masked", c.run(16) == Stop::AddressError && c.fault_address == 0x10000000);
+
+    program(c, {0x44000000, brk});
+    check("Unsupported FPU opcode stops", c.run(16) == Stop::Unsupported && c.fault_pc == base && c.code == 0x44000000);
+
+    program(c, {imm(4, 0, 0, -1), 0});
+    check("Infinite loop is instruction-limited", c.run(100) == Stop::Budget && c.instructions == 100);
+
+    std::string error;
+    auto elf = test_elf();
+    c.write(base + 8, 8, ~u64(0));
+    bool loaded = load_elf(c, elf, error);
+    c.read(base + 8, 8, memory);
+    check("ELF load, zero BSS and execute", loaded && memory == 0
+        && c.run(16) == Stop::Break && c.GPR.r[2].UD[0] == 42);
+
+    elf = test_elf(); elf.pop_back();
+    const u64 before = c.GPR.r[2].UD[0];
+    check("Truncated ELF is transactional", !load_elf(c, elf, error) && c.GPR.r[2].UD[0] == before);
+
+    elf = test_elf(); put32(elf, 60, 0x10000000);
+    check("ELF segment outside RAM rejected", !load_elf(c, elf, error));
+    elf = test_elf(); put32(elf, 24, base + 0x100);
+    check("ELF entry must be executable", !load_elf(c, elf, error));
+    elf = test_elf(); elf[5] = 2;
+    check("Big-endian ELF rejected", !load_elf(c, elf, error));
+    elf = test_elf(); put32(elf, 28, 0xfffffff0);
+    check("Overflowing ELF table rejected", !load_elf(c, elf, error));
+
+    char summary[100];
+    std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
+    emit(context, summary);
+    return passed == total;
+}
+
+void prepare_benchmark(Cpu& cpu) {
+    program(cpu, {imm(9, 1, 1, 1), imm(9, 2, 2, -1), imm(5, 2, 0, -3), 0, brk});
+    cpu.GPR.r[2].UD[0] = 250000;
+}
+
+void report_cpu(const Cpu& c, Emit emit, void* context) {
+    char line[180];
+    std::snprintf(line, sizeof(line), "%s PC=%08x OP=%08x ADDR=%08x", stop_name(c.stop), unsigned(c.fault_pc), unsigned(c.code), unsigned(c.fault_address));
+    emit(context, line);
+    std::snprintf(line, sizeof(line), "Instructions=%llu v0=%016llx a0=%016llx", static_cast<unsigned long long>(c.instructions),
+        static_cast<unsigned long long>(c.GPR.r[2].UD[0]), static_cast<unsigned long long>(c.GPR.r[4].UD[0]));
+    emit(context, line);
+}
+} // namespace vitasx2

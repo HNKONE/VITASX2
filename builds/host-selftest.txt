@@ -1,0 +1,28 @@
+PASS 01 ADDIU wrap/sign + upper 64 bits
+PASS 02 DADDIU 64-bit wrap
+PASS 03 SLTIU signed immediate / LUI
+PASS 04 DIV INT_MIN / -1
+PASS 05 DIV negative / zero
+PASS 06 DIVU result sign extension
+PASS 07 MULT HI/LO and EE rd
+PASS 08 SRL sign extension / DSLL32
+PASS 09 Zero register is immutable
+PASS 10 Taken branch executes delay slot
+PASS 11 Untaken branch keeps delay slot
+PASS 12 Untaken likely annuls delay slot
+PASS 13 MTSAB is legal inside a delay slot
+PASS 14 JAL/JR link and both delay slots
+PASS 15 SW/LW/LWU little endian
+PASS 16 SD/LD and KSEG1 RAM alias
+PASS 17 Signed/unsigned byte and halfword
+PASS 18 Unaligned load to zero still faults
+PASS 19 MMIO is rejected, never RAM-masked
+PASS 20 Unsupported FPU opcode stops
+PASS 21 Infinite loop is instruction-limited
+PASS 22 ELF load, zero BSS and execute
+PASS 23 Truncated ELF is transactional
+PASS 24 ELF segment outside RAM rejected
+PASS 25 ELF entry must be executable
+PASS 26 Big-endian ELF rejected
+PASS 27 Overflowing ELF table rejected
+SELFTEST 27/27 PASS

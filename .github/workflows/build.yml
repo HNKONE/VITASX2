@@ -1,0 +1,60 @@
+name: Build and test EE Lab
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Configure with sanitizers
+        run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Debug -DVITASX2_SANITIZERS=ON
+      - name: Build
+        run: cmake --build build-host --parallel 2
+      - name: Test EE operations, benchmark and ELF
+        run: ctest --test-dir build-host --output-on-failure
+
+  vita:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install pinned VitaSDK
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/vitasdk.tar.bz2" \
+            https://github.com/vitasdk/autobuilds/releases/download/sdk-snapshot-20261015.850.1/vitasdk-x86_64-linux-gnu-2026-10-15_05-01-16.tar.bz2
+          printf '%s  %s\n' 801f483928523fe63547faf58a7dfdaca7482b26c33af0064acea96a906f7662 "$RUNNER_TEMP/vitasdk.tar.bz2" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/sdk"
+          tar -xjf "$RUNNER_TEMP/vitasdk.tar.bz2" -C "$RUNNER_TEMP/sdk"
+          printf 'VITASDK=%s\n' "$RUNNER_TEMP/sdk/vitasdk" >> "$GITHUB_ENV"
+          printf '%s\n' "$RUNNER_TEMP/sdk/vitasdk/bin" >> "$GITHUB_PATH"
+      - name: Configure
+        run: cmake -S . -B build-vita -DVITASX2_VITA=ON -DCMAKE_BUILD_TYPE=Release
+      - name: Build VPK
+        run: cmake --build build-vita --parallel 2
+      - name: Package checksums
+        working-directory: build-vita
+        run: sha256sum VITASX2.vpk smoke.elf > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: VITASX2-EE-Lab-${{ github.sha }}
+          path: |
+            build-vita/VITASX2.vpk
+            build-vita/smoke.elf
+            build-vita/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
