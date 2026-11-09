@@ -11,7 +11,8 @@ TestStats mmi_arithmetic_tests(Cpu& cpu, Emit emit, void* context, unsigned firs
 TestStats mmi_accumulator_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
 TestStats fpu_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
 TestStats conversion_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
-enum class BundledProgram { Smoke, Extended, System, Packed, Accumulator, Cop1, Convert };
+TestStats fpu_arithmetic_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
+enum class BundledProgram { Smoke, Extended, System, Packed, Accumulator, Cop1, Convert, Arithmetic };
 void configure_bundled(Cpu& cpu, BundledProgram program);
 bool verify_bundled(const Cpu& cpu, BundledProgram program);
 bool self_tests(Cpu& cpu, Emit emit, void* context);

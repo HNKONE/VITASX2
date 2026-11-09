@@ -45,10 +45,11 @@ int main(int argc, char** argv) {
     const bool accumulator = !std::strcmp(argv[1], "--accumulator-check");
     const bool cop1 = !std::strcmp(argv[1], "--cop1-check");
     const bool convert = !std::strcmp(argv[1], "--convert-check");
+    const bool arithmetic = !std::strcmp(argv[1], "--arithmetic-check");
     const bool vectors = !std::strcmp(argv[1], "--vectors");
-    const bool path_option = smoke || extended || system || packed || accumulator || cop1 || convert || vectors;
+    const bool path_option = smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || vectors;
     if (path_option && argc != 3) {
-        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--vectors FILE\n", stderr); return 1;
+        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--arithmetic-check|--vectors FILE\n", stderr); return 1;
     }
     if (benchmark) return benchmark_series(cpu);
     {
@@ -64,9 +65,9 @@ int main(int argc, char** argv) {
     report_cpu(cpu, print_line, nullptr);
     std::printf("Elapsed=%.6f s Guest MIPS=%.3f (not game FPS)\n", seconds,
         seconds > 0 ? double(cpu.instructions) / seconds / 1e6 : 0);
-    if (smoke || extended || system || packed || accumulator || cop1 || convert) {
+    if (smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic) {
         const bool ok = verify_bundled(cpu, smoke ? BundledProgram::Smoke : system ? BundledProgram::System
-            : convert ? BundledProgram::Convert : cop1 ? BundledProgram::Cop1 : accumulator ? BundledProgram::Accumulator : packed ? BundledProgram::Packed : BundledProgram::Extended);
+            : arithmetic ? BundledProgram::Arithmetic : convert ? BundledProgram::Convert : cop1 ? BundledProgram::Cop1 : accumulator ? BundledProgram::Accumulator : packed ? BundledProgram::Packed : BundledProgram::Extended);
         std::puts(ok ? "BUNDLED ELF PASS" : "BUNDLED ELF FAIL");
         return ok ? 0 : 1;
     }

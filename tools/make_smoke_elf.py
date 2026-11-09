@@ -174,6 +174,26 @@ CONVERT_WORDS = CONVERT_PROGRAM + [0]*(64-len(CONVERT_PROGRAM)) + [
     0x01000003,0x7fffffff,0x7fc12345,0xffc12345,0xbfe00000,
 ]
 
+# Arithmetic, ACC writes, overflow then underflow then a normal result.
+# Current O/U must clear while sticky SO/SU survive; store every stage.
+ARITHMETIC_PROGRAM = [
+    i(15,0,8,0x0010), i(13,8,8,0x0100), i(15,0,17,0x7000),
+    i(0x31,8,1,0), i(0x31,8,2,4),
+    single(0,1,2,3), single(1,2,1,4), single(2,3,4,5),
+    i(0x39,17,3,0), i(0x39,17,4,4), i(0x39,17,5,8),
+    single(0x18,1,2), single(0x19,2,1), single(0x1a,3,4),
+    i(0x31,8,6,8), i(0x31,8,7,12), single(2,6,7,8), cop1(2,9,31),
+    i(0x39,17,8,12), i(0x2b,17,9,16),
+    i(0x31,8,9,16), i(0x31,8,10,20), single(2,9,10,11), cop1(2,10,31),
+    i(0x39,17,11,20), i(0x2b,17,10,24),
+    single(0,1,2,12), cop1(2,4,31), i(0x39,17,12,28), i(0x2b,17,4,32),
+    single(0x24,5,fd=13), cop1(0,2,13), 0x0000000d,
+]
+assert len(ARITHMETIC_PROGRAM) == 33
+ARITHMETIC_WORDS = ARITHMETIC_PROGRAM + [0]*(64-len(ARITHMETIC_PROGRAM)) + [
+    0x3fc00000,0x40100000,0x7f7fffff,0x40000000,0x00800000,0x3f000000,
+]
+
 
 def write_elf(target, words, handler=None):
     target = Path(target)
@@ -207,3 +227,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[6], COP1_WORDS)
     if len(sys.argv) > 7:
         write_elf(sys.argv[7], CONVERT_WORDS)
+    if len(sys.argv) > 8:
+        write_elf(sys.argv[8], ARITHMETIC_WORDS)

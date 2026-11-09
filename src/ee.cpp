@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/ee.hpp"
+#include "vitasx2/fpu_math.hpp"
 
 #include <cstring>
 #include <new>
@@ -77,6 +78,7 @@ void Cpu::reset(u32 entry) {
     std::memset(&LO, 0, sizeof(LO));
     std::memset(fpr, 0, sizeof(fpr));
     fcr31 = 0;
+    fpu_acc = 0;
     exception = {};
     cp0 = {};
     exception_mode = ExceptionMode::Stop;
@@ -266,6 +268,10 @@ bool Cpu::cop1_instruction(u32 at) {
         return true;
     }
     if (format != 16) { fail(Stop::Unsupported, at); return false; }
+    if (fn <= 2 || (fn >= 0x18 && fn <= 0x1a && fd == 0)) {
+        fpu_arithmetic(*this,fn <= 2 ? fn : fn - 0x18,fn >= 0x18);
+        return true;
+    }
     if (fn == 0x24 && rt == 0) { // CVT.W.S: truncate, saturate; no host casts.
         const u32 input = fpr[fs], exponent = (input >> 23) & 255;
         const bool negative = (input >> 31) != 0;

@@ -178,12 +178,12 @@ TestStats fpu_tests(Cpu& c,Emit emit,void* context,unsigned first_index) {
     check("Malformed transfers/unary/compare/branch stop before writes",malformed);
 
     bool unsupported=true;
-    for(u32 code: {cop(16,2,1,3,0),cop(16,2,1,3,1),cop(16,2,1,3,2),cop(16,2,1,3,3),
+    for(u32 code: {cop(16,2,1,3,4),cop(16,2,1,3,0x16),cop(16,2,1,3,0x1c),cop(16,2,1,3,3),
         cop(16,0,1,3,0x21),cop(20,0,1,3,0x24),cop(17,2,1,3,5)}) {
         restart(c,{code,brk}); const u32 flags=c.fcr31;
         unsupported &= c.run(4)==Stop::Unsupported && c.fault_pc==base && c.fcr31==flags && c.fpr[3]==0x41300003;
     }
-    check("FPU arithmetic/other conversions/formats remain unsupported",unsupported);
+    check("Other FPU arithmetic/conversions/formats remain unsupported",unsupported);
 
     restart(c,{cop(4,1,0),cop(0,2,0),brk}); c.GPR.r[1].UD[0]=0xffc00001;
     const u32 flags=c.fcr31;

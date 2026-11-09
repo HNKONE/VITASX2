@@ -74,7 +74,8 @@ public:
 
     struct { Gpr r[32]; } GPR{};
     Gpr HI{}, LO{};
-    u32 fpr[32]{}; // Raw bits; scalar FPU arithmetic is still unsupported.
+    u32 fpr[32]{}; // Raw binary32 bits, including transfers and lab arithmetic.
+    u32 fpu_acc = 0; // Separate COP1 accumulator; no fused arithmetic yet.
     u32 fcr31 = 0; // Lab reset; control flags and one COP1 condition bit.
     ExceptionState exception{};
     Cp0State cp0{};

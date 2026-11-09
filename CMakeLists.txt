@@ -7,7 +7,7 @@ if(VITASX2_VITA AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   endif()
   set(CMAKE_TOOLCHAIN_FILE "$ENV{VITASDK}/share/vita.toolchain.cmake" CACHE FILEPATH "Vita toolchain")
 endif()
-project(VITASX2 VERSION 0.7.0 LANGUAGES C CXX)
+project(VITASX2 VERSION 0.8.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -15,17 +15,31 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_custom_target(verify_upstream ALL
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/extract_pcsx2_ops.py" --check
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/verify_softfloat.py"
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_fpu_vectors.py" --check
   VERBATIM)
-add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp)
+set(SF_ROOT "${CMAKE_SOURCE_DIR}/third_party/softfloat")
+add_library(softfloat STATIC
+  ${SF_ROOT}/source/f32_add.c ${SF_ROOT}/source/f32_sub.c ${SF_ROOT}/source/f32_mul.c
+  ${SF_ROOT}/source/s_addMagsF32.c ${SF_ROOT}/source/s_subMagsF32.c
+  ${SF_ROOT}/source/s_roundPackToF32.c ${SF_ROOT}/source/s_normRoundPackToF32.c
+  ${SF_ROOT}/source/s_normSubnormalF32Sig.c ${SF_ROOT}/source/softfloat_state.c
+  ${SF_ROOT}/source/ARM-VFPv2/softfloat_raiseFlags.c ${SF_ROOT}/source/ARM-VFPv2/s_propagateNaNF32UI.c)
+target_include_directories(softfloat PUBLIC ${SF_ROOT}/source/include PRIVATE ${SF_ROOT} ${SF_ROOT}/source/ARM-VFPv2)
+target_compile_definitions(softfloat PRIVATE INLINE_LEVEL=5)
+set_property(TARGET softfloat PROPERTY C_STANDARD 99)
+add_dependencies(softfloat verify_upstream)
+add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp)
+target_link_libraries(ee_core PRIVATE softfloat)
 add_dependencies(ee_core verify_upstream)
 target_include_directories(ee_core PUBLIC include PRIVATE third_party/pcsx2)
 # PCSX2 represents register lanes with a union. Preserve its aliasing model.
 target_compile_options(ee_core PRIVATE -Wall -Wextra -Wno-unused-parameter -fno-strict-aliasing)
 
-add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf"
-  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_smoke_elf.py" "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf"
+add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf" "${CMAKE_BINARY_DIR}/arithmetic.elf"
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_smoke_elf.py" "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf" "${CMAKE_BINARY_DIR}/arithmetic.elf"
   DEPENDS tools/make_smoke_elf.py VERBATIM)
-add_custom_target(smoke_elf ALL DEPENDS "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf")
+add_custom_target(smoke_elf ALL DEPENDS "${CMAKE_BINARY_DIR}/smoke.elf" "${CMAKE_BINARY_DIR}/extended.elf" "${CMAKE_BINARY_DIR}/system.elf" "${CMAKE_BINARY_DIR}/packed.elf" "${CMAKE_BINARY_DIR}/accumulator.elf" "${CMAKE_BINARY_DIR}/cop1.elf" "${CMAKE_BINARY_DIR}/convert.elf" "${CMAKE_BINARY_DIR}/arithmetic.elf")
 
 if(VITASX2_VITA)
   include("${VITASDK}/share/vita.cmake" REQUIRED)
@@ -36,7 +50,7 @@ if(VITASX2_VITA)
   add_dependencies(vitasx2 smoke_elf)
   vita_create_self(eboot.bin vitasx2)
   vita_create_vpk(VITASX2.vpk HNKVITA02 eboot.bin
-    VERSION 00.70 NAME "VITASX2 EE Lab"
+    VERSION 00.80 NAME "VITASX2 EE Lab"
     FILE "${CMAKE_BINARY_DIR}/smoke.elf" smoke.elf
     FILE "${CMAKE_BINARY_DIR}/extended.elf" extended.elf
     FILE "${CMAKE_BINARY_DIR}/system.elf" system.elf
@@ -44,6 +58,11 @@ if(VITASX2_VITA)
     FILE "${CMAKE_BINARY_DIR}/accumulator.elf" accumulator.elf
     FILE "${CMAKE_BINARY_DIR}/cop1.elf" cop1.elf
     FILE "${CMAKE_BINARY_DIR}/convert.elf" convert.elf
+    FILE "${CMAKE_BINARY_DIR}/arithmetic.elf" arithmetic.elf
+    FILE third_party/softfloat/COPYING.txt licenses/SoftFloat.txt
+    FILE LICENSE licenses/GPL-3.0.txt
+    FILE THIRD_PARTY.md licenses/THIRD_PARTY.md
+    FILE third_party/vitasdk/debugScreenFont.c licenses/debugScreenFont.c
     FILE assets/icon0.png sce_sys/icon0.png
     FILE assets/bg.png sce_sys/livearea/contents/bg.png
     FILE assets/startup.png sce_sys/livearea/contents/startup.png
@@ -52,7 +71,7 @@ else()
   add_executable(vitasx2_host src/host_main.cpp)
   target_link_libraries(vitasx2_host PRIVATE ee_core)
   if(VITASX2_SANITIZERS)
-    foreach(target ee_core vitasx2_host)
+    foreach(target softfloat ee_core vitasx2_host)
       target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
     endforeach()
     target_link_options(vitasx2_host PRIVATE -fsanitize=address,undefined)
@@ -67,4 +86,5 @@ else()
   add_test(NAME accumulator_elf COMMAND vitasx2_host --accumulator-check "${CMAKE_BINARY_DIR}/accumulator.elf")
   add_test(NAME cop1_elf COMMAND vitasx2_host --cop1-check "${CMAKE_BINARY_DIR}/cop1.elf")
   add_test(NAME convert_elf COMMAND vitasx2_host --convert-check "${CMAKE_BINARY_DIR}/convert.elf")
+  add_test(NAME arithmetic_elf COMMAND vitasx2_host --arithmetic-check "${CMAKE_BINARY_DIR}/arithmetic.elf")
 endif()

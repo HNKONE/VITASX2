@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.8.0 — 2026-11-09
+
+- Add ADD/SUB/MUL.S and ADDA/SUBA/MULA.S with a separate resettable FPU ACC.
+  Use a documented normalized-input, chop/zero arithmetic profile, preserving
+  aliases and unrelated state, clamping overflow and flushing tiny results.
+- Vendor a pinned, unmodified Berkeley SoftFloat 3e ADD/SUB/MUL subset with
+  upstream hash verification. Preserve its global rounding/tininess/exception
+  state around calls. Include license/attribution materials in the VPK.
+- Add explicit O/U current flags and SO/SU sticky flags for the lab profile.
+  Exact PS2 FPU flag/multiply/extended-exponent behavior remains unverified.
+- Add 20 test groups, totaling 200. Generate 656 independent exact-rational
+  vectors per arithmetic operation, checking FPR/ACC variants, aliases and
+  flags; add directed corner cases and backend environment preservation checks.
+- Add `arithmetic.elf`, verifying 33 instructions, 36 scratchpad bytes,
+  ACC, FPRs and flag transitions. TRIANGLE now runs eight bundled ELFs.
+- Use versioned log `test-0.8.0.log` and package `00.80`; keep `HNKVITA02`.
+- DIV/SQRT, fused arithmetic, full PS2 boot, graphics/audio and games remain unsupported.
+
+Device feedback for 0.7.0: all 180 groups and seven ELFs passed on PCH-2000 /
+actual firmware 3.65. All five benchmark runs passed; median 4.138 guest MIPS
+(241667 us), range 4.125–4.149 (241033–242416 us). Version 0.8.0 awaits device testing.
+
 ## 0.7.0 — 2026-11-09
 
 - Add CVT.S.W with fixed chop/zero rounding and CVT.W.S with truncation and
@@ -22,7 +44,8 @@ Device feedback for 0.6.0: all 170 groups and six bundled ELFs passed on
 PCH-2000 / actual firmware 3.65. Benchmark: 4.153 guest MIPS (240804 us),
 about 1.3% below the prior single 0.5.0 measurement. A single run does not
 establish a performance regression; 0.7.0 adds repeated measurements.
-Version 0.7.0 awaits device testing. General FPU arithmetic and PS2 games remain unsupported.
+Subsequent 0.7.0 device results are above. General FPU arithmetic and PS2 games
+were unsupported in 0.7.0.
 
 ## 0.6.0 — 2026-11-09
 

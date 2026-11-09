@@ -1,10 +1,11 @@
-# EE Lab 0.7.0: system subset and boundaries
+# EE Lab 0.8.0: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
 exception modes; it does not dispatch a PS2 breakpoint exception.
 The implemented packed arithmetic subset is described in [MMI_SUBSET.md](MMI_SUBSET.md).
-COP1 control, comparisons, branches and conversions are described in [FPU_SUBSET.md](FPU_SUBSET.md).
+COP1 control, comparisons, branches, conversions and the arithmetic profile are
+described in [FPU_SUBSET.md](FPU_SUBSET.md).
 
 ## Memory
 

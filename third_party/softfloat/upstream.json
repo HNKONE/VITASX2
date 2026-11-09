@@ -1,0 +1,106 @@
+{
+  "repository": "ucb-bar/berkeley-softfloat-3",
+  "revision": "07ebd29db0cfb55723a79fbbffe99103ef38e305",
+  "files": [
+    {
+      "path": "COPYING.txt",
+      "upstream": "COPYING.txt",
+      "git_blob": "b5690face082dc71bc7a8c612db03daad9605696"
+    },
+    {
+      "path": "source/f32_add.c",
+      "upstream": "source/f32_add.c",
+      "git_blob": "f59ac0a8a3d9e31661614325475f18fb7014adc8"
+    },
+    {
+      "path": "source/f32_sub.c",
+      "upstream": "source/f32_sub.c",
+      "git_blob": "edbcd2fb19b0c091fcd7153e73cef50f40c26436"
+    },
+    {
+      "path": "source/f32_mul.c",
+      "upstream": "source/f32_mul.c",
+      "git_blob": "b1f8ec002cccec1534f8a35b5987208e2c63dcc9"
+    },
+    {
+      "path": "source/s_addMagsF32.c",
+      "upstream": "source/s_addMagsF32.c",
+      "git_blob": "ed85bb00b006afccc7d400297c65d9e48a007ef0"
+    },
+    {
+      "path": "source/s_subMagsF32.c",
+      "upstream": "source/s_subMagsF32.c",
+      "git_blob": "8b3aee0d61bae76d97984083f105d88d35298e49"
+    },
+    {
+      "path": "source/s_roundPackToF32.c",
+      "upstream": "source/s_roundPackToF32.c",
+      "git_blob": "f1eb0c2abc9753ae65e5d4777fbc0d52ab75322d"
+    },
+    {
+      "path": "source/s_normRoundPackToF32.c",
+      "upstream": "source/s_normRoundPackToF32.c",
+      "git_blob": "28df7376e31d94cc12bdb5ac8a2bfa7d96815908"
+    },
+    {
+      "path": "source/s_normSubnormalF32Sig.c",
+      "upstream": "source/s_normSubnormalF32Sig.c",
+      "git_blob": "b48e10d78d89e34dada4b5b6ed05ed24b2040219"
+    },
+    {
+      "path": "source/softfloat_state.c",
+      "upstream": "source/softfloat_state.c",
+      "git_blob": "277d76f9589c41c05440a195f5927924098b403b"
+    },
+    {
+      "path": "source/ARM-VFPv2/softfloat_raiseFlags.c",
+      "upstream": "source/ARM-VFPv2/softfloat_raiseFlags.c",
+      "git_blob": "f8f106570a8aca9e0e5d0291b571f81d5a31db44"
+    },
+    {
+      "path": "source/ARM-VFPv2/s_propagateNaNF32UI.c",
+      "upstream": "source/ARM-VFPv2/s_propagateNaNF32UI.c",
+      "git_blob": "31b289e9d125ef159a60893b04201548984222c2"
+    },
+    {
+      "path": "source/ARM-VFPv2/specialize.h",
+      "upstream": "source/ARM-VFPv2/specialize.h",
+      "git_blob": "10b0b357fd24f54324f9846fc64afd5d77f5a8e2"
+    },
+    {
+      "path": "source/include/internals.h",
+      "upstream": "source/include/internals.h",
+      "git_blob": "d442645fd9985ac6a1e33e67b7cef3d69a54a4d0"
+    },
+    {
+      "path": "source/include/primitives.h",
+      "upstream": "source/include/primitives.h",
+      "git_blob": "10847817a766e1ec0cc033bb11d7fad991f94a36"
+    },
+    {
+      "path": "source/include/primitiveTypes.h",
+      "upstream": "source/include/primitiveTypes.h",
+      "git_blob": "e3054006866ddeddf91bff054d0197963ae42f1b"
+    },
+    {
+      "path": "source/include/softfloat.h",
+      "upstream": "source/include/softfloat.h",
+      "git_blob": "ba1b03e1c5711fe7332c6844297bee5b2f797896"
+    },
+    {
+      "path": "source/include/softfloat_types.h",
+      "upstream": "source/include/softfloat_types.h",
+      "git_blob": "25039b54ed250a0adfd2b158ba1d0009a92c1ee1"
+    },
+    {
+      "path": "source/include/opts-GCC.h",
+      "upstream": "source/include/opts-GCC.h",
+      "git_blob": "192cb58ca1f706cc5254a2e3e59c5470cbc5f741"
+    },
+    {
+      "path": "platform.h",
+      "upstream": "build/Linux-ARM-VFPv2-GCC/platform.h",
+      "git_blob": "df8b305061327a8e23d09563f53cc34e82c53209"
+    }
+  ]
+}

@@ -124,8 +124,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     program(c, {imm(0x23, 1, 2, 0), brk}); c.GPR.r[1].UD[0] = 0x10000000;
     check("MMIO is rejected, never RAM-masked", c.run(16) == Stop::AddressError && c.fault_address == 0x10000000);
 
-    program(c, {0x46000000, brk});
-    check("Unsupported FPU arithmetic stops", c.run(16) == Stop::Unsupported && c.fault_pc == base && c.code == 0x46000000);
+    program(c, {0x46000003, brk});
+    check("Unsupported FPU division stops", c.run(16) == Stop::Unsupported && c.fault_pc == base && c.code == 0x46000003);
 
     program(c, {imm(4, 0, 0, -1), 0});
     check("Infinite loop is instruction-limited", c.run(100) == Stop::Budget && c.instructions == 100);
@@ -163,6 +163,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += fpu.passed; total += fpu.total;
     const auto conversions = conversion_tests(c, emit, context, total);
     passed += conversions.passed; total += conversions.total;
+    const auto arithmetic = fpu_arithmetic_tests(c, emit, context, total);
+    passed += arithmetic.passed; total += arithmetic.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -255,6 +257,19 @@ bool verify_bundled(const Cpu& c, BundledProgram program) {
             && c.fpr[5]==0x4effffff && c.fpr[6]==0x7fffff80 && c.fpr[8]==0x7fffffff
             && c.fpr[10]==0x80000000 && c.fpr[12]==0xffffffff && !c.exception.valid && !c.exception_count;
     }
+    if (program == BundledProgram::Arithmetic) {
+        const u32 expected[]={0x40700000,0x3f400000,0x40340000,0x7f7fffff,0x8010,0,0x4018,0x40700000,0x18};
+        bool memory_ok=true;
+        for (unsigned i=0;i<9;++i) {
+            u64 value=0;
+            memory_ok &= c.read(Cpu::scratch_base+4*i,4,value) && value==expected[i];
+        }
+        return memory_ok && c.fault_pc==base+128 && c.instructions==33
+            && c.GPR.r[2].UD[0]==2 && c.GPR.r[4].UD[0]==0x18 && c.fcr31==0x18
+            && c.fpu_acc==0x40340000 && c.fpr[3]==0x40700000 && c.fpr[4]==0x3f400000
+            && c.fpr[5]==0x40340000 && c.fpr[8]==0x7f7fffff && c.fpr[11]==0
+            && !c.exception.valid && !c.exception_count;
+    }
     return c.fault_pc == base + 84 && c.instructions == 22 && c.GPR.r[2].UD[0] == 0x1122340e
         && c.GPR.r[4].UD[0] == 0xca && c.GPR.r[14].UD[0] == 0x11223344
         && c.GPR.r[12].UD[0] == 0x11223344 && c.GPR.r[12].UD[1] == 0xffffffffaabbccddULL
@@ -265,8 +280,8 @@ void report_cpu(const Cpu& c, Emit emit, void* context) {
     char line[180];
     std::snprintf(line, sizeof(line), "%s PC=%08x OP=%08x ADDR=%08x", stop_name(c.stop), unsigned(c.fault_pc), unsigned(c.code), unsigned(c.fault_address));
     emit(context, line);
-    if (c.fcr31) {
-        std::snprintf(line, sizeof(line), "FCR31=%08x C=%u",unsigned(c.fcr31),unsigned(bool(c.fcr31 & Cpu::fpu_condition)));
+    if (c.fcr31 || c.fpu_acc) {
+        std::snprintf(line, sizeof(line), "FCR31=%08x C=%u ACC=%08x",unsigned(c.fcr31),unsigned(bool(c.fcr31 & Cpu::fpu_condition)),unsigned(c.fpu_acc));
         emit(context, line);
     }
     if (c.exception.valid) {
