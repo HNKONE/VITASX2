@@ -8,13 +8,15 @@
 #include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
 #include <psp2/kernel/processmgr.h>
+#include <psp2/kernel/modulemgr.h>
+#include <psp2/kernel/sysmem.h>
 #include <psp2/kernel/threadmgr.h>
 #include <cstdio>
 
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.2.0.log";
 FILE* log_file = nullptr;
 
 void line(void*, const char* text) {
@@ -23,16 +25,16 @@ void line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.1.0 - PCSX2 integer operations on ARMv7");
-    line(nullptr, "49 upstream operations; 32 MiB EE RAM; no full PS2 system yet.");
+    line(nullptr, "VITASX2 EE LAB 0.2.0 - PCSX2 integer/MMI operations on ARMv7");
+    line(nullptr, "49 integer + 27 MMI ops; 32 MiB RAM; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
 }
 void controls() {
     line(nullptr, "");
-    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: bundled smoke ELF");
+    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: both bundled ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
-    line(nullptr, "Log: ux0:data/VITASX2/test.log (send this after testing)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.2.0.log (send this after testing)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 void run(vitasx2::Cpu& cpu, bool benchmark) {
@@ -67,6 +69,36 @@ void run_elf(vitasx2::Cpu& cpu, const char* path) {
     }
     controls();
 }
+void bundled_suite(vitasx2::Cpu& cpu) {
+    using namespace vitasx2;
+    heading("Bundled smoke + extended ELF suite. SELECT cancels.");
+    for (auto kind : {BundledProgram::Smoke, BundledProgram::Extended}) {
+        const char* path = kind == BundledProgram::Smoke ? "app0:smoke.elf" : "app0:extended.elf";
+        line(nullptr, path);
+        std::string error;
+        if (!load_elf_file(cpu, path, error)) {
+            line(nullptr, "BUNDLED ELF FAIL: loader"); line(nullptr, error.c_str()); break;
+        }
+        run(cpu, false);
+        line(nullptr, verify_bundled(cpu, kind) ? "BUNDLED ELF PASS" : "BUNDLED ELF FAIL");
+        line(nullptr, "");
+        if (cpu.stop == Stop::Cancelled) break;
+    }
+    controls();
+}
+void device_info() {
+    char text[160];
+    SceKernelSystemSwVersion fw{};
+    fw.size = sizeof(fw);
+    const int result = sceKernelGetSystemSwVersion(&fw);
+    if (result >= 0) {
+        std::snprintf(text, sizeof(text), "Device model=%08x reported FW=%.27s (%08x); FW may be spoofed",
+            unsigned(sceKernelGetModel()), fw.versionString, unsigned(fw.version));
+    } else {
+        std::snprintf(text, sizeof(text), "Device info query failed: %08x", unsigned(result));
+    }
+    line(nullptr, text);
+}
 } // namespace
 
 int main() {
@@ -76,6 +108,7 @@ int main() {
     log_file = std::fopen(log_path, "w");
     vitasx2::Cpu cpu;
     heading("Automatic CPU self-test");
+    device_info();
     const bool passed = vitasx2::self_tests(cpu, line, nullptr);
     if (!passed) line(nullptr, "A test failed. Keep the log and report it before continuing.");
     controls();
@@ -92,7 +125,7 @@ int main() {
         } else if (pressed & SCE_CTRL_CIRCLE) {
             heading("Integer loop benchmark. SELECT cancels.");
             vitasx2::prepare_benchmark(cpu); run(cpu, true); controls();
-        } else if (pressed & SCE_CTRL_TRIANGLE) run_elf(cpu, "app0:smoke.elf");
+        } else if (pressed & SCE_CTRL_TRIANGLE) bundled_suite(cpu);
         else if (pressed & SCE_CTRL_SQUARE) run_elf(cpu, "ux0:data/VITASX2/test.elf");
         sceDisplayWaitVblankStart();
     }

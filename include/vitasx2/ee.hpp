@@ -25,8 +25,16 @@ union alignas(16) Gpr {
 };
 static_assert(sizeof(Gpr) == 16, "EE registers must preserve all 128 bits");
 
-enum class Stop { Running, Break, Unsupported, AddressError, Budget, Cancelled };
+enum class Stop { Running, Break, Unsupported, AddressError, Exception, Budget, Cancelled };
 const char* stop_name(Stop reason);
+
+// Diagnostic exception snapshot only. No CP0 execution or vector dispatch yet.
+struct ExceptionState {
+    bool valid = false;
+    u32 cause = 0;
+    u32 epc = 0;
+    u32 bad_vaddr = 0;
+};
 
 // Single EE CPU only. No BIOS, IOP, VU, GS, devices, TLB or PS2 timing yet.
 class Cpu {
@@ -45,6 +53,8 @@ public:
 
     struct { Gpr r[32]; } GPR{};
     Gpr HI{}, LO{};
+    u32 fpr[32]{}; // Raw COP1 transfer bits; floating-point arithmetic is unsupported.
+    ExceptionState exception{};
     u32 sa = 0;
     u32 code = 0;
     u32 pc = 0;
@@ -58,7 +68,11 @@ public:
 private:
     static bool physical(u32 address, std::size_t count, u32& offset);
     bool memory_instruction(unsigned opcode, u32 instruction_pc);
+    bool mmi_instruction(u32 instruction_pc);
+    void checked_arithmetic(unsigned destination, u64 left, u64 right, bool wide, bool subtract, u32 at);
+    void raise(unsigned exception_code, u32 at, u32 address = 0, Stop reason = Stop::Exception);
     void fail(Stop reason, u32 instruction_pc, u32 address = 0);
+    bool instruction_in_delay_ = false;
     std::unique_ptr<u8[]> ram_;
 };
 } // namespace vitasx2

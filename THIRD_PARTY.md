@@ -4,11 +4,12 @@
 
 - Project: https://github.com/PCSX2/pcsx2
 - Revision: `8253ca6ca3508347b09bae31112be734214127b6`
-- File: `pcsx2/R5900OpcodeImpl.cpp`
+- Files: `pcsx2/R5900OpcodeImpl.cpp`, `pcsx2/MMI.cpp`
 - Copyright: 2002–2026 PCSX2 Dev Team.
 - License: GPL-3.0-or-later, as stated in the upstream SPDX header.
-- Original source is retained in `third_party/pcsx2/R5900OpcodeImpl.cpp`.
-- `ee_integer_ops.inc` is mechanically generated from 49 selected functions.
+- Original sources are retained under `third_party/pcsx2/`.
+- `ee_integer_ops.inc` is mechanically generated from 49 selected functions;
+  `ee_mmi_ops.inc` contains 27 selected MMI functions from `MMI.cpp`.
   The only function change is an explicit `Cpu& cpuRegs` parameter. Function
   bodies are unchanged. Selection, original-file hash and revision are in
   `tools/extract_pcsx2_ops.py`. Other PCSX2 subsystems are not bundled here.
@@ -28,8 +29,8 @@
 ## Assets and test programs
 
 LiveArea images are simple original text/shape assets, without Sony logos.
-`tools/make_smoke_elf.py` builds an original, seven-instruction bare-metal
-test; no Sony SDK, proprietary BIOS, game images, keys or game assets are included.
+`tools/make_smoke_elf.py` builds original seven-word and 22-word bare-metal
+tests; no Sony SDK, proprietary BIOS, game images, keys or game assets are included.
 
 The source and changes in this prototype were prepared with AI assistance.
 No contribution or automated issue/PR has been submitted to the PCSX2 project.

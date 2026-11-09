@@ -20,13 +20,47 @@ WORDS = [
     0x0000000D,  # break
 ]
 
-if __name__ == "__main__":
-    target = Path(sys.argv[1])
+def i(op, rs, rt, value):
+    return (op << 26) | (rs << 21) | (rt << 16) | (value & 0xffff)
+
+
+def mmi(group, sub, rs, rt, rd):
+    return (0x1c << 26) | (rs << 21) | (rt << 16) | (rd << 11) | (sub << 6) | group
+
+
+EXTENDED_WORDS = [
+    i(9, 0, 8, 0x2000),           # t0 = RAM buffer
+    i(15, 0, 9, 0x1122), i(13, 9, 9, 0x3344),
+    i(15, 0, 10, 0xaabb), i(13, 10, 10, 0xccdd),
+    mmi(9, 14, 10, 9, 11),        # PCPYLD: pack t2:t1 into t3
+    i(0x1f, 8, 11, 3),            # SQ with silent align-down
+    i(0x1e, 8, 12, 15),           # LQ with silent align-down
+    mmi(9, 30, 0, 12, 13),        # PEXEW: exchange word lanes
+    i(0x2b, 8, 13, 32), i(0x24, 8, 2, 32),
+    i(8, 2, 2, -0x13),            # checked ADDI => v0 = 0xca
+    (0x11 << 26) | (4 << 21) | (2 << 16) | (3 << 11), # MTC1 v0,f3
+    i(0x39, 8, 3, 36), i(0x31, 8, 4, 36),
+    (0x11 << 26) | (4 << 16) | (4 << 11),            # MFC1 a0,f4
+    i(0x2c, 8, 9, 48), i(0x2d, 8, 9, 41),          # unaligned SDL/SDR
+    i(0x1a, 8, 14, 48), i(0x1b, 8, 14, 41),        # unaligned LDL/LDR
+    (14 << 21) | (4 << 16) | (2 << 11) | 0x21,      # ADDU v0,t6,a0
+    0x0000000d,
+]
+
+
+def write_elf(target, words):
+    target = Path(target)
     ident = b"\x7fELF" + bytes([1, 1, 1]) + bytes(9)
-    code = struct.pack("<" + "I" * len(WORDS), *WORDS)
+    code = struct.pack("<" + "I" * len(words), *words)
     header = struct.pack("<16sHHIIIIIHHHHHH", ident, 2, 8, 1, BASE, 52, 0,
                          0x20924001, 52, 32, 1, 0, 0, 0)
     phdr = struct.pack("<IIIIIIII", 1, 0x1000, BASE, BASE, len(code), len(code) + 16, 5, 0x1000)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes((header + phdr).ljust(0x1000, b"\0") + code)
-    print(f"Created {target}: sum 1..100, expected v0=5050")
+    print(f"Created {target}: {len(words)} instruction words")
+
+
+if __name__ == "__main__":
+    write_elf(sys.argv[1], WORDS)
+    if len(sys.argv) > 2:
+        write_elf(sys.argv[2], EXTENDED_WORDS)

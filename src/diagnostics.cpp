@@ -124,8 +124,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     program(c, {imm(0x23, 1, 2, 0), brk}); c.GPR.r[1].UD[0] = 0x10000000;
     check("MMIO is rejected, never RAM-masked", c.run(16) == Stop::AddressError && c.fault_address == 0x10000000);
 
-    program(c, {0x44000000, brk});
-    check("Unsupported FPU opcode stops", c.run(16) == Stop::Unsupported && c.fault_pc == base && c.code == 0x44000000);
+    program(c, {0x46000000, brk});
+    check("Unsupported FPU arithmetic stops", c.run(16) == Stop::Unsupported && c.fault_pc == base && c.code == 0x46000000);
 
     program(c, {imm(4, 0, 0, -1), 0});
     check("Infinite loop is instruction-limited", c.run(100) == Stop::Budget && c.instructions == 100);
@@ -151,6 +151,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     elf = test_elf(); put32(elf, 28, 0xfffffff0);
     check("Overflowing ELF table rejected", !load_elf(c, elf, error));
 
+    const auto extra = extended_tests(c, emit, context, total);
+    passed += extra.passed; total += extra.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -162,10 +164,26 @@ void prepare_benchmark(Cpu& cpu) {
     cpu.GPR.r[2].UD[0] = 250000;
 }
 
+bool verify_bundled(const Cpu& c, BundledProgram program) {
+    if (c.stop != Stop::Break) return false;
+    if (program == BundledProgram::Smoke)
+        return c.fault_pc == base + 24 && c.instructions == 403 && c.GPR.r[2].UD[0] == 5050;
+    return c.fault_pc == base + 84 && c.instructions == 22 && c.GPR.r[2].UD[0] == 0x1122340e
+        && c.GPR.r[4].UD[0] == 0xca && c.GPR.r[14].UD[0] == 0x11223344
+        && c.GPR.r[12].UD[0] == 0x11223344 && c.GPR.r[12].UD[1] == 0xffffffffaabbccddULL
+        && c.fpr[4] == 0xca;
+}
+
 void report_cpu(const Cpu& c, Emit emit, void* context) {
     char line[180];
     std::snprintf(line, sizeof(line), "%s PC=%08x OP=%08x ADDR=%08x", stop_name(c.stop), unsigned(c.fault_pc), unsigned(c.code), unsigned(c.fault_address));
     emit(context, line);
+    if (c.exception.valid) {
+        std::snprintf(line, sizeof(line), "EE Cause=%08x EPC=%08x BadVAddr=%08x BD=%u (snapshot; no vector dispatch)",
+            unsigned(c.exception.cause), unsigned(c.exception.epc), unsigned(c.exception.bad_vaddr),
+            unsigned(c.exception.cause >> 31));
+        emit(context, line);
+    }
     std::snprintf(line, sizeof(line), "Instructions=%llu v0=%016llx a0=%016llx", static_cast<unsigned long long>(c.instructions),
         static_cast<unsigned long long>(c.GPR.r[2].UD[0]), static_cast<unsigned long long>(c.GPR.r[4].UD[0]));
     emit(context, line);

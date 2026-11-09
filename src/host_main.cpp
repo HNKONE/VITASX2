@@ -13,10 +13,15 @@ int main(int argc, char** argv) {
     if (!cpu.ready()) { std::fputs("EE RAM allocation failed\n", stderr); return 1; }
     if (argc < 2 || !std::strcmp(argv[1], "--selftest")) return self_tests(cpu, print_line, nullptr) ? 0 : 1;
     const bool benchmark = !std::strcmp(argv[1], "--benchmark");
+    const bool smoke = !std::strcmp(argv[1], "--smoke-check");
+    const bool extended = !std::strcmp(argv[1], "--extended-check");
+    if ((smoke || extended) && argc != 3) {
+        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check FILE\n", stderr); return 1;
+    }
     if (benchmark) prepare_benchmark(cpu);
     else {
         std::string error;
-        if (!load_elf_file(cpu, argv[1], error)) {
+        if (!load_elf_file(cpu, smoke || extended ? argv[2] : argv[1], error)) {
             std::fprintf(stderr, "ELF rejected: %s\n", error.c_str()); return 1;
         }
     }
@@ -27,5 +32,10 @@ int main(int argc, char** argv) {
     std::printf("Elapsed=%.6f s Guest MIPS=%.3f (not game FPS)\n", seconds,
         seconds > 0 ? double(cpu.instructions) / seconds / 1e6 : 0);
     if (benchmark) return cpu.stop == Stop::Break && cpu.GPR.r[1].UD[0] == 250000 && cpu.GPR.r[2].UD[0] == 0 ? 0 : 1;
+    if (smoke || extended) {
+        const bool ok = verify_bundled(cpu, smoke ? BundledProgram::Smoke : BundledProgram::Extended);
+        std::puts(ok ? "BUNDLED ELF PASS" : "BUNDLED ELF FAIL");
+        return ok ? 0 : 1;
+    }
     return cpu.stop == Stop::Break ? 0 : 1;
 }

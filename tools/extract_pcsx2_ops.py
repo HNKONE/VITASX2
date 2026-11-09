@@ -14,11 +14,17 @@ NAMES = """ADDIU DADDIU ANDI ORI XORI SLTI SLTIU ADDU DADDU SUBU DSUBU
 AND OR XOR NOR SLT SLTU DIV DIVU MULT MULTU LUI MFHI MFLO MTHI MTLO
 SRA SRL SLL DSLL DSLL32 DSRA DSRA32 DSRL DSRL32 SLLV SRAV SRLV
 DSLLV DSRAV DSRLV MOVZ MOVN MFSA MTSA MTSAB MTSAH SYNC PREF""".split()
+MMI_NAMES = """PAND PXOR POR PNOR PCPYLD PCPYUD PEXEH PEXEW PEXCH PEXCW
+PCPYH PROT3W PEXTUW PEXTUH PEXTUB PEXTLW PEXTLH PEXTLB PPACW PPACH PPACB
+PINTH PINTEH PMFHI PMFLO PMTHI PMTLO""".split()
+MMI_SOURCE = ROOT / "third_party/pcsx2/MMI.cpp"
+MMI_OUTPUT = ROOT / "third_party/pcsx2/ee_mmi_ops.inc"
+MMI_SHA256 = "5b5a045dfbf896bc470d8aed658dfc492a07a5b74859a0d7832b2969f539159a"
 
 
-def generate():
-    raw = SOURCE.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != SHA256:
+def generate(path=SOURCE, digest=SHA256, names=NAMES):
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
         raise SystemExit("Upstream source hash mismatch; review before regenerating")
     source = raw.decode("utf-8")
     parts = ["// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team\n"
@@ -28,7 +34,7 @@ def generate():
              "// Only change to each function: explicit Cpu& parameter.\n"]
     # Match comments/strings separately so braces inside them cannot end a function.
     token = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]', re.S)
-    for name in NAMES:
+    for name in names:
         match = re.search(r"\bvoid\s+" + name + r"\s*\(\s*\)\s*\{", source)
         if not match:
             raise SystemExit("Missing operation: " + name)
@@ -51,10 +57,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    result = generate()
-    if args.check:
-        if not OUTPUT.exists() or OUTPUT.read_text() != result:
-            raise SystemExit("Generated operation file is stale")
-    else:
-        OUTPUT.write_text(result)
-    print(f"Verified {len(NAMES)} PCSX2 operations from {REVISION}")
+    for path, digest, names, output in [(SOURCE, SHA256, NAMES, OUTPUT),
+                                        (MMI_SOURCE, MMI_SHA256, MMI_NAMES, MMI_OUTPUT)]:
+        result = generate(path, digest, names)
+        if args.check:
+            if not output.exists() or output.read_text() != result:
+                raise SystemExit(f"Generated operation file is stale: {output}")
+        else:
+            output.write_text(result)
+    print(f"Verified {len(NAMES)} integer + {len(MMI_NAMES)} MMI PCSX2 operations from {REVISION}")
