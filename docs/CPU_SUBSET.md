@@ -1,0 +1,83 @@
+# EE Lab 0.3.0: system subset and boundaries
+
+This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
+instructions stop explicitly. BREAK remains a lab completion instruction in both
+exception modes; it does not dispatch a PS2 breakpoint exception.
+
+## Memory
+
+| Region | Access |
+|---|---|
+| `0x00000000–0x01ffffff` | 32 MiB RAM, data and instructions |
+| `0x80000000–0x81ffffff` | RAM KSEG0 alias, data and instructions |
+| `0xa0000000–0xa1ffffff` | RAM KSEG1 alias, data and instructions |
+| `0x70000000–0x70003fff` | Separate 16 KiB scratchpad, data only in this lab |
+| Other addresses | Explicit unmapped-memory stop |
+
+RAM and scratchpad are zeroed on reset. No range may cross a region boundary.
+Scratchpad supports the implemented scalar, unaligned merge, quadword and raw
+COP1 memory operations. Scratchpad instruction fetch and PT_LOAD segments are
+intentionally excluded by this lab; this is not a claim about hardware fetch rules.
+
+## CP0 instruction/register subset
+
+MFC0 sign-extends the selected 32-bit value into the lower 64 bits of the GPR
+and preserves its upper 64 bits. MTC0 uses the GPR's lower 32 bits.
+
+| Register | Number | MFC0 | MTC0 |
+|---|---:|---|---|
+| BadVAddr | 8 | Last alignment-fault address | Unsupported |
+| Status | 12 | Value masked by R5900 mask `0xf0c79c1f` | Store value |
+| Cause | 13 | Current Cause | Unsupported |
+| EPC | 14 | Current EPC | Store value |
+| PRId | 15 | Constant `0x00002e20` | Unsupported |
+| ErrorEPC | 30 | Current ErrorEPC | Store value |
+
+Other registers, nonzero transfer selector/reserved bits, TLB operations, Count,
+Compare, Config, performance counters and interrupts are unimplemented.
+Status stores do not provide complete privilege, memory-mode, interrupt or
+coprocessor-enable enforcement. ELF lab reset uses Status=0, not PS2 power-on state.
+
+ERET transfers directly to ErrorEPC and clears ERL when ERL is set. Otherwise
+it transfers to EPC and clears EXL. It has no delay slot. ERET inside a delay
+slot is rejected without modifying CP0 return state.
+
+## Exception modes
+
+The default mode stops and records an exception event, as in the previous release.
+The explicit vector mode dispatches implemented general level-1 exceptions:
+alignment errors (Cause codes 4/5), SYSCALL (8), integer overflow (12), and traps (13).
+Unsupported operations and unmapped/MMIO accesses remain lab errors and do not
+masquerade as hardware Reserved Instruction/TLB exceptions.
+
+On entry, Cause.ExcCode is updated. If EXL was clear, EPC/BD are captured and EXL
+is set. If EXL was already set, the original EPC/BD are retained. Alignment errors
+also update BadVAddr. Pending branch/delay state is discarded before handler fetch.
+The event log independently preserves the actual most recent fault location, so
+its snapshot can differ from CP0.EPC after nesting or guest MTC0 instructions.
+
+The general vector is `0x80000180` with BEV clear, or `0xbfc00380` with BEV set.
+The latter currently stops on unmapped ROM fetch. General entry with ERL set is
+explicitly rejected: level-2 debug/performance/NMI/reset entry is not implemented.
+There is no BIOS or automatic exception handler. A vector-mode ELF must supply
+its own RAM handler and explicitly choose a recovery EPC before ERET.
+
+The R button selects the mode only for external ELF runs. All bundled programs
+configure their own required mode; `system.elf` uses vectors. Host equivalent:
+
+```sh
+build-host/vitasx2_host --vectors path/to/test.elf
+```
+
+## References used for the subset
+
+The implementation was checked against the following files at pinned PCSX2
+revision `8253ca6ca3508347b09bae31112be734214127b6`:
+
+- [COP0.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/COP0.cpp): MFC0 Status mask, PRId access and ERET return behavior.
+- [R5900.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.cpp): reset identity, exception state and vector addresses.
+- [Memory.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Memory.cpp): RAM and scratchpad memory map.
+
+These references guide a limited standalone implementation. They do not establish
+complete hardware accuracy or game compatibility. The lab lacks IOP/VUs, devices,
+DMA, graphics, audio, TLB, caches, privilege checks, interrupts, timing and JIT.

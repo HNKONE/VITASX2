@@ -44,7 +44,11 @@ void Cpu::reset(u32 entry) {
     std::memset(&LO, 0, sizeof(LO));
     std::memset(fpr, 0, sizeof(fpr));
     exception = {};
+    cp0 = {};
+    exception_mode = ExceptionMode::Stop;
+    exception_count = 0;
     if (ram_) std::memset(ram_.get(), 0, ram_size);
+    std::memset(scratch_, 0, sizeof(scratch_));
     sa = code = fault_pc = fault_address = 0;
     instructions = 0;
     pc = entry;
@@ -64,22 +68,42 @@ bool Cpu::physical(u32 address, std::size_t count, u32& offset) {
 }
 
 bool Cpu::mapped(u32 address, std::size_t count) const {
+    return memory(address, count) != nullptr;
+}
+
+bool Cpu::main_ram_mapped(u32 address, std::size_t count) const {
     u32 offset;
     return ram_ && physical(address, count, offset);
 }
 
-bool Cpu::read(u32 address, unsigned bytes, u64& value) const {
+const u8* Cpu::memory(u32 address, std::size_t count) const {
     u32 offset;
-    if (!ram_ || bytes == 0 || bytes > 8 || !physical(address, bytes, offset)) return false;
+    if (ram_ && physical(address, count, offset)) return ram_.get() + offset;
+    if (address >= scratch_base) {
+        offset = address - scratch_base;
+        if (offset < scratch_size && count <= scratch_size - offset) return scratch_ + offset;
+    }
+    return nullptr;
+}
+
+u8* Cpu::memory(u32 address, std::size_t count) {
+    return const_cast<u8*>(static_cast<const Cpu*>(this)->memory(address, count));
+}
+
+bool Cpu::read(u32 address, unsigned bytes, u64& value) const {
+    if (bytes == 0 || bytes > 8) return false;
+    const u8* ptr = memory(address, bytes);
+    if (!ptr) return false;
     value = 0;
-    for (unsigned i = 0; i < bytes; ++i) value |= u64(ram_[offset + i]) << (8 * i);
+    for (unsigned i = 0; i < bytes; ++i) value |= u64(ptr[i]) << (8 * i);
     return true;
 }
 
 bool Cpu::write(u32 address, unsigned bytes, u64 value) {
-    u32 offset;
-    if (!ram_ || bytes == 0 || bytes > 8 || !physical(address, bytes, offset)) return false;
-    for (unsigned i = 0; i < bytes; ++i) ram_[offset + i] = u8(value >> (8 * i));
+    if (bytes == 0 || bytes > 8) return false;
+    u8* ptr = memory(address, bytes);
+    if (!ptr) return false;
+    for (unsigned i = 0; i < bytes; ++i) ptr[i] = u8(value >> (8 * i));
     return true;
 }
 
@@ -104,11 +128,69 @@ void Cpu::fail(Stop reason, u32 instruction_pc, u32 address) {
 }
 
 void Cpu::raise(unsigned exception_code, u32 at, u32 address, Stop reason) {
+    ++exception_count;
     exception.valid = true;
     exception.cause = (exception_code << 2) | (instruction_in_delay_ ? 0x80000000u : 0);
     exception.epc = instruction_in_delay_ ? at - 4 : at;
     exception.bad_vaddr = (exception_code == 4 || exception_code == 5) ? address : 0;
-    fail(reason, at, address);
+    exception.vector = cp0.status & status_bev ? 0xbfc00380u : 0x80000180u;
+    exception.dispatched = false;
+    // Only general level-1 exceptions are implemented. ERL/debug/NMI entry
+    // needs different state and vectors, so it must not be silently approximated.
+    if (exception_mode == ExceptionMode::Vector && (cp0.status & status_erl)) {
+        fail(Stop::Unsupported, at, address); return;
+    }
+    const bool nested = (cp0.status & status_exl) != 0;
+    cp0.cause = (cp0.cause & ~u32(0x7c)) | (exception_code << 2);
+    if (!nested) {
+        cp0.epc = exception.epc;
+        cp0.cause = (cp0.cause & 0x7fffffffu) | (exception.cause & 0x80000000u);
+    }
+    if (exception_code == 4 || exception_code == 5) cp0.bad_vaddr = address;
+    cp0.status |= status_exl;
+    if (exception_mode == ExceptionMode::Stop) { fail(reason, at, address); return; }
+    pc = exception.vector;
+    next_pc = pc + 4;
+    delay_slot = false;
+    exception.dispatched = true;
+    fault_pc = at; fault_address = address;
+}
+
+bool Cpu::cop0_instruction(u32 at) {
+    const unsigned rs = (code >> 21) & 31, rt = (code >> 16) & 31, rd = (code >> 11) & 31;
+    if (code == 0x42000018u) { // ERET: immediate transfer, no delay slot.
+        if (instruction_in_delay_) { fail(Stop::Unsupported, at); return false; }
+        if (cp0.status & status_erl) { pc = cp0.error_epc; cp0.status &= ~status_erl; }
+        else { pc = cp0.epc; cp0.status &= ~status_exl; }
+        next_pc = pc + 4;
+        delay_slot = false;
+        return true;
+    }
+    if ((code & 0x7ff) != 0 || (rs != 0 && rs != 4)) {
+        fail(Stop::Unsupported, at); return false;
+    }
+    u32 value = 0;
+    if (rs == 0) {
+        switch (rd) {
+        case 8: value = cp0.bad_vaddr; break;
+        case 12: value = cp0.status & 0xf0c79c1fu; break; // R5900 readable Status mask.
+        case 13: value = cp0.cause; break;
+        case 14: value = cp0.epc; break;
+        case 15: value = 0x00002e20; break; // R5900 PRId.
+        case 30: value = cp0.error_epc; break;
+        default: fail(Stop::Unsupported, at); return false;
+        }
+        if (rt) GPR.r[rt].UD[0] = u64(s64(s32(value)));
+    } else {
+        value = GPR.r[rt].UL[0];
+        switch (rd) {
+        case 12: cp0.status = value; break;
+        case 14: cp0.epc = value; break;
+        case 30: cp0.error_epc = value; break;
+        default: fail(Stop::Unsupported, at); return false;
+        }
+    }
+    return true;
 }
 
 void Cpu::checked_arithmetic(unsigned destination, u64 left, u64 right, bool wide, bool subtract, u32 at) {
@@ -223,7 +305,7 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
     }
     if (address & (width - 1)) {
         raise(store ? 5 : 4, at, address, Stop::AddressError);
-        return false;
+        return stop == Stop::Running;
     }
     if (!mapped(address, width)) {
         fail(Stop::AddressError, at, address);
@@ -246,18 +328,21 @@ bool Cpu::step() {
     if (stop != Stop::Running) return false;
     const u32 at = pc;
     instruction_in_delay_ = delay_slot;
-    u64 fetched;
     if (at & 3) {
         code = 0;
         raise(4, at, at, Stop::AddressError);
-        return false;
+        return stop == Stop::Running;
     }
-    if (!read(at, 4, fetched)) {
+    // Scratchpad is data-only in this lab; executable ELF segments stay in RAM.
+    u32 fetch_offset;
+    if (!ram_ || !physical(at, 4, fetch_offset)) {
         code = 0;
         fail(Stop::AddressError, at, at);
         return false;
     }
-    code = u32(fetched);
+    const u8* instruction = ram_.get() + fetch_offset;
+    code = u32(instruction[0]) | (u32(instruction[1]) << 8)
+        | (u32(instruction[2]) << 16) | (u32(instruction[3]) << 24);
     const unsigned op = code >> 26, rs = (code >> 21) & 31;
     const unsigned rt = (code >> 16) & 31, rd = (code >> 11) & 31;
     const unsigned fn = code & 63;
@@ -378,6 +463,7 @@ bool Cpu::step() {
         case 0x0d: ops::ORI(*this); break;
         case 0x0e: ops::XORI(*this); break;
         case 0x0f: ops::LUI(*this); break;
+        case 0x10: cop0_instruction(at); break;
         case 0x11: // Only raw MFC1/MTC1 transfers, not floating-point arithmetic.
             if ((code & 0x7ff) != 0) unsupported();
             else if (rs == 0) { if (rt) GPR.r[rt].UD[0] = u64(s64(s32(fpr[rd]))); }

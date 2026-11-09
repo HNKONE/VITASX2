@@ -19,6 +19,7 @@ u32 mmi(unsigned group, unsigned sub, unsigned rs, unsigned rt, unsigned rd) {
 void restart(Cpu& c, std::initializer_list<u32> words) {
     c.pc = base; c.next_pc = base + 4; c.stop = Stop::Running;
     c.delay_slot = false; c.instructions = 0; c.exception = {};
+    c.cp0 = {}; c.exception_mode = ExceptionMode::Stop; c.exception_count = 0;
     std::memset(&c.GPR, 0, sizeof(c.GPR));
     unsigned i = 0;
     for (u32 word : words) c.write(base + 4 * i++, 4, word);

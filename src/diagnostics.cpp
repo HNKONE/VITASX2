@@ -153,6 +153,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
 
     const auto extra = extended_tests(c, emit, context, total);
     passed += extra.passed; total += extra.total;
+    const auto system = system_tests(c, emit, context, total);
+    passed += system.passed; total += system.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -164,10 +166,23 @@ void prepare_benchmark(Cpu& cpu) {
     cpu.GPR.r[2].UD[0] = 250000;
 }
 
+void configure_bundled(Cpu& c, BundledProgram program) {
+    c.exception_mode = program == BundledProgram::System ? ExceptionMode::Vector : ExceptionMode::Stop;
+}
+
 bool verify_bundled(const Cpu& c, BundledProgram program) {
     if (c.stop != Stop::Break) return false;
     if (program == BundledProgram::Smoke)
         return c.fault_pc == base + 24 && c.instructions == 403 && c.GPR.r[2].UD[0] == 5050;
+    if (program == BundledProgram::System) {
+        u64 scratch_value = 0, scratch_cause = 0;
+        return c.read(Cpu::scratch_base, 4, scratch_value) && c.read(Cpu::scratch_base + 4, 4, scratch_cause)
+            && c.fault_pc == base + 36 && c.instructions == 16 && c.GPR.r[2].UD[0] == 0x1235
+            && c.GPR.r[4].UD[0] == 0x20 && c.GPR.r[5].UD[0] == base + 24
+            && scratch_value == 0x1234 && scratch_cause == 0x20 && c.exception_count == 1
+            && c.exception.dispatched && c.exception.epc == base + 20
+            && c.cp0.epc == base + 24 && (c.cp0.status & Cpu::status_exl) == 0;
+    }
     return c.fault_pc == base + 84 && c.instructions == 22 && c.GPR.r[2].UD[0] == 0x1122340e
         && c.GPR.r[4].UD[0] == 0xca && c.GPR.r[14].UD[0] == 0x11223344
         && c.GPR.r[12].UD[0] == 0x11223344 && c.GPR.r[12].UD[1] == 0xffffffffaabbccddULL
@@ -179,9 +194,13 @@ void report_cpu(const Cpu& c, Emit emit, void* context) {
     std::snprintf(line, sizeof(line), "%s PC=%08x OP=%08x ADDR=%08x", stop_name(c.stop), unsigned(c.fault_pc), unsigned(c.code), unsigned(c.fault_address));
     emit(context, line);
     if (c.exception.valid) {
-        std::snprintf(line, sizeof(line), "EE Cause=%08x EPC=%08x BadVAddr=%08x BD=%u (snapshot; no vector dispatch)",
+        std::snprintf(line, sizeof(line), "Last EE event: Cause=%08x EPC=%08x BadVAddr=%08x BD=%u",
             unsigned(c.exception.cause), unsigned(c.exception.epc), unsigned(c.exception.bad_vaddr),
             unsigned(c.exception.cause >> 31));
+        emit(context, line);
+        std::snprintf(line, sizeof(line), "CP0 Status=%08x Cause=%08x EPC=%08x vector=%08x dispatched=%u events=%llu",
+            unsigned(c.cp0.status), unsigned(c.cp0.cause), unsigned(c.cp0.epc), unsigned(c.exception.vector),
+            unsigned(c.exception.dispatched), static_cast<unsigned long long>(c.exception_count));
         emit(context, line);
     }
     std::snprintf(line, sizeof(line), "Instructions=%llu v0=%016llx a0=%016llx", static_cast<unsigned long long>(c.instructions),

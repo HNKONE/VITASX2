@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 — 2026-11-09
+
+- Add separate 16 KiB scratchpad data memory with bounded scalar/merge/quadword accesses.
+- Add selected MFC0/MTC0 registers and ERET, Status/EXL/ERL/BEV handling,
+  general level-1 exception dispatch, and nested EPC/BD preservation.
+- Keep diagnostic-stop mode by default; add an explicit vector mode for external
+  ELFs and automatically enable it for the new bundled `system.elf`.
+- Add a two-segment integration ELF that exercises scratchpad, SYSCALL, a RAM
+  exception handler, EPC editing, and ERET; validate the complete final state.
+- Extend self-tests from 49 to 68 groups. Keep executable ELF segments RAM-only.
+- Keep per-group PASS results in the log and show a compact summary on Vita.
+- Use `test-0.3.0.log`, package `00.30`, existing title ID `HNKVITA02`.
+
+Device feedback: user confirms **PCH-2000**, with photo-reported firmware
+`3.65 変革-2`. Version 0.2.0 passed all 49 groups and both bundled ELFs;
+its loop benchmark reported 3.629 guest MIPS. The firmware API returned 3.74,
+consistent with possible version spoofing. Version 0.3.0 awaits device testing.
+
 ## 0.2.0 — 2026-11-09
 
 - Add 27 mechanically extracted PCSX2 MMI operations with alias/zero-register checks.
@@ -15,5 +33,5 @@
 
 Device feedback for 0.1.0: all 27 checks passed; the bundled smoke ELF returned
 5050 after 403 instructions. The loop benchmark reported 3.760 guest MIPS.
-User's firmware photo shows `3.65 変革-2`; the exact PCH model is unconfirmed.
-Version 0.2.0 still requires device testing.
+At this release's creation, the firmware photo showed `3.65 変革-2` and the exact
+model was unconfirmed. Subsequent device results and PCH-2000 confirmation are above.

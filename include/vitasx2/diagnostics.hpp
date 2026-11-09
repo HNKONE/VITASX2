@@ -6,7 +6,9 @@ namespace vitasx2 {
 using Emit = void (*)(void* context, const char* line);
 struct TestStats { unsigned passed = 0, total = 0; };
 TestStats extended_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
-enum class BundledProgram { Smoke, Extended };
+TestStats system_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
+enum class BundledProgram { Smoke, Extended, System };
+void configure_bundled(Cpu& cpu, BundledProgram program);
 bool verify_bundled(const Cpu& cpu, BundledProgram program);
 bool self_tests(Cpu& cpu, Emit emit, void* context);
 void prepare_benchmark(Cpu& cpu);

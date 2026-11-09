@@ -33,7 +33,7 @@ bool load_elf(Cpu& cpu, const std::vector<u8>& file, std::string& error) {
     const u16 count = le16(h + 44);
     if (!count || count > 128 || u64(phoff) + u64(count) * 32 > file.size())
         return bad("Invalid program-header table");
-    if ((entry & 3) || !cpu.mapped(entry, 4)) return bad("Entry point is outside aligned EE RAM");
+    if ((entry & 3) || !cpu.main_ram_mapped(entry, 4)) return bad("Entry point is outside aligned EE RAM");
 
     std::vector<Segment> segments;
     bool entry_executable = false;
@@ -50,7 +50,7 @@ bool load_elf(Cpu& cpu, const std::vector<u8>& file, std::string& error) {
             || ((seg.address - seg.offset) & (alignment - 1))))
             return bad("Invalid PT_LOAD alignment");
         if (!seg.memsz) continue;
-        if (!cpu.mapped(seg.address, seg.memsz)) return bad("PT_LOAD is outside EE RAM");
+        if (!cpu.main_ram_mapped(seg.address, seg.memsz)) return bad("PT_LOAD is outside EE RAM");
         const u64 begin = canonical(seg.address), end = begin + seg.memsz;
         for (const auto& other : segments) {
             const u64 ob = canonical(other.address), oe = ob + other.memsz;

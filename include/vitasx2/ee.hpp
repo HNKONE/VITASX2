@@ -28,18 +28,35 @@ static_assert(sizeof(Gpr) == 16, "EE registers must preserve all 128 bits");
 enum class Stop { Running, Break, Unsupported, AddressError, Exception, Budget, Cancelled };
 const char* stop_name(Stop reason);
 
-// Diagnostic exception snapshot only. No CP0 execution or vector dispatch yet.
+enum class ExceptionMode { Stop, Vector };
+
+// Immutable record of the most recent exception event, separate from CP0 edits.
 struct ExceptionState {
     bool valid = false;
     u32 cause = 0;
     u32 epc = 0;
     u32 bad_vaddr = 0;
+    u32 vector = 0;
+    bool dispatched = false;
+};
+
+struct Cp0State {
+    u32 status = 0; // Lab ELF reset, not the PS2 power-on/reset state.
+    u32 cause = 0;
+    u32 epc = 0;
+    u32 bad_vaddr = 0;
+    u32 error_epc = 0;
 };
 
 // Single EE CPU only. No BIOS, IOP, VU, GS, devices, TLB or PS2 timing yet.
 class Cpu {
 public:
     static constexpr u32 ram_size = 32u * 1024u * 1024u;
+    static constexpr u32 scratch_base = 0x70000000;
+    static constexpr u32 scratch_size = 16u * 1024u;
+    static constexpr u32 status_exl = 1u << 1;
+    static constexpr u32 status_erl = 1u << 2;
+    static constexpr u32 status_bev = 1u << 22;
     Cpu();
     bool ready() const { return static_cast<bool>(ram_); }
     void reset(u32 entry = 0x00100000);
@@ -48,6 +65,7 @@ public:
     bool copy_to_ram(u32 address, const u8* bytes, std::size_t count);
     bool zero_ram(u32 address, std::size_t count);
     bool mapped(u32 address, std::size_t count) const;
+    bool main_ram_mapped(u32 address, std::size_t count) const;
     bool step();
     Stop run(u64 budget);
 
@@ -55,6 +73,9 @@ public:
     Gpr HI{}, LO{};
     u32 fpr[32]{}; // Raw COP1 transfer bits; floating-point arithmetic is unsupported.
     ExceptionState exception{};
+    Cp0State cp0{};
+    ExceptionMode exception_mode = ExceptionMode::Stop;
+    u64 exception_count = 0;
     u32 sa = 0;
     u32 code = 0;
     u32 pc = 0;
@@ -67,6 +88,9 @@ public:
 
 private:
     static bool physical(u32 address, std::size_t count, u32& offset);
+    const u8* memory(u32 address, std::size_t count) const;
+    u8* memory(u32 address, std::size_t count);
+    bool cop0_instruction(u32 instruction_pc);
     bool memory_instruction(unsigned opcode, u32 instruction_pc);
     bool mmi_instruction(u32 instruction_pc);
     void checked_arithmetic(unsigned destination, u64 left, u64 right, bool wide, bool subtract, u32 at);
@@ -74,5 +98,6 @@ private:
     void fail(Stop reason, u32 instruction_pc, u32 address = 0);
     bool instruction_in_delay_ = false;
     std::unique_ptr<u8[]> ram_;
+    u8 scratch_[scratch_size]{};
 };
 } // namespace vitasx2

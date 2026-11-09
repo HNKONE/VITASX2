@@ -28,6 +28,10 @@ def mmi(group, sub, rs, rt, rd):
     return (0x1c << 26) | (rs << 21) | (rt << 16) | (rd << 11) | (sub << 6) | group
 
 
+def cop0(write, rt, rd):
+    return (0x10 << 26) | ((4 if write else 0) << 21) | (rt << 16) | (rd << 11)
+
+
 EXTENDED_WORDS = [
     i(9, 0, 8, 0x2000),           # t0 = RAM buffer
     i(15, 0, 9, 0x1122), i(13, 9, 9, 0x3344),
@@ -47,16 +51,37 @@ EXTENDED_WORDS = [
     0x0000000d,
 ]
 
+SYSTEM_WORDS = [
+    i(15, 0, 8, 0x7000),          # t0 = scratchpad
+    i(9, 0, 9, 0x1234), i(0x2b, 8, 9, 0), i(0x23, 8, 2, 0),
+    cop0(True, 0, 12),            # Status = kernel / BEV=0 / EXL=0
+    0x0000000c,                   # SYSCALL -> 0x80000180
+    i(9, 2, 2, 1),                # runs after handler advances EPC and ERET
+    cop0(False, 4, 13), cop0(False, 5, 14),
+    0x0000000d,                   # expected v0=0x1235, 16 executed instructions
+]
+SYSTEM_HANDLER = [
+    cop0(False, 26, 13), i(0x2b, 8, 26, 4), # record Cause in scratchpad
+    cop0(False, 27, 14), i(9, 27, 27, 4), cop0(True, 27, 14),
+    0x42000018,                   # ERET has no delay slot
+]
 
-def write_elf(target, words):
+
+def write_elf(target, words, handler=None):
     target = Path(target)
     ident = b"\x7fELF" + bytes([1, 1, 1]) + bytes(9)
     code = struct.pack("<" + "I" * len(words), *words)
     header = struct.pack("<16sHHIIIIIHHHHHH", ident, 2, 8, 1, BASE, 52, 0,
-                         0x20924001, 52, 32, 1, 0, 0, 0)
+                         0x20924001, 52, 32, 2 if handler else 1, 0, 0, 0)
     phdr = struct.pack("<IIIIIIII", 1, 0x1000, BASE, BASE, len(code), len(code) + 16, 5, 0x1000)
+    if handler:
+        handler_code = struct.pack("<" + "I" * len(handler), *handler)
+        phdr += struct.pack("<IIIIIIII", 1, 0x2000, 0x80000180, 0x180, len(handler_code), len(handler_code), 5, 4)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes((header + phdr).ljust(0x1000, b"\0") + code)
+    content = (header + phdr).ljust(0x1000, b"\0") + code
+    if handler:
+        content = content.ljust(0x2000, b"\0") + handler_code
+    target.write_bytes(content)
     print(f"Created {target}: {len(words)} instruction words")
 
 
@@ -64,3 +89,5 @@ if __name__ == "__main__":
     write_elf(sys.argv[1], WORDS)
     if len(sys.argv) > 2:
         write_elf(sys.argv[2], EXTENDED_WORDS)
+    if len(sys.argv) > 3:
+        write_elf(sys.argv[3], SYSTEM_WORDS, SYSTEM_HANDLER)
