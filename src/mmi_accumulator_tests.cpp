@@ -227,15 +227,14 @@ TestStats mmi_accumulator_tests(Cpu& c, Emit emit, void* context, unsigned first
     check("PMFHL SLW/SH exact saturation boundaries",clamp);
 
     bool incomplete=true;
-    const u32 unsupported[]={ (0x1cu<<26)|9u, (0x1cu<<26)|(4u<<6)|9u,
-        (0x1cu<<26)|(17u<<6)|9u, (0x1cu<<26)|(21u<<6)|9u, (0x1cu<<26)|(27u<<6)|0x28u };
+    const u32 unsupported[]={ (0x1cu<<26)|9u, (0x1cu<<26)|(4u<<6)|9u };
     for (u32 op:unsupported) {
         restart(c,op|(1u<<21)|(2u<<16)|(3u<<11)); c.HI=hi; c.LO=lo; c.GPR.r[1]=a; c.GPR.r[2]=b;
         incomplete &= c.run(2)==Stop::Unsupported && c.fault_pc==base && !c.exception_count
             && same(c.HI,hi) && same(c.LO,lo) && same(c.GPR.r[1],a) && same(c.GPR.r[2],b)
             && c.GPR.r[3].UD[0]==0 && c.GPR.r[3].UD[1]==0;
     }
-    check("PMADDW/PMSUBW/PHMADH/PHMSBH/QFSRV remain unsupported",incomplete);
+    check("PMADDW/PMSUBW remain unsupported",incomplete);
 
     restart(c,(4u<<26)|2u); // BEQ zero,zero,+2; DIV1 executes in delay slot.
     c.write(base+4,4,encoding(ops[10],1,2,0,0)); c.write(base+8,4,0xffffffffu); c.write(base+12,4,13);

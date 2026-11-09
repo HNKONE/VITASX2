@@ -6,6 +6,8 @@
 // Pinned upstream sources are unchanged. MADD/MADD1 use unsigned
 // accumulation for defined modulo-2^64 overflow; see THIRD_PARTY.md.
 
+// PHMADH helpers use unsigned 32-bit sums for defined lane wraparound.
+
 void PAND(Cpu& cpuRegs) {
 	if (!_Rd_) return;
 
@@ -1373,4 +1375,108 @@ void PMTHL(Cpu& cpuRegs) {
 	cpuRegs.HI.UL[0] = cpuRegs.GPR.r[_Rs_].UL[1];
 	cpuRegs.LO.UL[2] = cpuRegs.GPR.r[_Rs_].UL[2];
 	cpuRegs.HI.UL[2] = cpuRegs.GPR.r[_Rs_].UL[3];
+}
+
+void _PHMADH_LO(Cpu& cpuRegs, int dd, int n) {
+	s32 firsttemp =		   (s32)cpuRegs.GPR.r[_Rs_].SS[n+1] * (s32)cpuRegs.GPR.r[_Rt_].SS[n+1];
+	u32 temp = (u32)firsttemp + (u32)((s32)cpuRegs.GPR.r[_Rs_].SS[n]   * (s32)cpuRegs.GPR.r[_Rt_].SS[n]);
+
+	cpuRegs.LO.UL[dd] = temp;
+	cpuRegs.LO.UL[dd+1] = firsttemp;
+}
+
+void _PHMADH_HI(Cpu& cpuRegs, int dd, int n) {
+	s32 firsttemp =		   (s32)cpuRegs.GPR.r[_Rs_].SS[n+1] * (s32)cpuRegs.GPR.r[_Rt_].SS[n+1];
+	u32 temp = (u32)firsttemp + (u32)((s32)cpuRegs.GPR.r[_Rs_].SS[n]   * (s32)cpuRegs.GPR.r[_Rt_].SS[n]);
+
+	cpuRegs.HI.UL[dd] = temp;
+	cpuRegs.HI.UL[dd+1] = firsttemp;
+}
+
+void PHMADH(Cpu& cpuRegs) {				// JayteeMaster: changed a bit to avoid screw up. Also used 0,2,4,6 instead of 0,1,2,3
+	_PHMADH_LO(cpuRegs, 0, 0);
+	_PHMADH_HI(cpuRegs, 0, 2);
+	_PHMADH_LO(cpuRegs, 2, 4);
+	_PHMADH_HI(cpuRegs, 2, 6);
+	if (_Rd_) {
+		cpuRegs.GPR.r[_Rd_].UL[0] = cpuRegs.LO.UL[0];
+		cpuRegs.GPR.r[_Rd_].UL[1] = cpuRegs.HI.UL[0];
+		cpuRegs.GPR.r[_Rd_].UL[2] = cpuRegs.LO.UL[2];
+		cpuRegs.GPR.r[_Rd_].UL[3] = cpuRegs.HI.UL[2];
+	}
+}
+
+void _PHMSBH_LO(Cpu& cpuRegs, int dd, int n) {
+	s32 firsttemp =        (s32)cpuRegs.GPR.r[_Rs_].SS[n+1] * (s32)cpuRegs.GPR.r[_Rt_].SS[n+1];
+	s32 temp = firsttemp - (s32)cpuRegs.GPR.r[_Rs_].SS[n]   * (s32)cpuRegs.GPR.r[_Rt_].SS[n];
+
+	cpuRegs.LO.UL[dd] = temp;
+	cpuRegs.LO.UL[dd+1] = ~firsttemp;  // undocumented behaviour
+}
+
+void _PHMSBH_HI(Cpu& cpuRegs, int dd, int n) {
+	s32 firsttemp =        (s32)cpuRegs.GPR.r[_Rs_].SS[n+1] * (s32)cpuRegs.GPR.r[_Rt_].SS[n+1];
+	s32 temp = firsttemp - (s32)cpuRegs.GPR.r[_Rs_].SS[n]   * (s32)cpuRegs.GPR.r[_Rt_].SS[n];
+
+	cpuRegs.HI.UL[dd] = temp;
+	cpuRegs.HI.UL[dd+1] = ~firsttemp;  // undocumented behaviour
+}
+
+void PHMSBH(Cpu& cpuRegs) {		// JayteeMaster: changed a bit to avoid screw up
+	_PHMSBH_LO(cpuRegs, 0, 0);
+	_PHMSBH_HI(cpuRegs, 0, 2);
+	_PHMSBH_LO(cpuRegs, 2, 4);
+	_PHMSBH_HI(cpuRegs, 2, 6);
+	if (_Rd_) {
+		cpuRegs.GPR.r[_Rd_].UL[0] = cpuRegs.LO.UL[0];
+		cpuRegs.GPR.r[_Rd_].UL[1] = cpuRegs.HI.UL[0];
+		cpuRegs.GPR.r[_Rd_].UL[2] = cpuRegs.LO.UL[2];
+		cpuRegs.GPR.r[_Rd_].UL[3] = cpuRegs.HI.UL[2];
+	}
+}
+
+void QFSRV(Cpu& cpuRegs) {				// JayteeMaster: changed a bit to avoid screw up
+	GPR_reg Rd;
+	if (!_Rd_) return;
+
+	u32 sa_amt = cpuRegs.sa << 3;
+	if (sa_amt == 0) {
+		cpuRegs.GPR.r[_Rd_].UD[0] = cpuRegs.GPR.r[_Rt_].UD[0];
+		cpuRegs.GPR.r[_Rd_].UD[1] = cpuRegs.GPR.r[_Rt_].UD[1];
+		//saZero++;
+		//if( saZero >= 388800 )
+			//Console.WriteLn( "SA Is Zero, Bitch: %d zeros and counting.", saZero );
+	} else {
+		//Console.WriteLn( "SA Properly Valued at: %d (after %d zeros)", sa_amt, saZero );
+		//saZero = 0;
+		if (sa_amt < 64) {
+			/*
+			cpuRegs.GPR.r[_Rd_].UD[0] = cpuRegs.GPR.r[_Rt_].UD[0] >> sa_amt;
+			cpuRegs.GPR.r[_Rd_].UD[1] = cpuRegs.GPR.r[_Rt_].UD[1] >> sa_amt;
+			cpuRegs.GPR.r[_Rd_].UD[0]|= cpuRegs.GPR.r[_Rt_].UD[1] << (64 - sa_amt);
+			cpuRegs.GPR.r[_Rd_].UD[1]|= cpuRegs.GPR.r[_Rs_].UD[0] << (64 - sa_amt);
+			*/
+			Rd.UD[0] = cpuRegs.GPR.r[_Rt_].UD[0] >> sa_amt;
+			Rd.UD[1] = cpuRegs.GPR.r[_Rt_].UD[1] >> sa_amt;
+			Rd.UD[0]|= cpuRegs.GPR.r[_Rt_].UD[1] << (64 - sa_amt);
+			Rd.UD[1]|= cpuRegs.GPR.r[_Rs_].UD[0] << (64 - sa_amt);
+			cpuRegs.GPR.r[_Rd_] = Rd;
+		} else {
+			/*
+			cpuRegs.GPR.r[_Rd_].UD[0] = cpuRegs.GPR.r[_Rt_].UD[1] >> (sa_amt - 64);
+			cpuRegs.GPR.r[_Rd_].UD[1] = cpuRegs.GPR.r[_Rs_].UD[0] >> (sa_amt - 64);
+			cpuRegs.GPR.r[_Rd_].UD[0]|= cpuRegs.GPR.r[_Rs_].UD[0] << (128 - sa_amt);
+			cpuRegs.GPR.r[_Rd_].UD[1]|= cpuRegs.GPR.r[_Rs_].UD[1] << (128 - sa_amt);
+			*/
+			Rd.UD[0] = cpuRegs.GPR.r[_Rt_].UD[1] >> (sa_amt - 64);
+			Rd.UD[1] = cpuRegs.GPR.r[_Rs_].UD[0] >> (sa_amt - 64);
+			if (sa_amt != 64) {
+				// A 64 bit shift is equivalent to a 0 bit shift because value is masked
+				// on 6 bits
+				Rd.UD[0]|= cpuRegs.GPR.r[_Rs_].UD[0] << (128u - sa_amt);
+				Rd.UD[1]|= cpuRegs.GPR.r[_Rs_].UD[1] << (128u - sa_amt);
+			}
+			cpuRegs.GPR.r[_Rd_] = Rd;
+		}
+	}
 }

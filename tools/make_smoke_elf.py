@@ -235,6 +235,29 @@ COMPOSED_WORDS=COMPOSED_PROGRAM+[0]*(64-len(COMPOSED_PROGRAM))+[
     0x3fc00000,0x40000000,0x3f000000,0x40800000,0xc0800000,0x80000000,
 ]
 
+# Paired products, all HI/LO words, then byte-aligned 256-to-128 shifts at
+# SA=8,15,2 produced by MTSA/MTSAB/MTSAH. Nine vectors go to scratchpad.
+HORIZONTAL_PROGRAM = [
+    i(15,0,8,0x0010),i(13,8,8,0x0100),i(15,0,17,0x7000),
+    i(0x1e,8,9,0),i(0x1e,8,10,16),
+    mmi(9,17,9,10,11),mmi(9,9,0,0,12),mmi(9,8,0,0,13),
+    i(0x1f,17,11,0),i(0x1f,17,12,16),i(0x1f,17,13,32),
+    mmi(9,21,9,10,14),mmi(9,9,0,0,15),mmi(9,8,0,0,16),
+    i(0x1f,17,14,48),i(0x1f,17,15,64),i(0x1f,17,16,80),
+    i(0x1e,8,19,32),i(0x1e,8,20,48),i(9,0,4,8),
+    (4<<21)|0x29,mmi(0x28,27,19,20,21),i(0x1f,17,21,96),
+    i(1,4,0x18,7),mmi(0x28,27,19,20,22),i(0x1f,17,22,112),
+    i(1,4,0x19,1),mmi(0x28,27,19,20,23),i(0x1f,17,23,128),
+    (2<<11)|0x28,i(0x23,17,4,48),0x0000000d,
+]
+assert len(HORIZONTAL_PROGRAM)==32
+HORIZONTAL_WORDS=HORIZONTAL_PROGRAM+[0]*(64-len(HORIZONTAL_PROGRAM))+[
+    0x00020001,0x00040003,0x00060005,0x00080007,
+    0x00020002,0x00020002,0x00020002,0x00020002,
+    0x83828180,0x87868584,0x8b8a8988,0x8f8e8d8c,
+    0x03020100,0x07060504,0x0b0a0908,0x0f0e0d0c,
+]
+
 
 def write_elf(target, words, handler=None):
     target = Path(target)
@@ -274,3 +297,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[9], DIVIDE_UNIT_WORDS)
     if len(sys.argv) > 10:
         write_elf(sys.argv[10], COMPOSED_WORDS)
+    if len(sys.argv) > 11:
+        write_elf(sys.argv[11], HORIZONTAL_WORDS)

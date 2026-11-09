@@ -9,13 +9,17 @@
 - License: GPL-3.0-or-later, as stated in the upstream SPDX header.
 - Original sources are retained under `third_party/pcsx2/`.
 - `ee_integer_ops.inc` is mechanically generated from 49 selected functions;
-  `ee_mmi_ops.inc` contains 94 selected functions from `MMI.cpp`, plus
+  `ee_mmi_ops.inc` contains 97 selected functions from `MMI.cpp`, plus
   their required internal helpers. Explicit `Cpu& cpuRegs` parameters and
   helper-call arguments bind the standalone CPU state.
   MADD/MADD1 have one documented arithmetic adaptation: their accumulator is
   `u64` and their signed 32x32 product is converted to `u64` before addition,
   preserving modulo-2^64 result bits without C++ signed-overflow undefined
-  behavior. The extractor checks the exact expressions before replacement.
+  behavior. PHMADH's two signed halfword products are added as `u32` values,
+  defining the modulo-2^32 sum at INT16_MIN without signed-overflow UB.
+  The extractor checks the exact expressions before replacement.
+  The decoder permits QFSRV only for SA=0..15; other values stop before
+  calling the imported implementation. No hardware masking rule is assumed.
   Other imported operation logic is retained.
   A portable leading-sign-bit adapter supplies PLZCW's bit utility.
   `ee_fpu_ops.inc` contains eight selected control/bit-operation functions
@@ -65,9 +69,9 @@
 ## Assets and test programs
 
 LiveArea images are simple original text/shape assets, without Sony logos.
-`tools/make_smoke_elf.py` builds ten original bare-metal tests, including
+`tools/make_smoke_elf.py` builds eleven original bare-metal tests, including
 exception-handler, packed-arithmetic, accumulator, COP1, conversion, FPU arithmetic,
-divide-unit and composed-operation programs; no Sony SDK, proprietary
+divide-unit, composed-operation and horizontal-MMI programs; no Sony SDK, proprietary
 BIOS, game images, keys or game assets are included.
 `tools/make_fpu_vectors.py` creates original arithmetic vectors using exact
 rational calculations, independently of the software floating-point backend.

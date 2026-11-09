@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.11.0 — 2026-11-09
+
+- Add PHMADH/PHMSBH from the pinned interpreter, with exact pair-result and
+  odd-product/complement HI/LO mapping. Define PHMADH's product-sum wraparound
+  using checked unsigned 32-bit addition in the extractor; upstream is unchanged.
+- Add QFSRV for SA=0..15, including zero and the 64-bit boundary. Explicitly
+  reject other SA values before writes; their hardware behavior is unverified.
+- Import 97 MMI functions in total. PMADDW/PMSUBW remain unsupported.
+- Add 13 groups, totaling 249, for edge/random products, all supported byte
+  offsets, aliases, HI/LO preservation, invalid offsets and SA/delay-slot chains.
+- Add `horizontal.elf`: 32 instructions and exact checks of 144 scratchpad
+  bytes, HI/LO, SA and scalar results. TRIANGLE now runs eleven bundled ELFs.
+- Use log `test-0.11.0.log` and package `01.10`; retain `HNKVITA02` for upgrades.
+- PS2 boot, devices, graphics/audio, JIT and games remain unimplemented.
+
+Device feedback for 0.10.0: 236/236 groups and all ten ELFs passed on PCH-2000 /
+actual firmware 3.65. All five benchmark runs passed: median 4.115 guest MIPS
+(243007 us), range 4.111–4.118 (242856–243230 us), about 0.3% below the 0.9.0
+series median. The cause is not established. Version 0.11.0 awaits device testing.
+
 ## 0.10.0 — 2026-11-09
 
 - Add MADD/MSUB/MADDA/MSUBA.S using separately rounded multiply and add/subtract
@@ -19,7 +39,7 @@
 Device feedback for 0.9.0: 216/216 groups and all nine ELFs passed on PCH-2000 /
 actual firmware 3.65. Five benchmark runs passed: median 4.126 guest MIPS
 (242365 us), range 4.124–4.135 (241866–242474 us), about 0.4% above the previous
-series median. Version 0.10.0 awaits device testing.
+series median. Subsequent 0.10.0 device results are above.
 
 ## 0.9.0 — 2026-11-09
 

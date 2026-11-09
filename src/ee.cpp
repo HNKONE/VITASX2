@@ -367,6 +367,7 @@ bool Cpu::mmi_instruction(u32 at) {
         case 20: fn = ops::PADDUH; break; case 21: fn = ops::PSUBUH; break;
         case 24: fn = ops::PADDUB; break; case 25: fn = ops::PSUBUB; break;
         case 26: fn = ops::PEXTUB; break;
+        case 27: if (sa <= 15) fn = ops::QFSRV; break;
         }
     } else if (group == 9) {
         switch (sub) {
@@ -375,6 +376,7 @@ bool Cpu::mmi_instruction(u32 at) {
         case 10: fn = ops::PINTH; break; case 14: fn = ops::PCPYLD; break;
         case 12: fn = ops::PMULTW; break; case 13: fn = ops::PDIVW; break;
         case 16: fn = ops::PMADDH; break; case 20: fn = ops::PMSUBH; break;
+        case 17: fn = ops::PHMADH; break; case 21: fn = ops::PHMSBH; break;
         case 18: fn = ops::PAND; break; case 19: fn = ops::PXOR; break;
         case 26: fn = ops::PEXEH; break; case 30: fn = ops::PEXEW; break;
         case 27: fn = ops::PREVH; break; case 28: fn = ops::PMULTH; break;

@@ -23,7 +23,7 @@ PABSH PCEQH PMINH PCEQB PADDUW PSUBUW PADDUH PSUBUH PADDUB PSUBUB
 PSLLH PSRLH PSRAH PSLLW PSRLW PSRAW PEXT5 PPAC5 PLZCW
 MADD MADDU MADD1 MADDU1 MFHI1 MFLO1 MTHI1 MTLO1 MULT1 MULTU1 DIV1 DIVU1
 PSLLVW PSRLVW PSRAVW PMULTW PDIVW PMULTUW PDIVUW PMADDUW
-PMULTH PMADDH PMSUBH PDIVBW PREVH PMFHL PMTHL""".split()
+PMULTH PMADDH PMSUBH PDIVBW PREVH PMFHL PMTHL PHMADH PHMSBH QFSRV""".split()
 MMI_SOURCE = ROOT / "third_party/pcsx2/MMI.cpp"
 MMI_OUTPUT = ROOT / "third_party/pcsx2/ee_mmi_ops.inc"
 MMI_SHA256 = "5b5a045dfbf896bc470d8aed658dfc492a07a5b74859a0d7832b2969f539159a"
@@ -45,6 +45,8 @@ def generate(path=SOURCE, digest=SHA256, names=NAMES):
              "// Explicit Cpu& parameters and helper-call arguments bind CPU state.\n"
              "// Pinned upstream sources are unchanged. MADD/MADD1 use unsigned\n"
              "// accumulation for defined modulo-2^64 overflow; see THIRD_PARTY.md.\n"]
+    if path == MMI_SOURCE:
+        parts.append("// PHMADH helpers use unsigned 32-bit sums for defined lane wraparound.\n")
     # Match comments/strings separately so braces inside them cannot end a function.
     token = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]', re.S)
     definitions = {}
@@ -109,6 +111,12 @@ def generate(path=SOURCE, digest=SHA256, names=NAMES):
             if body.count(old) != 1:
                 raise SystemExit("Review MADD product adaptation: " + name)
             body = body.replace(old, "(u64)" + old, 1)
+        if name in ("_PHMADH_LO", "_PHMADH_HI"):
+            old = "s32 temp = firsttemp + (s32)cpuRegs.GPR.r[_Rs_].SS[n]   * (s32)cpuRegs.GPR.r[_Rt_].SS[n];"
+            new = "u32 temp = (u32)firsttemp + (u32)((s32)cpuRegs.GPR.r[_Rs_].SS[n]   * (s32)cpuRegs.GPR.r[_Rt_].SS[n]);"
+            if body.count(old) != 1:
+                raise SystemExit("Review PHMADH lane-sum adaptation: " + name)
+            body = body.replace(old, new, 1)
         if binding:
             body = binding.sub(lambda match: match.group(1) + "(cpuRegs, " if match.group(1) else match.group(), body)
         params = "Cpu& cpuRegs" + (", " + params if params else "")

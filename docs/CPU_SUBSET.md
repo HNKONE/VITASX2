@@ -1,4 +1,4 @@
-# EE Lab 0.10.0: system subset and boundaries
+# EE Lab 0.11.0: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both

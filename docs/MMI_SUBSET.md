@@ -1,9 +1,10 @@
-# EE Lab 0.5.0: MMI and accumulator operations
+# EE Lab 0.11.0: MMI and accumulator operations
 
-The lab implements 94 selected functions from PCSX2's MMI.cpp: 27 logical,
+The lab implements 97 selected functions from PCSX2's MMI.cpp: 27 logical,
 pack/unpack, permutation and HI/LO moves, the 40 operations below, and 27
-accumulator/shift/move operations added in 0.5.0. These
-are integer CPU operations; this release adds no renderer or FPU arithmetic.
+accumulator/shift/move operations added in 0.5.0 and three horizontal/shift
+operations added in 0.11.0. These are integer CPU operations; this MMI subset
+does not provide graphics or FPU arithmetic.
 
 | Family | Added operations |
 |---|---|
@@ -79,15 +80,35 @@ of the accumulator words; SH clamps all signed accumulator words to signed
 Only selectors 0..4 for PMFHL and 0 for PMTHL are accepted; other selectors
 stop as unsupported before any register write.
 
+## Added in 0.11.0
+
+PHMADH sums each pair of signed 16x16 products modulo 2^32. PHMSBH subtracts
+the even product from the odd product. Both write four result words into the
+destination (unless r0), and overwrite HI/LO in pair order LO[0,1], HI[0,1],
+LO[2,3], HI[2,3]. Each even accumulator word holds the pair result. PHMADH's
+odd words hold the odd product; PHMSBH's odd words hold its bitwise complement,
+following the pinned interpreter's documented-in-source quirk. This has not
+been validated against PS2 hardware here.
+
+QFSRV concatenates rs above rt, shifts the 256-bit value right by SA bytes and
+keeps its low 128 bits. Only SA=0..15 is supported in the lab. SA=0 copies rt;
+SA=8 crosses a 64-bit boundary. Other SA values stop as unsupported before
+GPR or HI/LO writes, including when rd is r0. This restriction avoids undefined
+host shift counts; it does not assert a PS2 hardware masking rule. MTSA uses
+the source's low word; MTSAB/MTSAH produce byte/even-byte offsets.
+
 ## Source binding and checks
 
 `third_party/pcsx2/MMI.cpp` stays byte-identical to the pinned upstream source.
 The extractor follows selected functions' helper dependencies, adds explicit CPU
-parameters and helper-call arguments. One explicit adaptation changes
+parameters and helper-call arguments. An explicit adaptation changes
 MADD/MADD1 accumulation to unsigned 64-bit addition and converts their signed
 product to unsigned before addition, making wraparound defined in C++ while
 preserving all result bits. The extractor checks the exact source expressions
-before applying this transformation. Other imported operation logic is retained. PLZCW's
+before applying this transformation. PHMADH's two signed halfword products
+are converted to u32 before addition, defining the 0x80000000 wraparound when
+both products are INT16_MIN * INT16_MIN. Exact helper expressions are checked
+before this second adaptation. Other imported operation logic is retained. PLZCW's
 `Common::CountLeadingSignBits` dependency has a small portable implementation.
 Both generated includes and the source hashes are verified at build time.
 
@@ -103,14 +124,22 @@ The 27 new operation groups use 128 deterministic edge/random samples with eight
 source/destination combinations, all PMFHL selectors and variable shift masks.
 Additional groups check all 65536 PDIVBW divisors, signed accumulator wraparound,
 exact PMFHL saturation boundaries, rejected selectors, unsupported operations
-and a DIV1 in a taken branch's delay slot. The total self-test count is 144.
+and a DIV1 in a taken branch's delay slot. The 0.5.0 self-test count was 144.
 `accumulator.elf` runs 26 instructions through signed products, unsigned packed
 accumulation, signed packed division, scalar bank-1 accumulation and partial
 HI/LO transfers. Its verifier checks 96 scratchpad bytes, scalar registers,
 both accumulator banks, instruction count, stop address and exception state.
 
-PMADDW, PMSUBW, PHMADH, PHMSBH, QFSRV and other unlisted MMI operations remain
-unsupported. Their hardware quirks have not been validated here. Accumulator
+The 13 groups added in 0.11.0 use an independent byte/lane oracle with 128
+edge/random samples per operation and eight register combinations. They cover
+all 16 supported QFSRV offsets, invalid SA values, signed product boundaries,
+HI/LO complement words, zero destinations, MTSA/MTSAB/MTSAH chains and delay
+slots across execution budgets. The current total, including CPU/FPU/loader
+groups, is 249. `horizontal.elf` runs 32 instructions and checks all 144
+scratchpad bytes, HI/LO, SA, scalar results and exception state.
+
+PMADDW, PMSUBW, QFSRV with SA>15 and other unlisted MMI operations remain
+unsupported. Unmodeled hardware quirks have not been validated here. Accumulator
 latencies, pipeline hazards and EE multiplication hardware quirks are not modeled.
 Complete EE compatibility and game performance
 are not established by these tests.
