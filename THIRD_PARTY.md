@@ -24,6 +24,9 @@
   arithmetic functions are imported. COP1 comparisons and branches are a
   separate limited implementation informed by the same source/opcode tables;
   comparisons use integer normalization instead of PCSX2's host-float helper.
+  CVT.S.W/CVT.W.S are separately written integer implementations informed by
+  pinned FPU.cpp, Pcsx2Config.cpp and x86/iFPU.cpp conversion/default-rounding
+  behavior. No extra functions are mechanically extracted for conversions.
   Selection, original-file hash and revision are in
   `tools/extract_pcsx2_ops.py`. Other PCSX2 subsystems are not bundled here.
 - VITASX2's remaining core and frontend code is GPL-3.0-or-later. The full
@@ -42,8 +45,8 @@
 ## Assets and test programs
 
 LiveArea images are simple original text/shape assets, without Sony logos.
-`tools/make_smoke_elf.py` builds six original bare-metal tests, including
-exception-handler, packed-arithmetic, accumulator and COP1 programs; no Sony SDK, proprietary
+`tools/make_smoke_elf.py` builds seven original bare-metal tests, including
+exception-handler, packed-arithmetic, accumulator, COP1 and conversion programs; no Sony SDK, proprietary
 BIOS, game images, keys or game assets are included.
 
 The source and changes in this prototype were prepared with AI assistance.

@@ -252,7 +252,34 @@ bool Cpu::cop1_instruction(u32 at) {
         }
         return true;
     }
+    if (format == 20 && fn == 0x20 && rt == 0) { // CVT.S.W, fixed chop/zero.
+        const u32 input = fpr[fs];
+        if (!input) fpr[fd] = 0;
+        else {
+            const u32 sign = input & 0x80000000u;
+            const u32 magnitude = sign ? u32(0) - input : input;
+            unsigned highest = 31;
+            while (!(magnitude & (u32(1) << highest))) --highest;
+            const u32 significand = highest > 23 ? magnitude >> (highest - 23) : magnitude << (23 - highest);
+            fpr[fd] = sign | ((highest + 127) << 23) | (significand & 0x007fffffu);
+        }
+        return true;
+    }
     if (format != 16) { fail(Stop::Unsupported, at); return false; }
+    if (fn == 0x24 && rt == 0) { // CVT.W.S: truncate, saturate; no host casts.
+        const u32 input = fpr[fs], exponent = (input >> 23) & 255;
+        const bool negative = (input >> 31) != 0;
+        u32 result = 0;
+        if (exponent >= 158) result = negative ? 0x80000000u : 0x7fffffffu;
+        else if (exponent >= 127) {
+            const unsigned power = exponent - 127;
+            const u32 significand = (input & 0x007fffffu) | 0x00800000u;
+            const u32 magnitude = power >= 23 ? significand << (power - 23) : significand >> (23 - power);
+            result = negative ? u32(0) - magnitude : magnitude;
+        }
+        fpr[fd] = result;
+        return true;
+    }
     using Fn = void (*)(Cpu&);
     Fn operation = nullptr;
     if (fn >= 5 && fn <= 7 && rt == 0) {

@@ -4,8 +4,33 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <algorithm>
+#include <array>
 
 static void print_line(void*, const char* line) { std::puts(line); }
+
+static int benchmark_series(vitasx2::Cpu& cpu) {
+    using namespace vitasx2;
+    prepare_benchmark(cpu); cpu.run(1500000);
+    if (!verify_benchmark(cpu)) { std::puts("BENCHMARK FAIL: warm-up"); return 1; }
+    std::array<u64,5> times{};
+    for (unsigned n=0;n<times.size();++n) {
+        prepare_benchmark(cpu);
+        const auto begin=std::chrono::steady_clock::now(); cpu.run(1500000);
+        const auto elapsed=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-begin).count();
+        if (!verify_benchmark(cpu) || elapsed<=0) { std::puts("BENCHMARK FAIL: measured run"); return 1; }
+        times[n]=u64(elapsed);
+        std::printf("BENCHMARK RUN %u Time=%llu us Guest MIPS=%.3f\n",n+1,
+            static_cast<unsigned long long>(times[n]),double(cpu.instructions)/double(times[n]));
+    }
+    report_cpu(cpu,print_line,nullptr); std::sort(times.begin(),times.end());
+    std::printf("BENCHMARK SERIES runs=5 median=%llu us min=%llu us max=%llu us\n",
+        static_cast<unsigned long long>(times[2]),static_cast<unsigned long long>(times.front()),
+        static_cast<unsigned long long>(times.back()));
+    std::printf("Guest MIPS median=%.3f range=%.3f..%.3f (not game FPS)\n",double(cpu.instructions)/double(times[2]),
+        double(cpu.instructions)/double(times.back()),double(cpu.instructions)/double(times.front()));
+    std::puts("BENCHMARK PASS"); return 0;
+}
 
 int main(int argc, char** argv) {
     using namespace vitasx2;
@@ -19,13 +44,14 @@ int main(int argc, char** argv) {
     const bool packed = !std::strcmp(argv[1], "--packed-check");
     const bool accumulator = !std::strcmp(argv[1], "--accumulator-check");
     const bool cop1 = !std::strcmp(argv[1], "--cop1-check");
+    const bool convert = !std::strcmp(argv[1], "--convert-check");
     const bool vectors = !std::strcmp(argv[1], "--vectors");
-    const bool path_option = smoke || extended || system || packed || accumulator || cop1 || vectors;
+    const bool path_option = smoke || extended || system || packed || accumulator || cop1 || convert || vectors;
     if (path_option && argc != 3) {
-        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--vectors FILE\n", stderr); return 1;
+        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--vectors FILE\n", stderr); return 1;
     }
-    if (benchmark) prepare_benchmark(cpu);
-    else {
+    if (benchmark) return benchmark_series(cpu);
+    {
         std::string error;
         if (!load_elf_file(cpu, path_option ? argv[2] : argv[1], error)) {
             std::fprintf(stderr, "ELF rejected: %s\n", error.c_str()); return 1;
@@ -33,15 +59,14 @@ int main(int argc, char** argv) {
     }
     if (system || vectors) cpu.exception_mode = ExceptionMode::Vector;
     const auto begin = std::chrono::steady_clock::now();
-    cpu.run(benchmark ? 1500000 : 1000000);
+    cpu.run(1000000);
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
     report_cpu(cpu, print_line, nullptr);
     std::printf("Elapsed=%.6f s Guest MIPS=%.3f (not game FPS)\n", seconds,
         seconds > 0 ? double(cpu.instructions) / seconds / 1e6 : 0);
-    if (benchmark) return cpu.stop == Stop::Break && cpu.GPR.r[1].UD[0] == 250000 && cpu.GPR.r[2].UD[0] == 0 ? 0 : 1;
-    if (smoke || extended || system || packed || accumulator || cop1) {
+    if (smoke || extended || system || packed || accumulator || cop1 || convert) {
         const bool ok = verify_bundled(cpu, smoke ? BundledProgram::Smoke : system ? BundledProgram::System
-            : cop1 ? BundledProgram::Cop1 : accumulator ? BundledProgram::Accumulator : packed ? BundledProgram::Packed : BundledProgram::Extended);
+            : convert ? BundledProgram::Convert : cop1 ? BundledProgram::Cop1 : accumulator ? BundledProgram::Accumulator : packed ? BundledProgram::Packed : BundledProgram::Extended);
         std::puts(ok ? "BUNDLED ELF PASS" : "BUNDLED ELF FAIL");
         return ok ? 0 : 1;
     }

@@ -161,6 +161,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += accumulators.passed; total += accumulators.total;
     const auto fpu = fpu_tests(c, emit, context, total);
     passed += fpu.passed; total += fpu.total;
+    const auto conversions = conversion_tests(c, emit, context, total);
+    passed += conversions.passed; total += conversions.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -170,6 +172,12 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
 void prepare_benchmark(Cpu& cpu) {
     program(cpu, {imm(9, 1, 1, 1), imm(9, 2, 2, -1), imm(5, 2, 0, -3), 0, brk});
     cpu.GPR.r[2].UD[0] = 250000;
+}
+
+bool verify_benchmark(const Cpu& c) {
+    return c.stop == Stop::Break && c.fault_pc == base + 16 && c.instructions == 1000001
+        && c.GPR.r[1].UD[0] == 250000 && c.GPR.r[2].UD[0] == 0
+        && !c.exception.valid && !c.exception_count;
 }
 
 void configure_bundled(Cpu& c, BundledProgram program) {
@@ -232,6 +240,20 @@ bool verify_bundled(const Cpu& c, BundledProgram program) {
             && c.GPR.r[2].UD[0]==7 && c.GPR.r[4].UD[0]==0x00830078 && c.fcr31==0x00830078
             && c.fpr[5]==0 && c.fpr[6]==0x80000001 && c.fpr[7]==0x7fc12345
             && c.fpr[8]==0x80000000 && c.fpr[9]==0x7fc12345 && !c.exception.valid && !c.exception_count;
+    }
+    if (program == BundledProgram::Convert) {
+        const u32 expected[]={0x4b800001,0x01000002,0x4effffff,0x7fffff80,
+            0x7fffffff,0x80000000,0xffffffff,0xa583c07b};
+        bool memory_ok=true;
+        for (unsigned i=0;i<8;++i) {
+            u64 value=0;
+            memory_ok &= c.read(Cpu::scratch_base+4*i,4,value) && value==expected[i];
+        }
+        return memory_ok && c.fault_pc==base+112 && c.instructions==29
+            && c.GPR.r[2].UD[0]==0x01000002 && c.GPR.r[4].UD[0]==0xffffffffa583c07bULL
+            && c.fcr31==0xa583c07b && c.fpr[2]==0x4b800001 && c.fpr[3]==0x01000002
+            && c.fpr[5]==0x4effffff && c.fpr[6]==0x7fffff80 && c.fpr[8]==0x7fffffff
+            && c.fpr[10]==0x80000000 && c.fpr[12]==0xffffffff && !c.exception.valid && !c.exception_count;
     }
     return c.fault_pc == base + 84 && c.instructions == 22 && c.GPR.r[2].UD[0] == 0x1122340e
         && c.GPR.r[4].UD[0] == 0xca && c.GPR.r[14].UD[0] == 0x11223344

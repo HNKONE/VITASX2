@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.0 — 2026-11-09
+
+- Add CVT.S.W with fixed chop/zero rounding and CVT.W.S with truncation and
+  signed saturation. Implement both with integer bit operations, preserving
+  FCR31 and avoiding host float-to-integer range/rounding dependence.
+- Add ten test groups, totaling 180: exact vectors, all signed 16-bit integers,
+  power-of-two neighborhoods, exponent/mantissa boundaries, random patterns,
+  flags, aliases, delay slots, malformed encodings and benchmark controls.
+- Add `convert.elf`, checking 29 executed instructions, 32 scratchpad bytes,
+  conversion results and unchanged FCR31. TRIANGLE now runs seven ELFs.
+- Replace single benchmark timing with one validated warm-up and five validated
+  timed runs on host/Vita; print individual results, median and range. SELECT
+  still cancels on Vita; incomplete series do not produce BENCHMARK PASS.
+- Strengthen benchmark validation to require exact instruction count, stop PC,
+  result and clear exception state. Keep the same integer loop and Vita's
+  4096-instruction scheduling/cancel checks; RAM setup stays outside the timer.
+- Use versioned log `test-0.7.0.log` and package `00.70`; keep `HNKVITA02`.
+
+Device feedback for 0.6.0: all 170 groups and six bundled ELFs passed on
+PCH-2000 / actual firmware 3.65. Benchmark: 4.153 guest MIPS (240804 us),
+about 1.3% below the prior single 0.5.0 measurement. A single run does not
+establish a performance regression; 0.7.0 adds repeated measurements.
+Version 0.7.0 awaits device testing. General FPU arithmetic and PS2 games remain unsupported.
+
 ## 0.6.0 — 2026-11-09
 
 - Add 15 COP1 instructions: CFC1/CTC1, BC1F/T/FL/TL, ABS/MOV/NEG.S,
@@ -20,7 +44,7 @@
 Device feedback for 0.5.0: all 144 groups and five bundled ELFs passed on
 PCH-2000 / actual firmware 3.65. Benchmark: 4.208 guest MIPS (237646 us),
 essentially unchanged from 0.4.0 in single runs. The system ELF's one SYSCALL
-was handled and returned through ERET as expected. Version 0.6.0 awaits device testing.
+was handled and returned through ERET as expected. Subsequent 0.6.0 results are above.
 
 ## 0.5.0 — 2026-11-09
 

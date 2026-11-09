@@ -13,11 +13,13 @@
 #include <psp2/kernel/threadmgr.h>
 #include <cstdio>
 #include <cstring>
+#include <algorithm>
+#include <array>
 
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.6.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.7.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -36,20 +38,20 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.6.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.7.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
 }
 void controls() {
     line(nullptr, "");
-    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: six bundled ELFs");
+    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: seven bundled ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.6.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.7.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
-void run(vitasx2::Cpu& cpu, bool benchmark) {
+vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
     using namespace vitasx2;
     const u64 start = sceKernelGetSystemTimeWide();
     const u64 limit = benchmark ? 1500000 : 1000000;
@@ -62,13 +64,44 @@ void run(vitasx2::Cpu& cpu, bool benchmark) {
         sceKernelDelayThread(0); // allow the system to schedule other threads
     }
     const u64 elapsed = sceKernelGetSystemTimeWide() - start;
+    if (quiet) return elapsed;
     report_cpu(cpu, line, nullptr);
     char text[180];
     std::snprintf(text, sizeof(text), "Time=%llu us  Guest MIPS=%.3f (not game FPS)",
         static_cast<unsigned long long>(elapsed), elapsed ? double(cpu.instructions) / double(elapsed) : 0.0);
     line(nullptr, text);
-    if (benchmark) line(nullptr, cpu.stop == Stop::Break && cpu.GPR.r[1].UD[0] == 250000
-        && cpu.GPR.r[2].UD[0] == 0 ? "BENCHMARK PASS" : "BENCHMARK FAIL / CANCELLED");
+    if (benchmark) line(nullptr, verify_benchmark(cpu) ? "BENCHMARK PASS" : "BENCHMARK FAIL / CANCELLED");
+    return elapsed;
+}
+void benchmark_suite(vitasx2::Cpu& cpu) {
+    using namespace vitasx2;
+    heading("Integer benchmark: warm-up + five timed runs. SELECT cancels.");
+    line(nullptr,"Warm-up (excluded from timing summary)...");
+    prepare_benchmark(cpu); run(cpu,true,true);
+    if (!verify_benchmark(cpu)) {
+        report_cpu(cpu,line,nullptr); line(nullptr,"BENCHMARK FAIL / CANCELLED during warm-up"); return;
+    }
+    std::array<u64,5> times{};
+    char text[200];
+    for (unsigned n=0;n<times.size();++n) {
+        prepare_benchmark(cpu); times[n]=run(cpu,true,true);
+        if (!verify_benchmark(cpu) || !times[n]) {
+            report_cpu(cpu,line,nullptr); line(nullptr,"BENCHMARK FAIL / CANCELLED; no complete series"); return;
+        }
+        std::snprintf(text,sizeof(text),"BENCHMARK RUN %u Time=%llu us Guest MIPS=%.3f",n+1,
+            static_cast<unsigned long long>(times[n]),double(cpu.instructions)/double(times[n]));
+        line(nullptr,text);
+    }
+    report_cpu(cpu,line,nullptr);
+    std::sort(times.begin(),times.end());
+    std::snprintf(text,sizeof(text),"BENCHMARK SERIES runs=5 median=%llu us min=%llu us max=%llu us",
+        static_cast<unsigned long long>(times[2]),static_cast<unsigned long long>(times.front()),
+        static_cast<unsigned long long>(times.back()));
+    line(nullptr,text);
+    std::snprintf(text,sizeof(text),"Guest MIPS median=%.3f range=%.3f..%.3f (not game FPS)",
+        double(cpu.instructions)/double(times[2]),double(cpu.instructions)/double(times.back()),
+        double(cpu.instructions)/double(times.front()));
+    line(nullptr,text); line(nullptr,"BENCHMARK PASS");
 }
 void run_elf(vitasx2::Cpu& cpu, const char* path) {
     heading(path);
@@ -85,13 +118,14 @@ void run_elf(vitasx2::Cpu& cpu, const char* path) {
 }
 void bundled_suite(vitasx2::Cpu& cpu) {
     using namespace vitasx2;
-    heading("Six bundled ELF tests. SELECT cancels.");
-    for (auto kind : {BundledProgram::Smoke, BundledProgram::Extended, BundledProgram::System, BundledProgram::Packed, BundledProgram::Accumulator, BundledProgram::Cop1}) {
+    heading("Seven bundled ELF tests. SELECT cancels.");
+    for (auto kind : {BundledProgram::Smoke, BundledProgram::Extended, BundledProgram::System, BundledProgram::Packed, BundledProgram::Accumulator, BundledProgram::Cop1, BundledProgram::Convert}) {
         const char* path = kind == BundledProgram::Smoke ? "app0:smoke.elf"
             : kind == BundledProgram::Extended ? "app0:extended.elf"
             : kind == BundledProgram::System ? "app0:system.elf"
             : kind == BundledProgram::Packed ? "app0:packed.elf"
-            : kind == BundledProgram::Accumulator ? "app0:accumulator.elf" : "app0:cop1.elf";
+            : kind == BundledProgram::Accumulator ? "app0:accumulator.elf"
+            : kind == BundledProgram::Cop1 ? "app0:cop1.elf" : "app0:convert.elf";
         line(nullptr, path);
         std::string error;
         if (!load_elf_file(cpu, path, error)) {
@@ -145,8 +179,7 @@ int main() {
             line(nullptr, "Running tests. Individual PASS lines are saved in the log.");
             vitasx2::self_tests(cpu, test_line, nullptr); controls();
         } else if (pressed & SCE_CTRL_CIRCLE) {
-            heading("Integer loop benchmark. SELECT cancels.");
-            vitasx2::prepare_benchmark(cpu); run(cpu, true); controls();
+            benchmark_suite(cpu); controls();
         } else if (pressed & SCE_CTRL_TRIANGLE) bundled_suite(cpu);
         else if (pressed & SCE_CTRL_SQUARE) run_elf(cpu, "ux0:data/VITASX2/test.elf");
         else if (pressed & SCE_CTRL_RTRIGGER) {

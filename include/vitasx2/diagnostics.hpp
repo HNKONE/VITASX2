@@ -10,10 +10,12 @@ TestStats system_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index)
 TestStats mmi_arithmetic_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
 TestStats mmi_accumulator_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
 TestStats fpu_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
-enum class BundledProgram { Smoke, Extended, System, Packed, Accumulator, Cop1 };
+TestStats conversion_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
+enum class BundledProgram { Smoke, Extended, System, Packed, Accumulator, Cop1, Convert };
 void configure_bundled(Cpu& cpu, BundledProgram program);
 bool verify_bundled(const Cpu& cpu, BundledProgram program);
 bool self_tests(Cpu& cpu, Emit emit, void* context);
 void prepare_benchmark(Cpu& cpu);
+bool verify_benchmark(const Cpu& cpu);
 void report_cpu(const Cpu& cpu, Emit emit, void* context);
 } // namespace vitasx2

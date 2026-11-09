@@ -152,6 +152,28 @@ COP1_WORDS = COP1_PROGRAM + [0]*(64-len(COP1_PROGRAM)) + [
     0x80000000,0x00000001,0x7fc12345,0x7f7fffff,
 ]
 
+# Integer -> single -> integer with nonrepresentable low bits, INT_MAX,
+# exponent-255 saturation and negative fractional truncation. FCR31 must
+# survive untouched; eight output words are checked in scratchpad.
+CONVERT_PROGRAM = [
+    i(15,0,8,0x0010), i(13,8,8,0x0100), i(15,0,17,0x7000),
+    i(15,0,9,0xa583), i(13,9,9,0xc07b), cop1(6,9,31),
+    i(0x31,8,1,0), cop1(20,0,1,2,0x20), single(0x24,2,fd=3),
+    i(0x39,17,2,0), i(0x39,17,3,4),
+    i(0x31,8,4,4), cop1(20,0,4,5,0x20), single(0x24,5,fd=6),
+    i(0x39,17,5,8), i(0x39,17,6,12),
+    i(0x31,8,7,8), single(0x24,7,fd=8),
+    i(0x31,8,9,12), single(0x24,9,fd=10),
+    i(0x39,17,8,16), i(0x39,17,10,20),
+    i(0x31,8,11,16), single(0x24,11,fd=12), i(0x39,17,12,24),
+    cop1(0,2,3), cop1(2,4,31), i(0x2b,17,4,28),
+    0x0000000d,
+]
+assert len(CONVERT_PROGRAM) == 29
+CONVERT_WORDS = CONVERT_PROGRAM + [0]*(64-len(CONVERT_PROGRAM)) + [
+    0x01000003,0x7fffffff,0x7fc12345,0xffc12345,0xbfe00000,
+]
+
 
 def write_elf(target, words, handler=None):
     target = Path(target)
@@ -183,3 +205,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[5], ACCUMULATOR_WORDS)
     if len(sys.argv) > 6:
         write_elf(sys.argv[6], COP1_WORDS)
+    if len(sys.argv) > 7:
+        write_elf(sys.argv[7], CONVERT_WORDS)
