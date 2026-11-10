@@ -282,6 +282,14 @@ WORD_MAC_WORDS=WORD_MAC_PROGRAM+[0]*(64-len(WORD_MAC_PROGRAM))+[
 ]
 
 
+ROM_VECTOR_WORDS = [
+    i(15,0,8,0xbfc0),i(15,0,9,0x0040),(0x10<<26)|(4<<21)|(9<<16)|(12<<11),
+    (8<<21)|(31<<11)|9,0,12,
+    i(15,0,10,0x9fc0),i(0x23,10,11,0x1000),i(0x2b,17,11,8),i(9,2,2,1),13,
+]
+assert len(ROM_VECTOR_WORDS)==11
+
+
 def write_elf(target, words, handler=None):
     target = Path(target)
     ident = b"\x7fELF" + bytes([1, 1, 1]) + bytes(9)
@@ -324,3 +332,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[11], HORIZONTAL_WORDS)
     if len(sys.argv) > 12:
         write_elf(sys.argv[12], WORD_MAC_WORDS)
+    if len(sys.argv) > 13:
+        write_elf(sys.argv[13], ROM_VECTOR_WORDS)

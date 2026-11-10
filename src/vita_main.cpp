@@ -19,7 +19,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.12.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.13.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -38,17 +38,17 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.12.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.13.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
 }
 void controls() {
     line(nullptr, "");
-    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: twelve bundled ELFs");
+    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: thirteen bundled ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.12.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.13.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -118,8 +118,8 @@ void run_elf(vitasx2::Cpu& cpu, const char* path) {
 }
 void bundled_suite(vitasx2::Cpu& cpu) {
     using namespace vitasx2;
-    heading("Twelve bundled ELF tests. SELECT cancels.");
-    for (auto kind : {BundledProgram::Smoke, BundledProgram::Extended, BundledProgram::System, BundledProgram::Packed, BundledProgram::Accumulator, BundledProgram::Cop1, BundledProgram::Convert, BundledProgram::Arithmetic, BundledProgram::DivideUnit, BundledProgram::Composed, BundledProgram::Horizontal, BundledProgram::WordMac}) {
+    heading("Thirteen bundled ELF tests. SELECT cancels.");
+    for (auto kind : {BundledProgram::Smoke, BundledProgram::Extended, BundledProgram::System, BundledProgram::Packed, BundledProgram::Accumulator, BundledProgram::Cop1, BundledProgram::Convert, BundledProgram::Arithmetic, BundledProgram::DivideUnit, BundledProgram::Composed, BundledProgram::Horizontal, BundledProgram::WordMac, BundledProgram::RomVector}) {
         const char* path = kind == BundledProgram::Smoke ? "app0:smoke.elf"
             : kind == BundledProgram::Extended ? "app0:extended.elf"
             : kind == BundledProgram::System ? "app0:system.elf"
@@ -129,13 +129,15 @@ void bundled_suite(vitasx2::Cpu& cpu) {
             : kind == BundledProgram::Convert ? "app0:convert.elf"
             : kind == BundledProgram::Arithmetic ? "app0:arithmetic.elf"
             : kind == BundledProgram::DivideUnit ? "app0:divide_unit.elf"
-            : kind == BundledProgram::Composed ? "app0:composed.elf" : kind == BundledProgram::Horizontal ? "app0:horizontal.elf" : "app0:word_mac.elf";
+            : kind == BundledProgram::Composed ? "app0:composed.elf" : kind == BundledProgram::Horizontal ? "app0:horizontal.elf" : kind == BundledProgram::WordMac ? "app0:word_mac.elf" : "app0:rom_vector.elf";
         line(nullptr, path);
         std::string error;
         if (!load_elf_file(cpu, path, error)) {
             line(nullptr, "BUNDLED ELF FAIL: loader"); line(nullptr, error.c_str()); break;
         }
-        configure_bundled(cpu, kind);
+        if (!configure_bundled(cpu, kind)) {
+            line(nullptr, "BUNDLED ELF FAIL: synthetic ROM allocation"); break;
+        }
         run(cpu, false);
         line(nullptr, verify_bundled(cpu, kind) ? "BUNDLED ELF PASS" : "BUNDLED ELF FAIL");
         line(nullptr, "");

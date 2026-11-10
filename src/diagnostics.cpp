@@ -38,6 +38,7 @@ std::vector<u8> test_elf() {
 } // namespace
 
 bool self_tests(Cpu& c, Emit emit, void* context) {
+    c.clear_rom();
     unsigned total = 0, passed = 0;
     auto check = [&](const char* name, bool ok) {
         ++total;
@@ -173,6 +174,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += horizontal.passed; total += horizontal.total;
     const auto word_mac = mmi_word_mac_tests(c, emit, context, total);
     passed += word_mac.passed; total += word_mac.total;
+    const auto rom = rom_tests(c, emit, context, total);
+    passed += rom.passed; total += rom.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -180,6 +183,7 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
 }
 
 void prepare_benchmark(Cpu& cpu) {
+    cpu.clear_rom();
     program(cpu, {imm(9, 1, 1, 1), imm(9, 2, 2, -1), imm(5, 2, 0, -3), 0, brk});
     cpu.GPR.r[2].UD[0] = 250000;
 }
@@ -190,12 +194,26 @@ bool verify_benchmark(const Cpu& c) {
         && !c.exception.valid && !c.exception_count;
 }
 
-void configure_bundled(Cpu& c, BundledProgram program) {
-    c.exception_mode = program == BundledProgram::System ? ExceptionMode::Vector : ExceptionMode::Stop;
+bool configure_bundled(Cpu& c, BundledProgram program) {
+    c.clear_rom();
+    c.exception_mode = program == BundledProgram::System || program == BundledProgram::RomVector ? ExceptionMode::Vector : ExceptionMode::Stop;
+    return program != BundledProgram::RomVector || install_test_rom(c);
 }
 
 bool verify_bundled(const Cpu& c, BundledProgram program) {
     if (c.stop != Stop::Break) return false;
+    if (program == BundledProgram::RomVector) {
+        u64 marker=0,cause=0,data=0;
+        return c.has_rom() && c.read(Cpu::scratch_base,4,marker) && marker==0x1357
+            && c.read(Cpu::scratch_base+4,4,cause) && cause==0x20
+            && c.read(Cpu::scratch_base+8,4,data) && data==0xeacfa085
+            && c.fault_pc==base+40 && c.instructions==22 && c.GPR.r[2].UD[0]==0x1359
+            && c.GPR.r[4].UD[0]==0x20 && c.GPR.r[31].UD[0]==base+20
+            && c.cp0.status==Cpu::status_bev && c.cp0.epc==base+24 && c.cp0.cause==0x20
+            && c.exception_count==1 && c.exception.valid && c.exception.dispatched
+            && c.exception.vector==0xbfc00380 && c.exception.epc==base+20
+            && c.exception.cause==0x20 && c.fcr31==0 && c.fpu_acc==0 && c.sa==0;
+    }
     if (program == BundledProgram::Smoke)
         return c.fault_pc == base + 24 && c.instructions == 403 && c.GPR.r[2].UD[0] == 5050;
     if (program == BundledProgram::System) {

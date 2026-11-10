@@ -75,10 +75,14 @@
 ## Assets and test programs
 
 LiveArea images are simple original text/shape assets, without Sony logos.
-`tools/make_smoke_elf.py` builds twelve original bare-metal tests, including
+`tools/make_smoke_elf.py` builds thirteen original bare-metal tests, including
 exception-handler, packed-arithmetic, accumulator, COP1, conversion, FPU arithmetic,
-divide-unit, composed-operation, horizontal-MMI and word-MAC programs; no Sony SDK, proprietary
+divide-unit, composed-operation, horizontal-MMI, word-MAC and ROM-vector programs; no Sony SDK, proprietary
 BIOS, game images, keys or game assets are included.
+`src/rom_tests.cpp` creates an original synthetic 4 MiB ROM with deterministic
+data, a callable function and a small BEV/ERET handler. It contains no Sony
+firmware. ROM mapping is separately implemented, informed by pinned PCSX2
+`Memory.cpp` (same revision above); no additional PCSX2 functions are imported.
 `tools/make_fpu_vectors.py` creates original arithmetic vectors using exact
 rational calculations, independently of the software floating-point backend.
 `tools/make_fpu_unit_vectors.py` uses exact quotients and squared-midpoint

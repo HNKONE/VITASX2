@@ -56,6 +56,8 @@ public:
     static constexpr u32 ram_size = 32u * 1024u * 1024u;
     static constexpr u32 scratch_base = 0x70000000;
     static constexpr u32 scratch_size = 16u * 1024u;
+    static constexpr u32 rom_base = 0x1fc00000;
+    static constexpr u32 rom_size = 4u * 1024u * 1024u;
     static constexpr u32 status_exl = 1u << 1;
     static constexpr u32 status_erl = 1u << 2;
     static constexpr u32 status_bev = 1u << 22;
@@ -68,7 +70,12 @@ public:
     bool copy_to_ram(u32 address, const u8* bytes, std::size_t count);
     bool zero_ram(u32 address, std::size_t count);
     bool mapped(u32 address, std::size_t count) const;
+    bool writable_mapped(u32 address, std::size_t count) const;
     bool main_ram_mapped(u32 address, std::size_t count) const;
+    // Copies exactly 4 MiB, without resetting CPU/RAM. Failure is transactional.
+    bool load_rom(const u8* bytes, std::size_t count);
+    void clear_rom() { rom_.reset(); }
+    bool has_rom() const { return static_cast<bool>(rom_); }
     bool step();
     Stop run(u64 budget);
 
@@ -93,7 +100,8 @@ public:
 
 private:
     static bool physical(u32 address, std::size_t count, u32& offset);
-    const u8* memory(u32 address, std::size_t count) const;
+    static bool rom_physical(u32 address, std::size_t count, u32& offset);
+    const u8* memory(u32 address, std::size_t count, bool writing = false) const;
     u8* memory(u32 address, std::size_t count);
     bool cop0_instruction(u32 instruction_pc);
     bool cop1_instruction(u32 instruction_pc);
@@ -104,6 +112,7 @@ private:
     void fail(Stop reason, u32 instruction_pc, u32 address = 0);
     bool instruction_in_delay_ = false;
     std::unique_ptr<u8[]> ram_;
+    std::unique_ptr<u8[]> rom_; // Optional read-only image; CPU reset preserves it.
     u8 scratch_[scratch_size]{};
 };
 } // namespace vitasx2

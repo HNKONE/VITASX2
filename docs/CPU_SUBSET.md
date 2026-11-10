@@ -1,4 +1,4 @@
-# EE Lab 0.12.0: system subset and boundaries
+# EE Lab 0.13.0: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -15,12 +15,45 @@ described in [FPU_SUBSET.md](FPU_SUBSET.md).
 | `0x80000000–0x81ffffff` | RAM KSEG0 alias, data and instructions |
 | `0xa0000000–0xa1ffffff` | RAM KSEG1 alias, data and instructions |
 | `0x70000000–0x70003fff` | Separate 16 KiB scratchpad, data only in this lab |
+| `0x1fc00000–0x1fffffff` | Optional 4 MiB ROM, read/fetch only |
+| `0x9fc00000–0x9fffffff` | Same ROM, KSEG0 alias |
+| `0xbfc00000–0xbfffffff` | Same ROM, KSEG1 alias |
 | Other addresses | Explicit unmapped-memory stop |
 
 RAM and scratchpad are zeroed on reset. No range may cross a region boundary.
 Scratchpad supports the implemented scalar, unaligned merge, quadword and raw
 COP1 memory operations. Scratchpad instruction fetch and PT_LOAD segments are
 intentionally excluded by this lab; this is not a claim about hardware fetch rules.
+
+## Optional ROM in 0.13.0
+
+`Cpu::load_rom(bytes, count)` copies exactly 4 MiB into a separate allocation.
+Null/wrong-size inputs or allocation failure leave the old ROM, CPU and RAM
+unchanged. The API accepts raw bytes; it does not identify or validate a BIOS.
+There is no external BIOS-file UI or PS2 boot implementation in this release.
+CPU reset preserves ROM while clearing RAM/scratchpad and CPU state; its entry
+and Status remain the lab defaults. `clear_rom()` explicitly removes the image.
+A fully validated ELF unloads ROM before reset; a rejected ELF preserves it.
+Self-tests and the benchmark start without a ROM.
+
+Read/fetch aliases follow the table. No access may span a region boundary.
+After 0x9fffffff comes 0xa0000000, a valid RAM alias; a separate fetch there
+uses RAM. An access spanning the ROM/RAM boundary is still rejected.
+Scratchpad remains data-only. All scalar, COP1, quadword and unaligned merge
+stores into ROM stop as a lab address error before changing any image byte.
+They do not fake a hardware CP0/TLB protection exception. Existing misalignment
+exceptions occur before this protection check. Host write/bulk RAM helpers
+also cannot change ROM.
+
+Twenty new groups check mapping, copy ownership, replacement, reset/unload,
+region edges, load/store forms, fetch, BEV/ERET and ELF isolation, taking the
+overall total to 285. `rom_vector.elf` runs 22 instructions across RAM and a
+synthetic ROM, checks 12 scratchpad bytes and the exact CP0 exception state.
+The frontend/host `--rom-vector-check` installs an original test image after
+loading that ELF. External ELF runs do not install this fixture automatically.
+The fixture contains an original short function, a six-instruction BEV handler
+and deterministic data; it contains no Sony BIOS code. Its reset-vector address
+is exercised as a callable routine, not a PS2 power-on reset sequence.
 
 ## CP0 instruction/register subset
 
@@ -60,13 +93,14 @@ The event log independently preserves the actual most recent fault location, so
 its snapshot can differ from CP0.EPC after nesting or guest MTC0 instructions.
 
 The general vector is `0x80000180` with BEV clear, or `0xbfc00380` with BEV set.
-The latter currently stops on unmapped ROM fetch. General entry with ERL set is
+The latter executes installed ROM, or stops on unmapped fetch if none is installed.
+General entry with ERL set is
 explicitly rejected: level-2 debug/performance/NMI/reset entry is not implemented.
-There is no BIOS or automatic exception handler. A vector-mode ELF must supply
-its own RAM handler and explicitly choose a recovery EPC before ERET.
+There is no BIOS or general automatic exception handler. A vector-mode test must
+supply its own RAM/ROM handler and explicitly choose a recovery EPC before ERET.
 
 The R button selects the mode only for external ELF runs. All bundled programs
-configure their own required mode; `system.elf` uses vectors. Host equivalent:
+configure their own required mode; `system.elf` and `rom_vector.elf` use vectors. Host equivalent:
 
 ```sh
 build-host/vitasx2_host --vectors path/to/test.elf
@@ -79,7 +113,7 @@ revision `8253ca6ca3508347b09bae31112be734214127b6`:
 
 - [COP0.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/COP0.cpp): MFC0 Status mask, PRId access and ERET return behavior.
 - [R5900.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.cpp): reset identity, exception state and vector addresses.
-- [Memory.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Memory.cpp): RAM and scratchpad memory map.
+- [Memory.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Memory.cpp): RAM, scratchpad and ROM alias map.
 
 These references guide a limited standalone implementation. They do not establish
 complete hardware accuracy or game compatibility. The lab lacks IOP/VUs, devices,

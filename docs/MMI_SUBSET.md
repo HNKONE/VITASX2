@@ -1,4 +1,4 @@
-# EE Lab 0.12.0: MMI and accumulator operations
+# EE Lab 0.13.0: MMI and accumulator operations
 
 The lab implements 99 selected functions from PCSX2's MMI.cpp: 27 logical,
 pack/unpack, permutation and HI/LO moves, the 40 operations below, and 27
@@ -170,7 +170,8 @@ slots across execution budgets. The total, including CPU/FPU/loader groups,
 was 249 in 0.11.0. `horizontal.elf` runs 32 instructions and checks all 144
 scratchpad bytes, HI/LO, SA, scalar results and exception state.
 
-The 16 groups added in 0.12.0 bring the total to 265. The Python big-integer
+The 16 groups added in 0.12.0 brought the total to 265. Version 0.13.0 adds
+20 system ROM groups for a current total of 285; no MMI semantics change. The Python big-integer
 reference generator supplies 944 input sets, each with PMADDW outputs for
 both correction policies and PMSUBW outputs. Both instructions run all vectors
 with separate, aliased and zero destinations. Directed checks cover discarded

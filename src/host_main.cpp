@@ -50,10 +50,11 @@ int main(int argc, char** argv) {
     const bool composed = !std::strcmp(argv[1], "--composed-check");
     const bool horizontal = !std::strcmp(argv[1], "--horizontal-check");
     const bool word_mac = !std::strcmp(argv[1], "--word-mac-check");
+    const bool rom_vector = !std::strcmp(argv[1], "--rom-vector-check");
     const bool vectors = !std::strcmp(argv[1], "--vectors");
-    const bool path_option = smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || composed || horizontal || word_mac || vectors;
+    const bool path_option = smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || composed || horizontal || word_mac || rom_vector || vectors;
     if (path_option && argc != 3) {
-        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--arithmetic-check|--divide-unit-check|--composed-check|--horizontal-check|--word-mac-check|--vectors FILE\n", stderr); return 1;
+        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--arithmetic-check|--divide-unit-check|--composed-check|--horizontal-check|--word-mac-check|--rom-vector-check|--vectors FILE\n", stderr); return 1;
     }
     if (benchmark) return benchmark_series(cpu);
     {
@@ -63,15 +64,18 @@ int main(int argc, char** argv) {
         }
     }
     if (system || vectors) cpu.exception_mode = ExceptionMode::Vector;
+    if (rom_vector && !configure_bundled(cpu, BundledProgram::RomVector)) {
+        std::fputs("Synthetic ROM allocation failed\n", stderr); return 1;
+    }
     const auto begin = std::chrono::steady_clock::now();
     cpu.run(1000000);
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
     report_cpu(cpu, print_line, nullptr);
     std::printf("Elapsed=%.6f s Guest MIPS=%.3f (not game FPS)\n", seconds,
         seconds > 0 ? double(cpu.instructions) / seconds / 1e6 : 0);
-    if (smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || composed || horizontal || word_mac) {
+    if (smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || composed || horizontal || word_mac || rom_vector) {
         const bool ok = verify_bundled(cpu, smoke ? BundledProgram::Smoke : system ? BundledProgram::System
-            : word_mac ? BundledProgram::WordMac : horizontal ? BundledProgram::Horizontal : composed ? BundledProgram::Composed : divide_unit ? BundledProgram::DivideUnit : arithmetic ? BundledProgram::Arithmetic : convert ? BundledProgram::Convert : cop1 ? BundledProgram::Cop1 : accumulator ? BundledProgram::Accumulator : packed ? BundledProgram::Packed : BundledProgram::Extended);
+            : rom_vector ? BundledProgram::RomVector : word_mac ? BundledProgram::WordMac : horizontal ? BundledProgram::Horizontal : composed ? BundledProgram::Composed : divide_unit ? BundledProgram::DivideUnit : arithmetic ? BundledProgram::Arithmetic : convert ? BundledProgram::Convert : cop1 ? BundledProgram::Cop1 : accumulator ? BundledProgram::Accumulator : packed ? BundledProgram::Packed : BundledProgram::Extended);
         std::puts(ok ? "BUNDLED ELF PASS" : "BUNDLED ELF FAIL");
         return ok ? 0 : 1;
     }

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.13.0 — 2026-11-10
+
+- Add an optional 4 MiB read-only EE ROM with physical, KSEG0 and KSEG1 aliases.
+  Allow instruction fetch and implemented data loads through those aliases.
+- Add exact-size, copying ROM installation with transactional rejection, explicit
+  unload and reset retention. A validated ELF starts a separate session without
+  ROM; invalid ELF input preserves the installed image and CPU/RAM state.
+- Reject scalar/COP1, SQ and unaligned merge stores before ROM mutation, with
+  explicit lab stops rather than invented CP0 protection exceptions.
+- Add 20 groups (285 total) for boundaries, aliases, ownership/lifetime, read/write
+  forms, ROM fetch, BEV/ERET, delay slots and ELF session isolation.
+- Add `rom_vector.elf`: a RAM caller, original synthetic ROM routine/BEV handler,
+  22 executed instructions and checks of 12 scratchpad bytes plus CP0 state.
+  TRIANGLE runs thirteen ELFs. No Sony BIOS data or BIOS-file UI is included.
+- Use log `test-0.13.0.log`, package `01.30` and the same `HNKVITA02` title ID.
+- This is memory/exception infrastructure, not a PS2 boot/reset implementation.
+  IOP/VUs, devices, graphics/audio, JIT and game execution remain unimplemented.
+
+Device feedback for 0.12.0: 265/265 groups and all twelve ELFs passed on PCH-2000 /
+actual firmware 3.65. Five benchmark runs passed: median 4.151 guest MIPS
+(240885 us), range 4.149–4.158 (240525–241048 us), about 0.2% above 0.11.0's
+series median. The cause is not established. Version 0.13.0 awaits device testing.
+
+
 ## 0.12.0 — 2026-11-09
 
 - Add PMADDW/PMSUBW and their helpers: 99 imported MMI functions total.
@@ -20,7 +44,7 @@
 Device feedback for 0.11.0: 249/249 groups and all eleven ELFs passed on PCH-2000 /
 actual firmware 3.65. Five benchmark runs passed: median 4.142 guest MIPS
 (241404 us), range 4.130–4.148 (241053–242125 us), about 0.7% above 0.10.0's
-series median. The cause is not established. Version 0.12.0 awaits device testing.
+series median. The cause is not established. Subsequent 0.12.0 device results are above.
 
 ## 0.11.0 — 2026-11-09
 

@@ -61,6 +61,9 @@ bool load_elf(Cpu& cpu, const std::vector<u8>& file, std::string& error) {
         segments.push_back(seg);
     }
     if (!entry_executable) return bad("Entry point is not in an executable PT_LOAD segment");
+    // The validated ELF starts an isolated RAM lab session. Rejected ELFs leave
+    // an installed ROM and all execution state intact.
+    cpu.clear_rom();
     cpu.reset(entry);
     // reset zeroes BSS too; all segments have already been validated.
     for (const auto& seg : segments)

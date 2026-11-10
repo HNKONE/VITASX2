@@ -5,6 +5,7 @@
 #include <cstring>
 #include <new>
 #include <algorithm>
+#include <utility>
 
 namespace vitasx2 {
 namespace ops {
@@ -107,23 +108,46 @@ bool Cpu::mapped(u32 address, std::size_t count) const {
     return memory(address, count) != nullptr;
 }
 
+bool Cpu::writable_mapped(u32 address, std::size_t count) const {
+    return memory(address, count, true) != nullptr;
+}
+
+bool Cpu::rom_physical(u32 address, std::size_t count, u32& offset) {
+    u32 physical_address = address;
+    if (address >= 0x80000000u && address < 0xc0000000u)
+        physical_address &= 0x1fffffffu;
+    if (physical_address < rom_base) return false;
+    offset = physical_address - rom_base;
+    return offset < rom_size && count <= rom_size - offset;
+}
+
+bool Cpu::load_rom(const u8* bytes, std::size_t count) {
+    if (!bytes || count != rom_size) return false;
+    std::unique_ptr<u8[]> replacement(new (std::nothrow) u8[rom_size]);
+    if (!replacement) return false;
+    std::memcpy(replacement.get(), bytes, rom_size);
+    rom_ = std::move(replacement);
+    return true;
+}
+
 bool Cpu::main_ram_mapped(u32 address, std::size_t count) const {
     u32 offset;
     return ram_ && physical(address, count, offset);
 }
 
-const u8* Cpu::memory(u32 address, std::size_t count) const {
+const u8* Cpu::memory(u32 address, std::size_t count, bool writing) const {
     u32 offset;
     if (ram_ && physical(address, count, offset)) return ram_.get() + offset;
     if (address >= scratch_base) {
         offset = address - scratch_base;
         if (offset < scratch_size && count <= scratch_size - offset) return scratch_ + offset;
     }
+    if (!writing && rom_ && rom_physical(address, count, offset)) return rom_.get() + offset;
     return nullptr;
 }
 
 u8* Cpu::memory(u32 address, std::size_t count) {
-    return const_cast<u8*>(static_cast<const Cpu*>(this)->memory(address, count));
+    return const_cast<u8*>(static_cast<const Cpu*>(this)->memory(address, count, true));
 }
 
 bool Cpu::read(u32 address, unsigned bytes, u64& value) const {
@@ -406,7 +430,9 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
     // LQ/SQ silently align down on EE, unlike the scalar aligned accesses.
     if (op == 0x1e || op == 0x1f) {
         const u32 aligned = address & ~u32(15);
-        if (!mapped(aligned, 16)) { fail(Stop::AddressError, at, address); return false; }
+        if (!(op == 0x1f ? writable_mapped(aligned, 16) : mapped(aligned, 16))) {
+            fail(Stop::AddressError, at, address); return false;
+        }
         if (op == 0x1f) {
             write(aligned, 8, GPR.r[rt].UD[0]); write(aligned + 8, 8, GPR.r[rt].UD[1]);
         } else {
@@ -439,7 +465,9 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
             const u64 source = store ? GPR.r[rt].UD[0] : memory;
             result = (result & ~(u64(255) << (dst * 8))) | (((source >> (src * 8)) & 255) << (dst * 8));
         }
-        if (store) write(aligned, bytes, result);
+        if (store) {
+            if (!write(aligned, bytes, result)) { fail(Stop::AddressError, at, address); return false; }
+        }
         else if (rt) GPR.r[rt].UD[0] = merge32 && (left || offset == 0) ? u64(s64(s32(result))) : result;
         return true;
     }
@@ -469,7 +497,12 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
         fail(Stop::AddressError, at, address);
         return false;
     }
-    if (store) return write(address, width, op == 0x39 ? fpr[rt] : GPR.r[rt].UD[0]);
+    if (store) {
+        if (!write(address, width, op == 0x39 ? fpr[rt] : GPR.r[rt].UD[0])) {
+            fail(Stop::AddressError, at, address); return false;
+        }
+        return true;
+    }
     u64 value;
     if (!read(address, width, value)) { fail(Stop::AddressError, at, address); return false; }
     if (op == 0x31) { fpr[rt] = u32(value); return true; }
@@ -491,14 +524,16 @@ bool Cpu::step() {
         raise(4, at, at, Stop::AddressError);
         return stop == Stop::Running;
     }
-    // Scratchpad is data-only in this lab; executable ELF segments stay in RAM.
+    // Instructions may come from RAM or installed ROM; scratchpad stays data-only.
     u32 fetch_offset;
-    if (!ram_ || !physical(at, 4, fetch_offset)) {
+    const u8* instruction = nullptr;
+    if (ram_ && physical(at, 4, fetch_offset)) instruction = ram_.get() + fetch_offset;
+    else if (rom_ && rom_physical(at, 4, fetch_offset)) instruction = rom_.get() + fetch_offset;
+    if (!instruction) {
         code = 0;
         fail(Stop::AddressError, at, at);
         return false;
     }
-    const u8* instruction = ram_.get() + fetch_offset;
     code = u32(instruction[0]) | (u32(instruction[1]) << 8)
         | (u32(instruction[2]) << 16) | (u32(instruction[3]) << 24);
     const unsigned op = code >> 26, rs = (code >> 21) & 31;

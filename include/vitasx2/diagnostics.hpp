@@ -16,8 +16,10 @@ TestStats fpu_unit_tests(Cpu& cpu, Emit emit, void* context, unsigned first_inde
 TestStats fpu_accumulate_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
 TestStats mmi_horizontal_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
 TestStats mmi_word_mac_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
-enum class BundledProgram { Smoke, Extended, System, Packed, Accumulator, Cop1, Convert, Arithmetic, DivideUnit, Composed, Horizontal, WordMac };
-void configure_bundled(Cpu& cpu, BundledProgram program);
+TestStats rom_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
+bool install_test_rom(Cpu& cpu);
+enum class BundledProgram { Smoke, Extended, System, Packed, Accumulator, Cop1, Convert, Arithmetic, DivideUnit, Composed, Horizontal, WordMac, RomVector };
+bool configure_bundled(Cpu& cpu, BundledProgram program);
 bool verify_bundled(const Cpu& cpu, BundledProgram program);
 bool self_tests(Cpu& cpu, Emit emit, void* context);
 void prepare_benchmark(Cpu& cpu);
