@@ -38,12 +38,15 @@ int main(int argc, char** argv) {
     using namespace vitasx2;
     Cpu cpu;
     if (!cpu.ready()) { std::fputs("EE RAM allocation failed\n", stderr); return 1; }
-    if(argc>1 && (!std::strcmp(argv[1],"--iop-selftest") || !std::strcmp(argv[1],"--iop-smoke"))) {
-        if(argc!=2){std::fputs("Usage: vitasx2_host --iop-selftest|--iop-smoke\n",stderr);return 1;}
+    if(argc>1 && (!std::strcmp(argv[1],"--iop-selftest") || !std::strcmp(argv[1],"--iop-smoke") || !std::strcmp(argv[1],"--iop-system-smoke"))) {
+        if(argc!=2){std::fputs("Usage: vitasx2_host --iop-selftest|--iop-smoke|--iop-system-smoke\n",stderr);return 1;}
         if(!std::strcmp(argv[1],"--iop-selftest"))return iop_self_tests(cpu,print_line,nullptr) ? 0 : 1;
         IopCpu iop;if(!iop.ready()){std::fputs("IOP RAM allocation failed\n",stderr);return 1;}
-        prepare_iop_smoke(iop);iop.run(10000);report_iop(iop,print_line,nullptr);
-        const bool ok=verify_iop_smoke(iop);std::puts(ok ? "IOP SMOKE PASS" : "IOP SMOKE FAIL");return ok ? 0 : 1;
+        const bool system_smoke=!std::strcmp(argv[1],"--iop-system-smoke");
+        if(system_smoke)prepare_iop_system_smoke(iop);else prepare_iop_smoke(iop);
+        iop.run(10000);report_iop(iop,print_line,nullptr);
+        const bool ok=system_smoke ? verify_iop_system_smoke(iop) : verify_iop_smoke(iop);
+        std::puts(system_smoke ? (ok ? "IOP SYSTEM SMOKE PASS" : "IOP SYSTEM SMOKE FAIL") : (ok ? "IOP SMOKE PASS" : "IOP SMOKE FAIL"));return ok ? 0 : 1;
     }
     if (argc < 2 || !std::strcmp(argv[1], "--selftest")) return self_tests(cpu, print_line, nullptr) ? 0 : 1;
     const bool benchmark = !std::strcmp(argv[1], "--benchmark");

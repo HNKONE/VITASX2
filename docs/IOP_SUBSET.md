@@ -1,4 +1,4 @@
-# Independent IOP lab in 0.20.0
+# Independent IOP lab in 0.21.0
 
 IopCpu is a new, separately written 32-bit processor subset with its own RAM.
 It is **not connected to EE execution or the PS2 device bus**. It does not boot
@@ -11,7 +11,8 @@ There are 32 unsigned 32-bit GPRs, separate 32-bit HI/LO, PC/next-PC, a pending
 branch-slot flag, an instruction count and diagnostic stop/fault records. r0 is
 zero before/after instruction execution. Reset clears this state and its own
 2 MiB RAM and selects lab entry 0x00010000. This is a test reset, not the real
-IOP reset vector/status sequence. No CP0 register bank is present yet.
+IOP reset vector/status sequence. The selected CP0 state and last-event snapshot
+are also cleared; exception mode returns to diagnostic stop and PRId reads 0x1f.
 
 | Virtual window | Backing |
 |---|---|
@@ -33,7 +34,7 @@ EE instance. It is created only for IOP tests/smoke, then released. The suite
 checks that IOP operations do not change the existing EE state and RAM markers.
 No IOP work or allocation is added to the timed EE benchmark.
 
-## Selected 50 forms
+## Selected 57 forms
 
 | Category | Forms |
 |---|---|
@@ -42,6 +43,8 @@ No IOP work or allocation is added to the timed EE benchmark.
 | HI/LO | MFHI, MTHI, MFLO, MTLO, MULT, MULTU, DIV, DIVU |
 | Branch/link | J, JAL, JR, JALR, BEQ, BNE, BLEZ, BGTZ, BLTZ, BGEZ, BLTZAL, BGEZAL |
 | Scalar memory | LB, LBU, LH, LHU, LW, SB, SH, SW |
+| Checked arithmetic / syscall | ADD, ADDI, SUB, SYSCALL |
+| Selected CP0 | MFC0, MTC0, RFE |
 | Lab completion | BREAK |
 
 Arithmetic wraps at 32 bits where defined for these nontrapping forms. Variable
@@ -61,21 +64,51 @@ REGIMM link forms. Jump source values are captured before a JALR link write,
 including rd=rs. A branch inside a delay slot rejects without a nested link or
 target. Work budgets preserve pending branch state between calls.
 
-BREAK is a diagnostic completion convention, matching the EE lab's convention.
-It does not enter a real IOP exception handler. Data/fetch faults and unknown
-instructions stop explicitly with fault PC/address and a diagnostic slot flag.
-These are not CP0 Cause/EPC/BadVAddr records. Trapping ADD/ADDI/SUB, SYSCALL,
-CP0/COP2, LWL/LWR/SWL/SWR, IRQs, exception vectors and caches are unsupported.
-No scheduler, device timing, DMA, SIF, IOP hardware registers, GTE or HLE/IRX
-import hooks are implemented. Host mutation during execution is not thread-safe.
+## CP0 and exceptions
+
+MFC0 reads indices 8 (BadVAddr), 12 (Status), 13 (Cause), 14 (EPC), and 15
+(constant PRId=0x1f). MTC0 writes only Status and EPC. Other indices, writes
+to Cause/BadVAddr/PRId, CFC0/CTC0 and nonzero transfer low fields reject before
+state writes. Status stores raw bits; privilege checks, cache isolation, IRQ
+mask effects and coprocessor-enable gating are not implemented by this lab.
+
+SYSCALL (including its software code field) raises ExcCode 8. ADD/ADDI/SUB use
+signed 64-bit intermediates and raise ExcCode 12 on 32-bit overflow without
+writing a destination, including r0. Misaligned instruction fetches and data
+loads raise AdEL=4; misaligned stores raise AdES=5. BadVAddr changes only for
+these alignment exceptions. Fetch faults count no instruction; each run budget
+bounds step attempts, so vector dispatch cannot create an unbounded work loop.
+
+Entry records EPC=the faulting instruction, or its branch address with Cause.BD
+for a delay-slot fault, and discards the pending branch target. A non-slot entry
+clears old BD. The KU/IE stack is pushed as `(Status & ~0x3f) | ((Status & 0xf) << 2)`.
+Nested entries push again and overwrite EPC; there is no EE-style EXL/ERL gate.
+The separate last-event snapshot remains intact when a handler edits CP0.
+
+`ExceptionMode::Stop` is the reset default and records CP0 while stopping with
+`Stop::Exception` or `Stop::AddressError`. `ExceptionMode::Vector` redirects to
+0x80000080, or BEV 0xbfc00180. IOP ROM is still absent: a BEV dispatch records
+one event, then stops diagnostically on the unmapped fetch without inventing
+another exception. RFE only pops the low KU/IE fields; it does not change PC.
+The conventional return is MFC0 EPC, adjust the return address as appropriate,
+JR, RFE in the delay slot. A BD handler must account for both branch and slot;
+the delay tests explicitly skip both to verify that the original target is discarded.
+
+BREAK remains a diagnostic completion convention, even in vector mode; real
+breakpoint exceptions are not supported. Unmapped ROM/MMIO and unknown forms
+stop explicitly without fabricating CP0 exceptions. COP2, LWL/LWR/SWL/SWR,
+IRQs, caches, privilege enforcement, device timing, DMA, SIF, GTE, HLE/IRX hooks
+and EE scheduling are not implemented. Host mutation is not thread-safe.
 
 ## Checks and controls
 
 EE keeps `SELFTEST 370/370 PASS`. Automatic/CROSS tests additionally expect the
-separate `IOP SELFTEST 24/24 PASS`. The 24 groups cover RAM reset/mirrors/bounds,
+separate `IOP SELFTEST 48/48 PASS`. The first 24 groups cover RAM reset/mirrors/bounds,
 ALU aliases, shift counts 0–255, multiply/divide edges, HI/LO, loads/stores,
 branch/link/slot rules, zero-register faults, unsupported encodings, budgets,
-mirror fetch, EE isolation and verifier negative controls. Total CTest cases: 24.
+mirror fetch, EE isolation and verifier negative controls. Another 24 groups cover CP0, all 64 RFE stack values, exceptions, precise
+slot handling, nested entry, aliases, work budgets and verifier negative controls.
+Total CTest cases: 25.
 
 Press DOWN for the original compiled-in IOP smoke, with no BIOS or external file.
 It sums 1–100, stores 5050 in IOP RAM at 0x300, reads it through byte/half/word
@@ -84,9 +117,14 @@ v0=000013ba, a0=000000bb and HI=LO=0. The verifier also checks RAM and PC/next-P
 The same result is tested across one-instruction budgets. This is separate from
 TRIANGLE's 17 EE ELF programs; SQUARE remains an EE ELF loader.
 
+DOWN then runs `IOP SYSTEM SMOKE PASS`: 9 instructions, fault PC=0001000c,
+v0=00001235, a0/Cause=00000020, Status=1, EPC=00010004 and one dispatched
+exception through RAM vector 80000080. It returns through JR/RFE and stops at BREAK.
+
 ```sh
 build-host/vitasx2_host --iop-selftest
 build-host/vitasx2_host --iop-smoke
+build-host/vitasx2_host --iop-system-smoke
 ```
 
 ## Primary references
@@ -97,8 +135,14 @@ The design was checked against PCSX2 revision
 - [R3000AOpcodeTables.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R3000AOpcodeTables.cpp): instruction slots, arithmetic, division boundaries and immediate load transfers.
 - [R3000AInterpreter.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R3000AInterpreter.cpp): branch/link forms; its event scheduling and IRX/debug hooks are omitted.
 - [IopMem.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/IopMem.cpp) and [IopMem.h](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/IopMem.h): mirrored RAM mapping, here restricted to a selected 2 MiB RAM-only configuration.
-- [R3000A.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R3000A.cpp): real reset/exception state, intentionally not claimed by the lab reset.
+- [R3000A.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R3000A.cpp): exception vectors and KU/IE stack; the real reset state is not claimed by the lab reset.
 
 No additional upstream functions are mechanically imported. The lab's stricter
 unknown-memory/encoding stops and omitted operations are deliberate boundaries,
 not claims that the original hardware lacks them. No PS2 BIOS or game data is used.
+
+CP0 transfers/RFE, vectors and stack entry are separately implemented with the
+pinned sources as references. The lab additionally checks arithmetic overflow,
+alignment and precise non-slot BD clearing; the selected upstream interpreter
+is not used as an oracle for every hardware exception edge. No new upstream
+function is mechanically imported.

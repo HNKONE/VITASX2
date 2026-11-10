@@ -6,5 +6,8 @@ namespace vitasx2 {
 bool iop_self_tests(const Cpu& ee,Emit emit,void* context);
 void prepare_iop_smoke(IopCpu& cpu);
 bool verify_iop_smoke(const IopCpu& cpu);
+void prepare_iop_system_smoke(IopCpu& cpu);
+bool verify_iop_system_smoke(const IopCpu& cpu);
+TestStats iop_exception_tests(IopCpu& cpu,Emit emit,void* context,unsigned first_index);
 void report_iop(const IopCpu& cpu,Emit emit,void* context);
 } // namespace vitasx2

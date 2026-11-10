@@ -14,6 +14,7 @@ u32 reg(unsigned fn,unsigned rs,unsigned rt,unsigned rd,unsigned sa=0){return (r
 void begin(IopCpu& c,std::initializer_list<u32> words) {
     std::memset(c.r,0,sizeof(c.r));c.hi=c.lo=c.code=c.fault_pc=c.fault_address=0;
     c.pc=base;c.next_pc=base+4;c.instructions=0;c.delay_slot=c.fault_delay=false;c.stop=Stop::Running;
+    c.cp0={};c.exception={};c.exception_count=0;c.exception_mode=ExceptionMode::Stop;
     u32 at=base;for(u32 word:words){c.write(at,4,word);at+=4;}
 }
 u32 read(const IopCpu& c,u32 at,unsigned bytes=4){u32 v=0;c.read(at,bytes,v);return v;}
@@ -51,11 +52,17 @@ bool verify_iop_smoke(const IopCpu& c) {
 }
 void report_iop(const IopCpu& c,Emit emit,void* context) {
     char s[180];std::snprintf(s,sizeof(s),"IOP %s PC=%08x OP=%08x ADDR=%08x BD=%u",stop_name(c.stop),c.fault_pc,c.code,c.fault_address,unsigned(c.fault_delay));emit(context,s);
+    if(c.exception.valid) {
+        std::snprintf(s,sizeof(s),"IOP CP0 Status=%08x Cause=%08x EPC=%08x BadVAddr=%08x events=%llu",
+            c.cp0.status,c.cp0.cause,c.cp0.epc,c.cp0.bad_vaddr,static_cast<unsigned long long>(c.exception_count));emit(context,s);
+        std::snprintf(s,sizeof(s),"IOP last event: Cause=%08x EPC=%08x vector=%08x dispatched=%u",
+            c.exception.cause,c.exception.epc,c.exception.vector,unsigned(c.exception.dispatched));emit(context,s);
+    }
     std::snprintf(s,sizeof(s),"IOP Instructions=%llu v0=%08x a0=%08x HI=%08x LO=%08x",static_cast<unsigned long long>(c.instructions),c.r[2],c.r[4],c.hi,c.lo);emit(context,s);
 }
 bool iop_self_tests(const Cpu& ee,Emit emit,void* context) {
     const auto ee_before=ee_state(ee);IopCpu c;
-    if(!c.ready()){emit(context,"IOP SELFTEST 0/24 FAIL: 2 MiB RAM allocation");return false;}
+    if(!c.ready()){emit(context,"IOP SELFTEST 0/48 FAIL: 2 MiB RAM allocation");return false;}
     unsigned total=0,passed=0;auto check=[&](const char* name,bool ok){
         ++total;if(ok)++passed;char s[180];std::snprintf(s,sizeof(s),"%s IOP %02u %s",ok ? "PASS" : "FAIL",total,name);emit(context,s);
     };
@@ -158,12 +165,12 @@ bool iop_self_tests(const Cpu& ee,Emit emit,void* context) {
     check("Unimplemented MMIO/ROM and out-of-window accesses never read zero or alias RAM",unmapped);
 
     const u32 invalid[]={reg(0,1,2,3),reg(4,1,2,3,1),reg(8,1,2,0),reg(8,1,0,1),reg(9,1,0,2,1),reg(0x18,1,2,3),
-        reg(0x10,1,0,3),reg(0x13,1,2,0),imm(15,1,2,1),imm(7,1,2,1),imm(1,1,2,1),0x40026000,reg(0x20,1,2,3),imm(8,1,2,1),imm(0x37,1,2,0),imm(0x14,1,2,1),12,0xffffffff};
+        reg(0x10,1,0,3),reg(0x13,1,2,0),imm(15,1,2,1),imm(7,1,2,1),imm(1,1,2,1),0x40025800,reg(0x20,1,2,3,1),imm(0x18,1,2,1),imm(0x37,1,2,0),imm(0x14,1,2,1),0xffffffff};
     bool malformed=true;for(u32 word:invalid) {
         begin(c,{word,brk});c.r[1]=0x11111111;c.r[2]=0x22222222;c.r[3]=0x33333333;c.hi=1;c.lo=2;
         malformed &= c.run(4)==Stop::Unsupported && c.instructions==1 && c.fault_pc==base && c.r[1]==0x11111111 && c.r[2]==0x22222222 && c.r[3]==0x33333333 && c.hi==1 && c.lo==2;
     }
-    check("Malformed/reserved, trapping arithmetic and coprocessor forms reject before writes",malformed);
+    check("Malformed/reserved and unsupported coprocessor forms reject before writes",malformed);
 
     begin(c,{imm(4,0,0,2),(3u<<26)|((base+16)>>2),0,brk,brk});c.r[31]=0x12345678;
     check("Branch in delay slot stops without a nested link or target",c.run(8)==Stop::Unsupported && c.instructions==1 && c.fault_pc==base+4 && c.fault_delay && c.r[31]==0x12345678);
@@ -188,6 +195,8 @@ bool iop_self_tests(const Cpu& ee,Emit emit,void* context) {
     check("IOP smoke verifier rejects wrong count, PC, stop, register and memory",negative && verify_iop_smoke(c));
     prepare_iop_smoke(c);for(unsigned n=0;n<600 && (c.stop==Stop::Running || c.stop==Stop::Budget);++n)c.run(1);
     check("IOP smoke stays identical across 409 one-instruction budgets",verify_iop_smoke(c));
+    const auto extra=iop_exception_tests(c,emit,context,total);
+    passed+=extra.passed;total+=extra.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"IOP SELFTEST %u/%u %s",passed,total,passed==total ? "PASS" : "FAIL");emit(context,summary);
     return passed==total;
 }

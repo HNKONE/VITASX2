@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.21.0 — 2026-11-10
+
+- Add selected independent IOP CP0 state: MFC0 Status/Cause/EPC/BadVAddr/PRId,
+  MTC0 Status/EPC and canonical RFE. Lab reset retains entry 0x10000 and
+  zero Status; this is not the IOP hardware reset profile.
+- Add SYSCALL, checked ADD/ADDI/SUB overflow and fetch/data alignment exceptions,
+  including zero destinations, precise EPC/BD, BadVAddr and the R3000A KU/IE
+  stack. Default diagnostic stops remain; vector mode enters 0x80000080 or
+  BEV 0xbfc00180. Missing ROM/MMIO and unknown forms still stop explicitly.
+- Discard pending branch targets on exception entry; nested exceptions replace
+  EPC and clear stale BD for a non-slot fault. Keep an immutable event snapshot.
+- Add 24 IOP exception groups (48 total), an original 9-instruction SYSCALL /
+  RAM handler / JR-RFE smoke and verifier negative controls. DOWN runs both
+  IOP smokes; host adds --iop-system-smoke. CTest now has 25 cases.
+- Preserve EE execution and benchmark code, 370 EE groups, all 17 ELF payloads
+  and the 46-instruction boot ROM. No IOP IRQ, BIOS/IRX, devices or EE bus
+  scheduling is added. BREAK stays a lab completion marker.
+- Use package 02.10 and test-0.21.0.log; title ID remains HNKVITA02.
+
+Device feedback for 0.20.0: 370/370 EE groups, 24/24 IOP groups, all 17 ELFs,
+BOOT ROM and IOP smoke passed. Five EE benchmark runs: median 4.131 guest MIPS
+(242067 us), range 4.126–4.134 (241914–242353 us). About 0.08% above 0.19.0,
+with no material speed change demonstrated. Version 0.21.0 awaits Vita testing.
+
 ## 0.20.0 — 2026-11-10
 
 - Add an independent RAM-only IopCpu with 32-bit GPR/HI/LO and its own 2 MiB
@@ -25,7 +49,7 @@ Device feedback for 0.19.0: 370/370 groups, all seventeen ELFs and file-backed
 BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
 passed: median 4.128 guest MIPS (242271 us), range 4.126–4.131
 (242064–242385 us), about 0.2% above 0.18.2. No new slowdown in this series.
-Version 0.20.0 awaits device testing of the independent IOP and EE regression suite.
+Device testing for 0.20.0 is recorded above with the 0.21.0 changes.
 
 ## 0.19.0 — 2026-11-10
 

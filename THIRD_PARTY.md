@@ -117,7 +117,7 @@ the explicit signed-word accumulator profile, with independent modular reduction
 The source and changes in this prototype were prepared with AI assistance.
 No contribution or automated issue/PR has been submitted to the PCSX2 project.
 
-## Independent IOP subset in 0.20.0
+## Independent IOP subset in 0.20.0 / 0.21.0
 
 `src/iop.cpp` and its tests are separately written GPL-3.0-or-later code,
 informed by PCSX2 revision `8253ca6ca3508347b09bae31112be734214127b6`:
@@ -125,8 +125,11 @@ R3000AOpcodeTables.cpp (register arithmetic, division edges, load/store and
 opcode slots), R3000AInterpreter.cpp (branch/link forms), and IopMem.cpp / IopMem.h
 (RAM mirroring). No additional upstream functions are mechanically imported.
 The lab chooses 2 MiB backing RAM, strict canonical encodings, explicit unknown
-memory stops, a RAM-only entry and immediate load visibility. It omits CP0,
-IRQ/exception vectors, IRX/HLE hooks, the event scheduler and hardware pipeline
-latencies. Its BREAK completion marker is a lab convention, not a PS2 handler.
+memory stops, a RAM-only entry and immediate load visibility. Version 0.21.0
+adds selected CP0 transfers and RFE from R3000AOpcodeTables.cpp rules, exception
+vectors and the KU/IE stack informed by R3000A.cpp. Checked arithmetic, alignment
+exceptions, precise EPC/BD and event snapshots are separately implemented; no
+new upstream function is mechanically imported. It still omits IRQ delivery,
+IOP ROM, privilege/cache behavior, IRX/HLE hooks, scheduling and pipeline latencies. Its BREAK completion marker is a lab convention, not a PS2 handler.
 The IOP smoke program is original code compiled into the app; it contains no
 Sony firmware, SDK or game data. No new third-party dependency is introduced.

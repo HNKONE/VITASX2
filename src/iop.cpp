@@ -14,6 +14,7 @@ u32 arithmetic_right(u32 v,unsigned n) {
 IopCpu::IopCpu():ram_(new(std::nothrow) u8[ram_size]){reset();}
 void IopCpu::reset(u32 entry) {
     std::memset(r,0,sizeof(r));hi=lo=code=fault_pc=fault_address=0;instructions=0;
+    cp0={};exception={};exception_count=0;exception_mode=ExceptionMode::Stop;
     pc=entry;next_pc=entry+4;delay_slot=fault_delay=instruction_in_delay_=false;stop=Stop::Running;
     if(ram_)std::memset(ram_.get(),0,ram_size);
 }
@@ -36,10 +37,26 @@ bool IopCpu::write(u32 address,unsigned bytes,u32 value) {
 void IopCpu::fail(Stop reason,u32 at,u32 address) {
     stop=reason;fault_pc=at;fault_address=address;fault_delay=instruction_in_delay_;
 }
+void IopCpu::raise(unsigned exception_code,u32 at,u32 address,Stop reason) {
+    // R3000A has a three-level KU/IE stack, not the EE's EXL/ERL rules.
+    cp0.cause=(cp0.cause&~0x8000007fu)|(exception_code<<2)|(instruction_in_delay_ ? 0x80000000u : 0);
+    cp0.epc=instruction_in_delay_ ? at-4 : at;
+    if(exception_code==4 || exception_code==5)cp0.bad_vaddr=address;
+    const u32 vector=(cp0.status&status_bev) ? 0xbfc00180u : 0x80000080u;
+    cp0.status=(cp0.status&~0x3fu)|((cp0.status&0xf)<<2);
+    exception={true,cp0.cause,cp0.epc,cp0.bad_vaddr,vector,exception_mode==ExceptionMode::Vector};
+    ++exception_count;
+    fail(reason,at,address);
+    // Discard a pending branch even for a fault in its delay slot.
+    delay_slot=false;
+    if(exception.dispatched){pc=vector;next_pc=vector+4;stop=Stop::Running;}
+}
 bool IopCpu::step() {
     if(stop!=Stop::Running)return false;
     r[0]=0;const u32 at=pc;instruction_in_delay_=delay_slot;
-    if((at&3) || !read(at,4,code)){code=0;fail(Stop::AddressError,at,at);return false;}
+    if(at&3){code=0;raise(4,at,at,Stop::AddressError);return stop==Stop::Running;}
+    // Unknown devices/ROM are a lab boundary, not a fabricated CPU exception.
+    if(!read(at,4,code)){code=0;fail(Stop::AddressError,at,at);return false;}
     const unsigned op=code>>26,rs=(code>>21)&31,rt=(code>>16)&31,rd=(code>>11)&31,sa=(code>>6)&31,fn=code&63;
     const u32 a=r[rs],b=r[rt],im=code&0xffff,sx=(im&0x8000) ? im|0xffff0000u : im;
     const bool branch=op==1 || op==2 || op==3 || (op>=4 && op<=7) || (op==0 && (fn==8 || fn==9));
@@ -48,6 +65,10 @@ bool IopCpu::step() {
     auto put=[&](unsigned dst,u32 value){if(dst)r[dst]=value;};
     auto bad=[&](){fail(Stop::Unsupported,at);};
     auto branch_to=[&](bool taken,u32 target){delay_slot=true;if(taken)next_pc=target;};
+    auto checked=[&](unsigned dst,s64 value){
+        if(value<(-0x7fffffffLL-1) || value>0x7fffffffLL)raise(12,at);
+        else put(dst,u32(value));
+    };
     const u32 relative=at+4+(sx<<2);
     if(op==0) {
         switch(fn) {
@@ -61,6 +82,7 @@ bool IopCpu::step() {
             if(rt || sa || (fn==8 && rd)){bad();break;}
             if(fn==9)put(rd,at+8);
             branch_to(true,a);break;
+        case 0x0c: raise(8,at);break;
         case 0x0d: fail(Stop::Break,at);break; // Lab completion, not an IOP exception handler.
         case 0x10: case 0x12:
             if(rs || rt || sa){bad();break;}put(rd,fn==0x10 ? hi : lo);break;
@@ -76,6 +98,9 @@ bool IopCpu::step() {
             if(!b){lo=fn==0x1a && (a&0x80000000u) ? 1 : ~u32(0);hi=a;}
             else if(fn==0x1a){lo=u32(signed32(a)/signed32(b));hi=u32(signed32(a)%signed32(b));}
             else {lo=a/b;hi=a%b;}break;
+        case 0x20: case 0x22:
+            if(sa){bad();break;}
+            checked(rd,fn==0x20 ? signed32(a)+signed32(b) : signed32(a)-signed32(b));break;
         case 0x21: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x2a: case 0x2b:
             if(sa){bad();break;}
             switch(fn) {
@@ -97,15 +122,33 @@ bool IopCpu::step() {
         case 4:branch_to(a==b,relative);break;case 5:branch_to(a!=b,relative);break;
         case 6:case 7:
             if(rt){bad();break;}branch_to(op==6 ? signed32(a)<=0 : signed32(a)>0,relative);break;
+        case 8:checked(rt,signed32(a)+signed32(sx));break;
         case 9:put(rt,a+sx);break;
         case 10:put(rt,signed32(a)<signed32(sx));break;case 11:put(rt,a<sx);break;
         case 12:put(rt,a&im);break;case 13:put(rt,a|im);break;case 14:put(rt,a^im);break;
         case 15:if(rs)bad();else put(rt,im<<16);break;
+        case 0x10:
+            if(code==0x42000010u) {
+                // RFE changes Status only; JR's delay slot performs the return.
+                cp0.status=(cp0.status&~0xfu)|((cp0.status&0x3c)>>2);
+            } else if((rs==0 || rs==4) && !(code&0x7ff)) {
+                if(rs==0) {
+                    switch(rd) {
+                    case 8:put(rt,cp0.bad_vaddr);break;case 12:put(rt,cp0.status);break;
+                    case 13:put(rt,cp0.cause);break;case 14:put(rt,cp0.epc);break;
+                    case 15:put(rt,prid);break;default:bad();break;
+                    }
+                } else {
+                    // Restrict writes until interrupts/debug/cache control exist.
+                    if(rd==12)cp0.status=b;else if(rd==14)cp0.epc=b;else bad();
+                }
+            } else bad();
+            break;
         case 0x20:case 0x24:case 0x21:case 0x25:case 0x23:case 0x28:case 0x29:case 0x2b: {
             const bool store=op==0x28 || op==0x29 || op==0x2b;
             const unsigned bytes=(op==0x20 || op==0x24 || op==0x28) ? 1 : (op==0x21 || op==0x25 || op==0x29) ? 2 : 4;
             const u32 address=a+sx;u32 value=0;
-            if(address&(bytes-1)){fail(Stop::AddressError,at,address);break;}
+            if(address&(bytes-1)){raise(store ? 5 : 4,at,address,Stop::AddressError);break;}
             if(store){if(!write(address,bytes,b))fail(Stop::AddressError,at,address);}
             else if(!read(address,bytes,value))fail(Stop::AddressError,at,address);
             else {
