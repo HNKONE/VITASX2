@@ -7,17 +7,25 @@ struct IopCp0State {
     u32 status=0, cause=0, epc=0, bad_vaddr=0;
 };
 
-// Independent RAM-only IOP lab with selected CP0/exception operations.
+// Independent IOP lab with RAM, read-only ROM and selected CP0/exception operations.
 // No IRQ, BIOS, devices, cache behavior or EE scheduling yet.
 class IopCpu {
 public:
     static constexpr u32 ram_size=2u*1024u*1024u,window_size=8u*1024u*1024u;
     static constexpr u32 lab_entry=0x00010000;
+    static constexpr u32 rom_base=0x1fc00000,rom_size=4u*1024u*1024u,boot_entry=0xbfc00000;
     static constexpr u32 status_bev=1u<<22, prid=0x1f;
     IopCpu();
     bool ready() const {return bool(ram_);}
     void reset(u32 entry=lab_entry);
+    // Selected CPU reset profile; requires ROM. No devices/cache/EE scheduling.
+    bool reset_boot();
+    // Exact-size copy; rejection preserves the previous ROM and all CPU/RAM state.
+    bool load_rom(const u8* bytes,std::size_t count);
+    void clear_rom(){rom_.reset();}
+    bool has_rom() const {return bool(rom_);}
     bool mapped(u32 address,std::size_t count) const;
+    bool writable_mapped(u32 address,std::size_t count) const;
     bool read(u32 address,unsigned bytes,u32& value) const;
     bool write(u32 address,unsigned bytes,u32 value);
     bool step();
@@ -32,9 +40,11 @@ public:
     Stop stop=Stop::Running;
 private:
     static bool physical(u32 address,std::size_t count,u32& offset);
+    static bool rom_physical(u32 address,std::size_t count,u32& offset);
     void fail(Stop reason,u32 at,u32 address=0);
     void raise(unsigned exception_code,u32 at,u32 address=0,Stop reason=Stop::Exception);
     bool instruction_in_delay_=false;
     std::unique_ptr<u8[]> ram_;
+    std::unique_ptr<u8[]> rom_;
 };
 } // namespace vitasx2

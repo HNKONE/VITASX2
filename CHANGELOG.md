@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.22.0 — 2026-11-10
+
+- Add an owned, exact-size 4 MiB IOP ROM with physical/KSEG0/KSEG1 aliases,
+  byte/halfword/word loads and instruction fetch. Writes and fake aliases reject.
+  Lab reset retains ROM; clear_rom unmaps it. Installation is transactional.
+- Add selected reset_boot: PC=bfc00000, Status=00400000, PRId=1f and vector mode,
+  with cleared CPU/RAM. Missing ROM rejects before mutation. No device reset,
+  cache behavior or shared EE/IOP BIOS allocation is claimed.
+- Add 24 ROM/boot groups (72 IOP groups total), including next-region fetch
+  rules, ROM BEV handlers, ownership/protection, budgets 1..48 and verifier
+  negative controls. EE retains 370 groups. CTest now has 28 cases.
+- Share the exact-size file reader with IOP; test invalid paths/sizes and
+  transactionality independently. Add --iop-boot-smoke / --iop-boot-file-check.
+- Bundle an original iop_boot.rom, generated and checked at build time. DOWN
+  runs it after the two existing IOP smokes: 44 instructions, v0=2469 and one
+  BEV SYSCALL handled in ROM before JR/RFE returns to RAM. No Sony BIOS used.
+- Use package 02.20 and test-0.22.0.log; title ID remains HNKVITA02. EE execution,
+  benchmark workload, all 17 ELF payloads and original EE boot ROM are preserved.
+
+Device feedback for 0.21.0: 370/370 EE groups, 48/48 IOP groups, all 17 ELFs,
+BOOT ROM and both IOP smokes passed. EE median 4.129 guest MIPS (242194 us),
+range 4.125–4.135 (241833–242424 us), about 0.05% below 0.20.0. No material
+speed change demonstrated. Version 0.22.0 awaits Vita testing.
+
 ## 0.21.0 — 2026-11-10
 
 - Add selected independent IOP CP0 state: MFC0 Status/Cause/EPC/BadVAddr/PRId,
@@ -22,7 +46,7 @@
 Device feedback for 0.20.0: 370/370 EE groups, 24/24 IOP groups, all 17 ELFs,
 BOOT ROM and IOP smoke passed. Five EE benchmark runs: median 4.131 guest MIPS
 (242067 us), range 4.126–4.134 (241914–242353 us). About 0.08% above 0.19.0,
-with no material speed change demonstrated. Version 0.21.0 awaits Vita testing.
+with no material speed change demonstrated. Device testing for 0.21.0 is recorded above.
 
 ## 0.20.0 — 2026-11-10
 

@@ -1,0 +1,73 @@
+PASS IOP 01 Independent 32-bit CPU and zeroed 2 MiB lab reset
+PASS IOP 02 8 MiB windows mirror four 2 MiB banks; fake aliases and spans reject
+PASS IOP 03 Host memory is little-endian and rejects invalid widths transactionally
+PASS IOP 04 ADDIU wrap, LUI, sign-extended comparisons and unsigned logical immediates
+PASS IOP 05 Eight register ALU forms, repeated destinations and immutable r0
+PASS IOP 06 Six shifts, every count 0..255 and explicit arithmetic sign fill
+PASS IOP 07 MULT/MULTU retain full 64-bit products in separate 32-bit HI/LO
+PASS IOP 08 DIV/DIVU negative remainders, zero divisors and INT_MIN/-1
+PASS IOP 09 HI/LO move forms and zero destination
+PASS IOP 10 Five loads use selected immediate visibility and correct 32-bit signs
+PASS IOP 11 SB/SH/SW modify only selected bytes and preserve guards
+PASS IOP 12 BEQ/BNE taken and untaken paths both execute their delay slot
+PASS IOP 13 Signed branches and REGIMM links, including untaken link forms
+PASS IOP 14 J/JAL/JR/JALR link addresses and pre-write target when rd=rs
+PASS IOP 15 Data/fetch alignment stops before effects, including zero destinations
+PASS IOP 16 Unimplemented MMIO/ROM and out-of-window accesses never read zero or alias RAM
+PASS IOP 17 Malformed/reserved and unsupported coprocessor forms reject before writes
+PASS IOP 18 Branch in delay slot stops without a nested link or target
+PASS IOP 19 Zero/single-step budgets span delay slots and stopped CPUs stay stopped
+PASS IOP 20 Instruction fetch works through every RAM mirror and across a bank wrap
+PASS IOP 21 IOP RAM/register operations leave the existing EE state untouched
+PASS IOP 22 Original IOP smoke: 409 instructions, sum=5050 and RAM loads/stores
+PASS IOP 23 IOP smoke verifier rejects wrong count, PC, stop, register and memory
+PASS IOP 24 IOP smoke stays identical across 409 one-instruction budgets
+PASS IOP 25 CP0 lab reset clears exception state; PRId reads 0x1f
+PASS IOP 26 MFC0 selected registers preserve raw 32-bit values and r0
+PASS IOP 27 MTC0 Status/EPC accept zero sources, high bits and repeated transfers
+PASS IOP 28 Unsupported CP0 selectors and noncanonical encodings stop before writes
+PASS IOP 29 RFE all 64 KU/IE stacks preserves high Status bits and does not jump
+PASS IOP 30 JR EPC with RFE in its delay slot resumes across one-instruction budgets
+PASS IOP 31 SYSCALL diagnostic entry records Cause/EPC and pushes KU/IE
+PASS IOP 32 SYSCALL accepts its software code field without altering the exception code
+PASS IOP 33 SYSCALL to RAM handler then JR/RFE returns the expected result
+PASS IOP 34 Taken and untaken delay-slot SYSCALL records branch EPC and discards its target
+PASS IOP 35 Nested R3000A exceptions overwrite EPC, clear stale BD and push Status again
+PASS IOP 36 BEV selects BFC00180; missing ROM stops on fetch without another exception
+PASS IOP 37 ADD/ADDI/SUB exact valid boundaries, source aliases and r0
+PASS IOP 38 Overflow traps before destination writes, including zero and aliased registers
+PASS IOP 39 Overflow in a branch slot dispatches with BD and leaves destination unchanged
+PASS IOP 40 Misaligned LH/LHU/LW/SH/SW records AdEL/AdES without register or memory effects
+PASS IOP 41 Unaligned JR target faults on fetch without counting another instruction
+PASS IOP 42 Misaligned load to r0 in an untaken branch slot keeps BadVAddr/EPC/BD
+PASS IOP 43 Unmapped MMIO/ROM remains diagnostic without fabricated CP0 exceptions
+PASS IOP 44 Zero budgets and stopped CPUs never enter an exception handler
+PASS IOP 45 System smoke matches uninterrupted execution for every budget 1..12
+PASS IOP 46 Handler CP0 writes and RFE preserve the immutable last-event snapshot
+PASS IOP 47 System verifier rejects wrong count, PC, Status, result and exception metadata
+PASS IOP 48 RAM mirrors retain virtual EPC and resume through the common exception vector
+PASS IOP 49 ROM exact-size install preserves CPU, exception and RAM state
+PASS IOP 50 ROM physical/KSEG0/KSEG1 aliases share little-endian bytes
+PASS IOP 51 ROM exact boundaries, oversized spans, widths and fake aliases reject atomically
+PASS IOP 52 Host ROM writes cannot modify any alias or fall through to RAM
+PASS IOP 53 Lab reset retains ROM while clearing RAM, CP0 and last-event state
+PASS IOP 54 Explicit unload removes every ROM alias
+PASS IOP 55 Rejected ROM sizes and null input preserve installed bytes and CPU state
+PASS IOP 56 ROM installation owns its bytes and valid replacement is transactional
+PASS IOP 57 ROM fetch/JR slots, final word and next-region RAM/unmapped rules
+PASS IOP 58 ROM LB/LBU/LH/LHU/LW retain signs, r0 checks and base/destination aliases
+PASS IOP 59 ROM SB/SH/SW stop diagnostically without changing ROM, RAM or CP0
+PASS IOP 60 Misaligned ROM loads/stores keep real AdEL/AdES and delay-slot EPC/BD
+PASS IOP 61 Unsupported merge and doubleword ROM operations stop without partial effects
+PASS IOP 62 BEV SYSCALL enters ROM handler and JR/RFE resumes RAM
+PASS IOP 63 ROM delay-slot handler discards the branch target and returns after the slot
+PASS IOP 64 Missing ROM rejects boot reset without mutating CPU or RAM
+PASS IOP 65 Boot reset selects BFC00000, BEV, vector mode and zero CPU/RAM state
+PASS IOP 66 Repeated boot reset retains immutable ROM and reruns the ROM-to-RAM copy
+PASS IOP 67 Original IOP boot smoke completes copy, BEV exception and JR/RFE in 44 instructions
+PASS IOP 68 IOP boot matches uninterrupted execution for every work budget 1..48
+PASS IOP 69 Zero budgets preserve boot entry and stopped boot CPUs stay stopped
+PASS IOP 70 Nested ROM SYSCALL entries stay bounded and update the last-event EPC
+PASS IOP 71 Boot verifier rejects wrong count, PC, Status, RAM, vector and absent ROM
+PASS IOP 72 Installed ROM does not override RAM exception selection when BEV is clear
+IOP SELFTEST 72/72 PASS

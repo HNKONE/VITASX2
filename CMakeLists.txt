@@ -7,7 +7,7 @@ if(VITASX2_VITA AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   endif()
   set(CMAKE_TOOLCHAIN_FILE "$ENV{VITASDK}/share/vita.toolchain.cmake" CACHE FILEPATH "Vita toolchain")
 endif()
-project(VITASX2 VERSION 0.21.0 LANGUAGES C CXX)
+project(VITASX2 VERSION 0.22.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -35,7 +35,7 @@ target_include_directories(softfloat PUBLIC ${SF_ROOT}/source/include PRIVATE ${
 target_compile_definitions(softfloat PRIVATE INLINE_LEVEL=5)
 set_property(TARGET softfloat PROPERTY C_STANDARD 99)
 add_dependencies(softfloat verify_upstream)
-add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/rom.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp src/fpu_unit_tests.cpp src/fpu_accumulate_tests.cpp src/mmi_horizontal_tests.cpp src/mmi_word_mac_tests.cpp src/rom_tests.cpp src/boot_tests.cpp src/cp0_control_tests.cpp src/intc_tests.cpp src/interrupt_tests.cpp src/intc_lane_tests.cpp src/iop.cpp src/iop_tests.cpp src/iop_exception_tests.cpp)
+add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/rom.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp src/fpu_unit_tests.cpp src/fpu_accumulate_tests.cpp src/mmi_horizontal_tests.cpp src/mmi_word_mac_tests.cpp src/rom_tests.cpp src/boot_tests.cpp src/cp0_control_tests.cpp src/intc_tests.cpp src/interrupt_tests.cpp src/intc_lane_tests.cpp src/iop.cpp src/iop_tests.cpp src/iop_exception_tests.cpp src/iop_rom_tests.cpp)
 target_link_libraries(ee_core PRIVATE softfloat)
 add_dependencies(ee_core verify_upstream)
 target_include_directories(ee_core PUBLIC include PRIVATE third_party/pcsx2)
@@ -54,17 +54,25 @@ add_custom_target(boot_rom_file ALL
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_boot_rom.py" --check "${CMAKE_BINARY_DIR}/boot.rom"
   DEPENDS "${CMAKE_BINARY_DIR}/boot.rom" VERBATIM)
 
+add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/iop_boot.rom"
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_iop_boot_rom.py" "${CMAKE_BINARY_DIR}/iop_boot.rom"
+  DEPENDS tools/make_iop_boot_rom.py VERBATIM)
+add_custom_target(iop_boot_rom_file ALL
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_iop_boot_rom.py" --check "${CMAKE_BINARY_DIR}/iop_boot.rom"
+  DEPENDS "${CMAKE_BINARY_DIR}/iop_boot.rom" VERBATIM)
+
 if(VITASX2_VITA)
   include("${VITASDK}/share/vita.cmake" REQUIRED)
   add_executable(vitasx2 src/vita_main.cpp third_party/vitasdk/debugScreen.c)
   target_include_directories(vitasx2 PRIVATE third_party/vitasdk)
   target_link_libraries(vitasx2 PRIVATE ee_core SceDisplay_stub SceCtrl_stub SceIofilemgr_stub SceKernelModulemgr_stub SceSysmem_stub)
   target_compile_options(vitasx2 PRIVATE -Wall -Wextra)
-  add_dependencies(vitasx2 smoke_elf boot_rom_file)
+  add_dependencies(vitasx2 smoke_elf boot_rom_file iop_boot_rom_file)
   vita_create_self(eboot.bin vitasx2)
   vita_create_vpk(VITASX2.vpk HNKVITA02 eboot.bin
-    VERSION 02.10 NAME "VITASX2 EE Lab"
+    VERSION 02.20 NAME "VITASX2 EE Lab"
     FILE "${CMAKE_BINARY_DIR}/boot.rom" boot.rom
+    FILE "${CMAKE_BINARY_DIR}/iop_boot.rom" iop_boot.rom
     FILE "${CMAKE_BINARY_DIR}/smoke.elf" smoke.elf
     FILE "${CMAKE_BINARY_DIR}/extended.elf" extended.elf
     FILE "${CMAKE_BINARY_DIR}/system.elf" system.elf
@@ -95,13 +103,16 @@ else()
   target_link_libraries(vitasx2_host PRIVATE ee_core)
   add_executable(vitasx2_rom_file_tests tests/rom_file_tests.cpp)
   target_link_libraries(vitasx2_rom_file_tests PRIVATE ee_core)
-  add_dependencies(vitasx2_host boot_rom_file)
+  add_executable(vitasx2_iop_rom_file_tests tests/iop_rom_file_tests.cpp)
+  target_link_libraries(vitasx2_iop_rom_file_tests PRIVATE ee_core)
+  add_dependencies(vitasx2_host boot_rom_file iop_boot_rom_file)
   if(VITASX2_SANITIZERS)
-    foreach(target softfloat ee_core vitasx2_host vitasx2_rom_file_tests)
+    foreach(target softfloat ee_core vitasx2_host vitasx2_rom_file_tests vitasx2_iop_rom_file_tests)
       target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
     endforeach()
     target_link_options(vitasx2_host PRIVATE -fsanitize=address,undefined)
     target_link_options(vitasx2_rom_file_tests PRIVATE -fsanitize=address,undefined)
+    target_link_options(vitasx2_iop_rom_file_tests PRIVATE -fsanitize=address,undefined)
   endif()
   enable_testing()
   add_test(NAME ee_selftest COMMAND vitasx2_host --selftest)
@@ -109,6 +120,10 @@ else()
   add_test(NAME iop_selftest COMMAND vitasx2_host --iop-selftest)
   add_test(NAME iop_smoke COMMAND vitasx2_host --iop-smoke)
   add_test(NAME iop_system_smoke COMMAND vitasx2_host --iop-system-smoke)
+  add_test(NAME iop_boot_smoke COMMAND vitasx2_host --iop-boot-smoke)
+  add_test(NAME iop_boot_file COMMAND vitasx2_host --iop-boot-file-check "${CMAKE_BINARY_DIR}/iop_boot.rom")
+  add_test(NAME iop_rom_file_io COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/test_rom_files.py"
+    --runner "$<TARGET_FILE:vitasx2_iop_rom_file_tests>" --host "$<TARGET_FILE:vitasx2_host>" --rom "${CMAKE_BINARY_DIR}/iop_boot.rom" --iop)
   add_test(NAME boot_rom COMMAND vitasx2_host --boot-smoke)
   add_test(NAME boot_file COMMAND vitasx2_host --boot-file-check "${CMAKE_BINARY_DIR}/boot.rom")
   add_test(NAME rom_file_io COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/test_rom_files.py"

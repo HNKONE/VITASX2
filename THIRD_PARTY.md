@@ -117,7 +117,7 @@ the explicit signed-word accumulator profile, with independent modular reduction
 The source and changes in this prototype were prepared with AI assistance.
 No contribution or automated issue/PR has been submitted to the PCSX2 project.
 
-## Independent IOP subset in 0.20.0 / 0.21.0
+## Independent IOP subset in 0.20.0 / 0.21.0 / 0.22.0
 
 `src/iop.cpp` and its tests are separately written GPL-3.0-or-later code,
 informed by PCSX2 revision `8253ca6ca3508347b09bae31112be734214127b6`:
@@ -130,6 +130,15 @@ adds selected CP0 transfers and RFE from R3000AOpcodeTables.cpp rules, exception
 vectors and the KU/IE stack informed by R3000A.cpp. Checked arithmetic, alignment
 exceptions, precise EPC/BD and event snapshots are separately implemented; no
 new upstream function is mechanically imported. It still omits IRQ delivery,
-IOP ROM, privilege/cache behavior, IRX/HLE hooks, scheduling and pipeline latencies. Its BREAK completion marker is a lab convention, not a PS2 handler.
+privilege/cache behavior, IRX/HLE hooks, scheduling and pipeline latencies. Its BREAK completion marker is a lab convention, not a PS2 handler.
 The IOP smoke program is original code compiled into the app; it contains no
 Sony firmware, SDK or game data. No new third-party dependency is introduced.
+
+Version 0.22.0 adds a separately implemented immutable 4 MiB IOP ROM copy,
+physical/KSEG0/KSEG1 mapping informed by the pinned IopMem.cpp main-ROM table,
+and selected PC/Status/PRId reset values from R3000A.cpp. EE/IOP BIOS storage
+is not shared yet; no other ROM/device windows or scheduler are imported.
+The exact-size file loader is shared with the existing EE loader. The original
+`tools/make_iop_boot_rom.py` / `src/iop_rom_tests.cpp` fixture is a ROM-to-RAM
+copy and BEV SYSCALL/JR/RFE program, with no Sony BIOS or proprietary data.
+No additional upstream function or third-party dependency is introduced.

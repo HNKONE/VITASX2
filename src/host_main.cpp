@@ -38,6 +38,16 @@ int main(int argc, char** argv) {
     using namespace vitasx2;
     Cpu cpu;
     if (!cpu.ready()) { std::fputs("EE RAM allocation failed\n", stderr); return 1; }
+    if(argc>1 && (!std::strcmp(argv[1],"--iop-boot-smoke") || !std::strcmp(argv[1],"--iop-boot-file-check"))) {
+        const bool file=!std::strcmp(argv[1],"--iop-boot-file-check");
+        if(argc!=(file ? 3 : 2)){std::fputs("Usage: vitasx2_host --iop-boot-smoke | --iop-boot-file-check FILE\n",stderr);return 1;}
+        IopCpu iop;std::string error;
+        const bool ready=file ? load_rom_file(iop,argv[2],error) && iop.reset_boot() : prepare_iop_boot_smoke(iop);
+        if(!ready){std::fprintf(stderr,"IOP ROM REJECTED: %s\n",error.c_str());return 1;}
+        std::printf("IOP BOOT entry=%08x Status=%08x PRId=%08x (limited reset profile)\n",iop.pc,iop.cp0.status,IopCpu::prid);
+        iop.run(1000000);report_iop(iop,print_line,nullptr);
+        const bool ok=verify_iop_boot_smoke(iop);std::puts(ok ? "IOP BOOT ROM PASS" : "IOP BOOT ROM FAIL");return ok ? 0 : 1;
+    }
     if(argc>1 && (!std::strcmp(argv[1],"--iop-selftest") || !std::strcmp(argv[1],"--iop-smoke") || !std::strcmp(argv[1],"--iop-system-smoke"))) {
         if(argc!=2){std::fputs("Usage: vitasx2_host --iop-selftest|--iop-smoke|--iop-system-smoke\n",stderr);return 1;}
         if(!std::strcmp(argv[1],"--iop-selftest"))return iop_self_tests(cpu,print_line,nullptr) ? 0 : 1;

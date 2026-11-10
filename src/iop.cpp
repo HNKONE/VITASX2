@@ -18,16 +18,39 @@ void IopCpu::reset(u32 entry) {
     pc=entry;next_pc=entry+4;delay_slot=fault_delay=instruction_in_delay_=false;stop=Stop::Running;
     if(ram_)std::memset(ram_.get(),0,ram_size);
 }
+bool IopCpu::reset_boot() {
+    if(!ready() || !has_rom())return false;
+    reset(boot_entry);cp0.status=status_bev;exception_mode=ExceptionMode::Vector;
+    return true;
+}
+bool IopCpu::load_rom(const u8* bytes,std::size_t count) {
+    if(!ready() || !bytes || count!=rom_size)return false;
+    std::unique_ptr<u8[]> replacement(new(std::nothrow) u8[rom_size]);
+    if(!replacement)return false;
+    std::memcpy(replacement.get(),bytes,rom_size);rom_=std::move(replacement);return true;
+}
 bool IopCpu::physical(u32 address,std::size_t count,u32& offset) {
     if(address>=0x80000000u && address<0xc0000000u)address &= 0x1fffffffu;
     if(address>=window_size)return false;
     offset=address&(ram_size-1);
     return count<=ram_size-offset; // Host spans may not wrap a backing-bank edge.
 }
-bool IopCpu::mapped(u32 address,std::size_t count) const {u32 offset;return ram_ && physical(address,count,offset);}
+bool IopCpu::rom_physical(u32 address,std::size_t count,u32& offset) {
+    if(address>=0x80000000u && address<0xc0000000u)address &= 0x1fffffffu;
+    if(address<rom_base || address>=rom_base+rom_size)return false;
+    offset=address-rom_base;return count<=rom_size-offset;
+}
+bool IopCpu::mapped(u32 address,std::size_t count) const {
+    u32 offset;return ram_ && (physical(address,count,offset) || (rom_ && rom_physical(address,count,offset)));
+}
+bool IopCpu::writable_mapped(u32 address,std::size_t count) const {u32 offset;return ram_ && physical(address,count,offset);}
 bool IopCpu::read(u32 address,unsigned bytes,u32& value) const {
-    u32 offset;if((bytes!=1 && bytes!=2 && bytes!=4) || !ram_ || !physical(address,bytes,offset))return false;
-    value=0;for(unsigned i=0;i<bytes;++i)value |= u32(ram_[offset+i])<<(8*i);return true;
+    u32 offset;if((bytes!=1 && bytes!=2 && bytes!=4) || !ram_)return false;
+    const u8* source=nullptr;
+    if(physical(address,bytes,offset))source=ram_.get()+offset;
+    else if(rom_ && rom_physical(address,bytes,offset))source=rom_.get()+offset;
+    else return false;
+    value=0;for(unsigned i=0;i<bytes;++i)value |= u32(source[i])<<(8*i);return true;
 }
 bool IopCpu::write(u32 address,unsigned bytes,u32 value) {
     u32 offset;if((bytes!=1 && bytes!=2 && bytes!=4) || !ram_ || !physical(address,bytes,offset))return false;
