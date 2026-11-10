@@ -52,10 +52,11 @@ int main(int argc, char** argv) {
     const bool horizontal = !std::strcmp(argv[1], "--horizontal-check");
     const bool word_mac = !std::strcmp(argv[1], "--word-mac-check");
     const bool rom_vector = !std::strcmp(argv[1], "--rom-vector-check");
+    const bool control = !std::strcmp(argv[1], "--control-check");
     const bool vectors = !std::strcmp(argv[1], "--vectors");
-    const bool path_option = smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || composed || horizontal || word_mac || rom_vector || vectors;
+    const bool path_option = smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || composed || horizontal || word_mac || rom_vector || control || vectors;
     if (path_option && argc != 3) {
-        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--arithmetic-check|--divide-unit-check|--composed-check|--horizontal-check|--word-mac-check|--rom-vector-check|--vectors FILE\n", stderr); return 1;
+        std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--arithmetic-check|--divide-unit-check|--composed-check|--horizontal-check|--word-mac-check|--rom-vector-check|--control-check|--vectors FILE\n", stderr); return 1;
     }
     if (benchmark) return benchmark_series(cpu);
     const bool rom_probe=!std::strcmp(argv[1],"--rom-probe"),boot_file=!std::strcmp(argv[1],"--boot-file-check");
@@ -95,9 +96,9 @@ int main(int argc, char** argv) {
     report_cpu(cpu, print_line, nullptr);
     std::printf("Elapsed=%.6f s Guest MIPS=%.3f (not game FPS)\n", seconds,
         seconds > 0 ? double(cpu.instructions) / seconds / 1e6 : 0);
-    if (smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || composed || horizontal || word_mac || rom_vector) {
+    if (smoke || extended || system || packed || accumulator || cop1 || convert || arithmetic || divide_unit || composed || horizontal || word_mac || rom_vector || control) {
         const bool ok = verify_bundled(cpu, smoke ? BundledProgram::Smoke : system ? BundledProgram::System
-            : rom_vector ? BundledProgram::RomVector : word_mac ? BundledProgram::WordMac : horizontal ? BundledProgram::Horizontal : composed ? BundledProgram::Composed : divide_unit ? BundledProgram::DivideUnit : arithmetic ? BundledProgram::Arithmetic : convert ? BundledProgram::Convert : cop1 ? BundledProgram::Cop1 : accumulator ? BundledProgram::Accumulator : packed ? BundledProgram::Packed : BundledProgram::Extended);
+            : control ? BundledProgram::Control : rom_vector ? BundledProgram::RomVector : word_mac ? BundledProgram::WordMac : horizontal ? BundledProgram::Horizontal : composed ? BundledProgram::Composed : divide_unit ? BundledProgram::DivideUnit : arithmetic ? BundledProgram::Arithmetic : convert ? BundledProgram::Convert : cop1 ? BundledProgram::Cop1 : accumulator ? BundledProgram::Accumulator : packed ? BundledProgram::Packed : BundledProgram::Extended);
         std::puts(ok ? "BUNDLED ELF PASS" : "BUNDLED ELF FAIL");
         return ok ? 0 : 1;
     }

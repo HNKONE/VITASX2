@@ -1,4 +1,4 @@
-# ROM file diagnostics in 0.15.0
+# ROM file diagnostics in 0.16.0
 
 The loader accepts **exactly 4194304 raw bytes**. It does not identify a Sony
 BIOS, unpack an archive, or establish PS2 boot compatibility. No Sony firmware
@@ -10,8 +10,9 @@ stop execution explicitly.
 Press **L** on Vita. The app reads `app0:boot.rom` from its installed package,
 applies the selected reset profile and verifies the original 46-instruction
 ROM-to-RAM/ERET fixture. Expect `ROM FILE loaded` and `BOOT ROM PASS`.
-No separate BIOS file is required. The 298 CPU groups and thirteen ELF tests
-are unchanged; this file test adds filesystem coverage on the physical Vita.
+No separate BIOS file is required. There are now 312 CPU groups and fourteen
+ELF tests; this file test adds
+filesystem coverage on the physical Vita.
 
 `tools/make_boot_rom.py` generates the 4 MiB image and checks its exact bytes at
 every build. The same expected execution state is used by the independent C++

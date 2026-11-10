@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.16.0 — 2026-11-10
+
+- Add writable CP0 Config with pinned mask `(value & ~0xfc0) | 0x440`; MFC0 reads
+  the stored value. Both reset profiles restore 0x440. Keep Config storage after
+  scratchpad to preserve hot CPU field offsets; no cache/mode behavior is added.
+- Add canonical EI/DI with EIE-only changes, gated by KSU/EDI/EXL/ERL. Preserve
+  IE and unrelated state. Do not schedule or dispatch IRQs or invent timing.
+- Add 14 groups (312 total): all 65536 Config low words, random/high/sign bits,
+  resets, zero/alias transfers, full EI/DI truth tables, malformed encodings,
+  delay-slot/budget/likely behavior and an exception-handler/ERET chain.
+- Replace the old unsupported-Config-write check with positive masking checks;
+  strengthen ROM I/O state snapshots with a nondefault Config value.
+- Add control.elf: 31 instructions, 28 checked scratchpad bytes, final Config
+  0x440 and Status 0x20010. TRIANGLE runs fourteen ELFs; CTest has 19 cases.
+- Keep the original 4 MiB boot.rom and 46-instruction L test unchanged.
+- Use log test-0.16.0.log, package 01.60 and title ID HNKVITA02.
+- Full CP0 privilege, caches, IRQs, PS2 BIOS boot and games remain unimplemented.
+
+Device feedback for 0.15.0: 298/298 groups, all thirteen ELFs and file-backed
+BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
+passed: median 4.190 guest MIPS (238685 us), range 4.187–4.197
+(238278–238828 us), effectively unchanged from 0.14.0. Version 0.16.0 awaits
+device testing.
+
 ## 0.15.0 — 2026-11-10
 
 - Add transactional raw ROM file loading with exact 4 MiB size, seek/read/EOF
@@ -19,8 +43,7 @@
 Device feedback for 0.14.0: 298/298 groups, all thirteen ELFs and the 46-instruction
 BOOT ROM test passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
 passed: median 4.192 guest MIPS (238578 us), range 4.190–4.194
-(238448–238649 us), effectively unchanged from 0.13.1. Version 0.15.0 awaits
-device testing, especially file loading through L.
+(238448–238649 us), effectively unchanged from 0.13.1. Subsequent 0.15.0 device results are above.
 
 ## 0.14.0 — 2026-11-10
 

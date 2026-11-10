@@ -1,4 +1,4 @@
-# EE Lab 0.15.0: system subset and boundaries
+# EE Lab 0.16.0: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -79,9 +79,10 @@ constants follow pinned PCSX2 `cpuReset()`. This does not implement a complete
 PS2 power-on reset or reset any IOP/VU/device state. The ELF reset keeps its
 existing zero Status/FCR31 and diagnostic stop mode.
 
-MFC0 Config (register 16, selector 0) now reads the fixed reset value 0x440 in
-both modes, with the usual signed-word transfer and preserved upper 64 bits.
-MTC0 Config remains unsupported: no cache/configuration machinery is modeled.
+Config (register 16, selector 0) resets to 0x440 in both profiles. Version
+0.16.0 adds masked writes and subsequent reads of the stored value, with the
+usual signed-word transfer and preserved upper 64 bits. No cache machinery
+or mode effects of the stored Config bits are modeled.
 CFC1 control index 0 still uses the pinned interpreter's existing 0x2e00 constant;
 the lab does not add a separate writable FCR0.
 
@@ -100,7 +101,8 @@ the total to 298, covering reset state/lifetime, Config read/write rejection,
 single-step/zero budgets, ERL's unsupported exception path and verifier negative
 controls. Version 0.15.0 adds raw ROM file diagnostics without PS2 BIOS boot.
 Exception dispatch while ERL is set remains explicitly unsupported; only the
-existing ERET ErrorEPC return is exercised. The thirteen ELF programs are unchanged.
+existing ERET ErrorEPC return is exercised. The original thirteen ELF programs
+are retained; version 0.16.0 adds the separate control program below.
 
 ## ROM file diagnostics in 0.15.0
 
@@ -110,8 +112,34 @@ select the limited boot reset after success. The L button loads the original
 `app0:boot.rom`; UP probes `ux0:data/VITASX2/boot.rom` with SELECT cancellation
 and a one-million-instruction cap. Only the built-in fixture receives the boot
 verifier's PASS result; external probes log the stop without a compatibility verdict.
-The 298 CPU groups and thirteen ELFs are unchanged. Native I/O and CLI controls
+Version 0.15.0 kept 298 CPU groups and thirteen ELFs. Native I/O and CLI controls
 are documented in [ROM_PROBE.md](ROM_PROBE.md).
+
+## Config and EI/DI in 0.16.0
+
+MTC0 Config stores `(low32(rt) & ~0xfc0) | 0x440`, preserving the fixed cache-size
+fields while replacing every other bit. MFC0 reads this state. Writes from r0
+therefore restore 0x440; reads to r0 discard the result. Both lab and boot resets
+restore 0x440. This follows pinned `WriteCP0Config()`; it does not implement
+cache operations, endianness changes or timing effects. Rare Config storage is
+placed after scratchpad to retain existing hot register/RAM field offsets.
+
+Canonical EI=0x42000038 and DI=0x42000039 update only Status.EIE (bit 16).
+They are permitted when EDI (bit 17), EXL or ERL is set, or KSU (bits 3–4) is zero.
+Otherwise they leave Status unchanged, including in nonzero/reserved KSU mode 3.
+EI sets EIE; DI clears it. IE (bit 0), masks and all other state are preserved.
+These state rules follow pinned COP0.cpp and R5900.h; encodings follow the
+COP0_C0 table. No pending IRQ dispatch, event scheduling or interrupt latency
+is implemented. General CP0 privilege enforcement remains outside the lab.
+Noncanonical forms stop as unsupported before writes. Valid commands may run
+in delay slots; untaken likely branches annul their effects normally.
+
+Fourteen groups bring the total to 312. Config tests cover all 65536 low-word
+patterns, random high bits, sign extension, zero/repeated transfer registers,
+reset and malformed selectors. EI/DI tests cover the full KSU/EDI/EXL/ERL/EIE/IE
+truth table, unrelated state, malformed encodings, branch budgets and an
+exception-handler/ERET sequence. `control.elf` checks 31 instructions, all 28
+scratchpad bytes, Config=0x440 and Status=0x20010. There are fourteen bundled ELFs.
 
 ## CP0 instruction/register subset
 
@@ -125,11 +153,11 @@ and preserves its upper 64 bits. MTC0 uses the GPR's lower 32 bits.
 | Cause | 13 | Current Cause | Unsupported |
 | EPC | 14 | Current EPC | Store value |
 | PRId | 15 | Constant `0x00002e20` | Unsupported |
-| Config | 16 | Constant reset value `0x00000440` | Unsupported |
+| Config | 16 | Stored value (reset `0x00000440`) | Store masked value (see above) |
 | ErrorEPC | 30 | Current ErrorEPC | Store value |
 
 Other registers, nonzero transfer selector/reserved bits, TLB operations, Count,
-Compare, Config writes, performance counters and interrupts are unimplemented.
+Compare, performance counters and interrupts are unimplemented.
 Status stores do not provide complete privilege, memory-mode, interrupt or
 coprocessor-enable enforcement. ELF lab reset uses Status=0, not PS2 power-on state.
 
@@ -170,8 +198,10 @@ build-host/vitasx2_host --vectors path/to/test.elf
 The implementation was checked against the following files at pinned PCSX2
 revision `8253ca6ca3508347b09bae31112be734214127b6`:
 
-- [COP0.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/COP0.cpp): MFC0 Status mask, PRId access and ERET return behavior.
+- [COP0.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/COP0.cpp): MFC0 Status mask, Config writes, EI/DI gates, PRId access and ERET return behavior.
 - [R5900.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.cpp): selected boot reset constants, exception state and vector addresses.
+- [R5900.h](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.h): Status EIE/EDI/KSU bit positions.
+- [R5900OpcodeTables.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900OpcodeTables.cpp): EI/DI opcode slots.
 - [Memory.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Memory.cpp): RAM, scratchpad and ROM alias map.
 
 These references guide a limited standalone implementation. They do not establish

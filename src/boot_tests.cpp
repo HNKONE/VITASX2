@@ -44,7 +44,7 @@ bool verify_boot_test(const Cpu& c) {
     if(c.stop!=Stop::Break || !c.has_rom() || c.fault_pc!=base+12 || c.instructions!=46
         || c.GPR.r[2].UD[0]!=0x2468 || c.GPR.r[4].UD[0]!=0x70400000 || c.cp0.status!=0x70400000
         || c.cp0.error_epc!=base || c.cp0.epc || c.cp0.cause || c.cp0.bad_vaddr
-        || c.fcr31!=0x01000001 || c.fpu_acc || c.exception.valid || c.exception_count || c.delay_slot)return false;
+        || c.fcr31!=0x01000001 || c.cp0_config()!=0x440 || c.fpu_acc || c.exception.valid || c.exception_count || c.delay_slot)return false;
     const u32 expected[]={0x70400004,0x440,0x01000001,0,0x2468};
     for(unsigned i=0;i<5;++i)if(read(c,Cpu::scratch_base+i*4)!=expected[i])return false;
     for(unsigned i=0;i<4;++i)if(read(c,base+i*4)!=ram_program[i])return false;
@@ -83,9 +83,10 @@ TestStats boot_tests(Cpu& c,Emit emit,void* context,unsigned first_index) {
     bool config_write=true;
     for(unsigned rt: {0u,1u,31u}) {
         ram_start(c,cp0(true,rt,16));c.GPR.r[1].UD[0]=~u64(0);c.cp0.status=0x70400004;
-        config_write &= c.run(4)==Stop::Unsupported && c.fault_pc==base && c.cp0.status==0x70400004 && !c.exception_count;
+        config_write &= c.run(4)==Stop::Break && c.cp0_config()==(rt==1 ? 0xfffff47fu : 0x440u)
+            && c.cp0.status==0x70400004 && !c.exception_count;
     }
-    check("MTC0 Config remains explicitly unsupported",config_write);
+    check("MTC0 Config protects reset cache-size fields",config_write);
     check("ROM copies RAM program and ERET clears ERL",c.reset_boot() && c.run(64)==Stop::Break && verify_boot_test(c));
     bool budgets=c.reset_boot();unsigned steps=0;
     while(steps<64 && (c.stop==Stop::Running || c.stop==Stop::Budget)){c.run(1);++steps;}

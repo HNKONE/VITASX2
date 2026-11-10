@@ -82,6 +82,7 @@ void Cpu::reset(u32 entry) {
     fpu_acc = 0;
     exception = {};
     cp0 = {};
+    cp0_config_ = 0x440;
     exception_mode = ExceptionMode::Stop;
     exception_count = 0;
     if (ram_) std::memset(ram_.get(), 0, ram_size);
@@ -227,6 +228,14 @@ void Cpu::raise(unsigned exception_code, u32 at, u32 address, Stop reason) {
 
 bool Cpu::cop0_instruction(u32 at) {
     const unsigned rs = (code >> 21) & 31, rt = (code >> 16) & 31, rd = (code >> 11) & 31;
+    if (code == 0x42000038u || code == 0x42000039u) { // EI / DI: EIE only, no IRQ scheduler yet.
+        const u32 status = cp0.status;
+        if ((status & ((1u << 17) | status_exl | status_erl)) || !(status & 0x18u)) {
+            if (code == 0x42000038u) cp0.status |= 1u << 16;
+            else cp0.status &= ~(1u << 16);
+        }
+        return true;
+    }
     if (code == 0x42000018u) { // ERET: immediate transfer, no delay slot.
         if (instruction_in_delay_) { fail(Stop::Unsupported, at); return false; }
         if (cp0.status & status_erl) { pc = cp0.error_epc; cp0.status &= ~status_erl; }
@@ -246,7 +255,7 @@ bool Cpu::cop0_instruction(u32 at) {
         case 13: value = cp0.cause; break;
         case 14: value = cp0.epc; break;
         case 15: value = 0x00002e20; break; // R5900 PRId.
-        case 16: value = 0x00000440; break; // Read-only reset Config; no cache emulation.
+        case 16: value = cp0_config_; break;
         case 30: value = cp0.error_epc; break;
         default: fail(Stop::Unsupported, at); return false;
         }
@@ -256,6 +265,7 @@ bool Cpu::cop0_instruction(u32 at) {
         switch (rd) {
         case 12: cp0.status = value; break;
         case 14: cp0.epc = value; break;
+        case 16: cp0_config_ = (value & ~u32(0xfc0)) | 0x440; break;
         case 30: cp0.error_epc = value; break;
         default: fail(Stop::Unsupported, at); return false;
         }

@@ -79,6 +79,7 @@ public:
     bool load_rom(const u8* bytes, std::size_t count);
     void clear_rom() { rom_.reset(); }
     bool has_rom() const { return static_cast<bool>(rom_); }
+    u32 cp0_config() const { return cp0_config_; }
     bool step();
     Stop run(u64 budget);
 
@@ -118,5 +119,7 @@ private:
     std::unique_ptr<u8[]> ram_;
     std::unique_ptr<u8[]> rom_; // Optional read-only image; CPU reset preserves it.
     u8 scratch_[scratch_size]{};
+    // Rare CP0 state follows scratchpad so hot CPU/RAM offsets stay unchanged.
+    u32 cp0_config_ = 0x440;
 };
 } // namespace vitasx2

@@ -178,6 +178,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += rom.passed; total += rom.total;
     const auto boot = boot_tests(c, emit, context, total);
     passed += boot.passed; total += boot.total;
+    const auto control = cp0_control_tests(c, emit, context, total);
+    passed += control.passed; total += control.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -204,6 +206,13 @@ bool configure_bundled(Cpu& c, BundledProgram program) {
 
 bool verify_bundled(const Cpu& c, BundledProgram program) {
     if (c.stop != Stop::Break) return false;
+    if (program == BundledProgram::Control) {
+        const u32 expected[]={0xfffff47f,0x440,0x10000,0,0x10,0x30010,0x20010};
+        for(unsigned i=0;i<7;++i){u64 value=0;if(!c.read(Cpu::scratch_base+4*i,4,value) || value!=expected[i])return false;}
+        return c.instructions==31 && c.fault_pc==base+120 && c.GPR.r[2].UD[0]==0x440 && c.GPR.r[4].UD[0]==0x20010
+            && c.cp0_config()==0x440 && c.cp0.status==0x20010 && !c.cp0.cause && !c.cp0.epc
+            && !c.exception.valid && !c.exception_count && !c.fcr31 && !c.fpu_acc;
+    }
     if (program == BundledProgram::RomVector) {
         u64 marker=0,cause=0,data=0;
         return c.has_rom() && c.read(Cpu::scratch_base,4,marker) && marker==0x1357
