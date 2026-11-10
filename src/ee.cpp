@@ -83,6 +83,7 @@ void Cpu::reset(u32 entry) {
     exception = {};
     cp0 = {};
     cp0_config_ = 0x440;
+    intc_status_ = intc_mask_ = 0;
     exception_mode = ExceptionMode::Stop;
     exception_count = 0;
     if (ram_) std::memset(ram_.get(), 0, ram_size);
@@ -115,11 +116,22 @@ bool Cpu::physical(u32 address, std::size_t count, u32& offset) {
 }
 
 bool Cpu::mapped(u32 address, std::size_t count) const {
-    return memory(address, count) != nullptr;
+    return memory(address, count) != nullptr || (count == 4 && intc_register(address) >= 0);
 }
 
 bool Cpu::writable_mapped(u32 address, std::size_t count) const {
-    return memory(address, count, true) != nullptr;
+    return memory(address, count, true) != nullptr || (count == 4 && intc_register(address) >= 0);
+}
+
+int Cpu::intc_register(u32 address) {
+    if (address >= 0x80000000u && address < 0xc0000000u) address &= 0x1fffffffu;
+    return address == intc_stat_address ? 0 : address == intc_mask_address ? 1 : -1;
+}
+
+bool Cpu::request_intc(unsigned bit) {
+    if (bit >= 32) return false;
+    intc_status_ |= u32(1) << bit;
+    return true;
 }
 
 bool Cpu::rom_physical(u32 address, std::size_t count, u32& offset) {
@@ -163,7 +175,12 @@ u8* Cpu::memory(u32 address, std::size_t count) {
 bool Cpu::read(u32 address, unsigned bytes, u64& value) const {
     if (bytes == 0 || bytes > 8) return false;
     const u8* ptr = memory(address, bytes);
-    if (!ptr) return false;
+    if (!ptr) {
+        const int reg = bytes == 4 ? intc_register(address) : -1;
+        if (reg < 0) return false;
+        value = reg == 0 ? intc_status_ : intc_mask_;
+        return true;
+    }
     value = 0;
     for (unsigned i = 0; i < bytes; ++i) value |= u64(ptr[i]) << (8 * i);
     return true;
@@ -172,7 +189,13 @@ bool Cpu::read(u32 address, unsigned bytes, u64& value) const {
 bool Cpu::write(u32 address, unsigned bytes, u64 value) {
     if (bytes == 0 || bytes > 8) return false;
     u8* ptr = memory(address, bytes);
-    if (!ptr) return false;
+    if (!ptr) {
+        const int reg = bytes == 4 ? intc_register(address) : -1;
+        if (reg < 0) return false;
+        if (reg == 0) intc_status_ &= ~u32(value);
+        else intc_mask_ ^= u32(value) & 0xffffu;
+        return true;
+    }
     for (unsigned i = 0; i < bytes; ++i) ptr[i] = u8(value >> (8 * i));
     return true;
 }
@@ -473,6 +496,9 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
         const bool left = op == 0x22 || op == 0x2a || op == 0x1a || op == 0x2c;
         const bool store = op == 0x2a || op == 0x2e || op == 0x2c || op == 0x2d;
         const u32 aligned = address & ~u32(bytes - 1);
+        // Merge accesses need a separate bus-width model for command registers.
+        // Do not apply RAM read/modify/write semantics to INTC W1C/XOR writes.
+        if (intc_register(aligned) >= 0) { fail(Stop::AddressError, at, address); return false; }
         u64 memory;
         if (!read(aligned, bytes, memory)) { fail(Stop::AddressError, at, address); return false; }
         u64 result = store ? memory : GPR.r[rt].UD[0];

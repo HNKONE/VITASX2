@@ -44,7 +44,8 @@ bool verify_boot_test(const Cpu& c) {
     if(c.stop!=Stop::Break || !c.has_rom() || c.fault_pc!=base+12 || c.instructions!=46
         || c.GPR.r[2].UD[0]!=0x2468 || c.GPR.r[4].UD[0]!=0x70400000 || c.cp0.status!=0x70400000
         || c.cp0.error_epc!=base || c.cp0.epc || c.cp0.cause || c.cp0.bad_vaddr
-        || c.fcr31!=0x01000001 || c.cp0_config()!=0x440 || c.fpu_acc || c.exception.valid || c.exception_count || c.delay_slot)return false;
+        || c.fcr31!=0x01000001 || c.cp0_config()!=0x440 || c.intc_status() || c.intc_mask()
+        || c.fpu_acc || c.exception.valid || c.exception_count || c.delay_slot)return false;
     const u32 expected[]={0x70400004,0x440,0x01000001,0,0x2468};
     for(unsigned i=0;i<5;++i)if(read(c,Cpu::scratch_base+i*4)!=expected[i])return false;
     for(unsigned i=0;i<4;++i)if(read(c,base+i*4)!=ram_program[i])return false;

@@ -50,7 +50,7 @@ struct Cp0State {
     u32 error_epc = 0;
 };
 
-// Single EE CPU only. No BIOS, IOP, VU, GS, devices, TLB or PS2 timing yet.
+// Single EE CPU with a limited INTC register bank. No IOP, VU, GS, TLB or PS2 timing.
 class Cpu {
 public:
     static constexpr u32 ram_size = 32u * 1024u * 1024u;
@@ -59,6 +59,8 @@ public:
     static constexpr u32 rom_base = 0x1fc00000;
     static constexpr u32 rom_size = 4u * 1024u * 1024u;
     static constexpr u32 boot_entry = 0xbfc00000;
+    static constexpr u32 intc_stat_address = 0x1000f000;
+    static constexpr u32 intc_mask_address = 0x1000f010;
     static constexpr u32 status_exl = 1u << 1;
     static constexpr u32 status_erl = 1u << 2;
     static constexpr u32 status_bev = 1u << 22;
@@ -80,6 +82,11 @@ public:
     void clear_rom() { rom_.reset(); }
     bool has_rom() const { return static_cast<bool>(rom_); }
     u32 cp0_config() const { return cp0_config_; }
+    u32 intc_status() const { return intc_status_; }
+    u32 intc_mask() const { return intc_mask_; }
+    bool intc_pending() const { return (intc_status_ & intc_mask_) != 0; }
+    // Synthetic latch input, not a live peripheral or CPU IRQ delivery API.
+    bool request_intc(unsigned bit);
     bool step();
     Stop run(u64 budget);
 
@@ -105,6 +112,7 @@ public:
 private:
     static bool physical(u32 address, std::size_t count, u32& offset);
     static bool rom_physical(u32 address, std::size_t count, u32& offset);
+    static int intc_register(u32 address);
     const u8* rom_instruction(u32 address) const;
     const u8* memory(u32 address, std::size_t count, bool writing = false) const;
     u8* memory(u32 address, std::size_t count);
@@ -121,5 +129,6 @@ private:
     u8 scratch_[scratch_size]{};
     // Rare CP0 state follows scratchpad so hot CPU/RAM offsets stay unchanged.
     u32 cp0_config_ = 0x440;
+    u32 intc_status_ = 0, intc_mask_ = 0;
 };
 } // namespace vitasx2

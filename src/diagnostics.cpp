@@ -180,6 +180,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += boot.passed; total += boot.total;
     const auto control = cp0_control_tests(c, emit, context, total);
     passed += control.passed; total += control.total;
+    const auto intc = intc_tests(c, emit, context, total);
+    passed += intc.passed; total += intc.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -200,12 +202,20 @@ bool verify_benchmark(const Cpu& c) {
 
 bool configure_bundled(Cpu& c, BundledProgram program) {
     c.clear_rom();
+    if (program == BundledProgram::Intc) { c.request_intc(2); c.request_intc(9); }
     c.exception_mode = program == BundledProgram::System || program == BundledProgram::RomVector ? ExceptionMode::Vector : ExceptionMode::Stop;
     return program != BundledProgram::RomVector || install_test_rom(c);
 }
 
 bool verify_bundled(const Cpu& c, BundledProgram program) {
     if (c.stop != Stop::Break) return false;
+    if (program == BundledProgram::Intc) {
+        const u32 expected[]={0x204,4,0x200,0x200,4,0,4};
+        for(unsigned i=0;i<7;++i){u64 value=0;if(!c.read(Cpu::scratch_base+4*i,4,value) || value!=expected[i])return false;}
+        return c.instructions==28 && c.fault_pc==base+108 && !c.GPR.r[2].UD[0] && c.GPR.r[4].UD[0]==4
+            && !c.intc_status() && c.intc_mask()==4 && !c.intc_pending() && c.cp0_config()==0x440
+            && !c.cp0.status && !c.cp0.cause && !c.cp0.epc && !c.exception.valid && !c.exception_count && !c.fcr31 && !c.fpu_acc;
+    }
     if (program == BundledProgram::Control) {
         const u32 expected[]={0xfffff47f,0x440,0x10000,0,0x10,0x30010,0x20010};
         for(unsigned i=0;i<7;++i){u64 value=0;if(!c.read(Cpu::scratch_base+4*i,4,value) || value!=expected[i])return false;}
@@ -377,6 +387,11 @@ bool verify_bundled(const Cpu& c, BundledProgram program) {
 
 void report_cpu(const Cpu& c, Emit emit, void* context) {
     char line[180];
+    if (c.intc_status() || c.intc_mask()) {
+        std::snprintf(line,sizeof(line),"INTC STAT=%08x MASK=%08x pending=%u (raw latches; no CPU IRQ delivery)",
+            unsigned(c.intc_status()),unsigned(c.intc_mask()),unsigned(c.intc_pending()));
+        emit(context,line);
+    }
     std::snprintf(line, sizeof(line), "%s PC=%08x OP=%08x ADDR=%08x", stop_name(c.stop), unsigned(c.fault_pc), unsigned(c.code), unsigned(c.fault_address));
     emit(context, line);
     if (c.fcr31 || c.fpu_acc) {

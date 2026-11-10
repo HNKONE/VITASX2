@@ -1,4 +1,4 @@
-# EE Lab 0.16.0: MMI and accumulator operations
+# EE Lab 0.17.0: MMI and accumulator operations
 
 The lab implements 99 selected functions from PCSX2's MMI.cpp: 27 logical,
 pack/unpack, permutation and HI/LO moves, the 40 operations below, and 27
@@ -172,7 +172,8 @@ scratchpad bytes, HI/LO, SA, scalar results and exception state.
 
 The 16 groups added in 0.12.0 brought the total to 265. Version 0.13.0 adds
 20 system ROM groups; 0.14.0 adds 13 boot groups for a total of 298 at that release.
-Version 0.16.0 adds 14 CP0 control groups for a current total of 312.
+Version 0.16.0 adds 14 CP0 control groups, reaching 312; 0.17.0 adds 16 INTC
+register groups for a current total of 328.
 No MMI semantics change in these releases. The Python big-integer
 reference generator supplies 944 input sets, each with PMADDW outputs for
 both correction policies and PMSUBW outputs. Both instructions run all vectors

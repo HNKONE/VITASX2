@@ -13,7 +13,7 @@ u64 read(const Cpu& c,u32 address,unsigned bytes=4){u64 v=0;c.read(address,bytes
 std::vector<u64> state(const Cpu& c) {
     std::vector<u64> v={c.pc,c.next_pc,c.code,c.fault_pc,c.fault_address,c.instructions,c.exception_count,
         u64(c.stop),u64(c.exception_mode),c.delay_slot,c.sa,c.fpu_acc,c.fcr31,c.cp0.status,c.cp0.cause,
-        c.cp0.epc,c.cp0.error_epc,c.cp0.bad_vaddr,c.cp0_config(),c.exception.valid,c.exception.dispatched,
+        c.cp0.epc,c.cp0.error_epc,c.cp0.bad_vaddr,c.cp0_config(),c.intc_status(),c.intc_mask(),c.intc_pending(),c.exception.valid,c.exception.dispatched,
         c.exception.cause,c.exception.epc,c.exception.bad_vaddr,c.exception.vector};
     for(unsigned i=0;i<32;++i){v.push_back(c.GPR.r[i].UD[0]);v.push_back(c.GPR.r[i].UD[1]);v.push_back(c.fpr[i]);}
     for(const Gpr* g:{&c.HI,&c.LO}){v.push_back(g->UD[0]);v.push_back(g->UD[1]);}
@@ -22,6 +22,7 @@ std::vector<u64> state(const Cpu& c) {
 }
 void seed(Cpu& c) {
     c.reset(base);c.write(base,4,(0x10u<<26)|(4u<<21)|(1u<<16)|(16u<<11));c.GPR.r[1].UD[0]=0x89abcdef;c.run(1);
+    c.request_intc(2);c.request_intc(31);c.write(Cpu::intc_mask_address,4,4);
     c.instructions=77;c.pc=base+8;c.next_pc=base+12;c.stop=Stop::Budget;c.delay_slot=true;
     c.cp0.status=0x12345678;c.cp0.epc=0x87654321;c.fcr31=0xa583c078;c.fpu_acc=0xdeadbeef;c.sa=7;
     c.GPR.r[7].UD[0]=0x1122334455667788ULL;c.GPR.r[31].UD[1]=0x8877665544332211ULL;

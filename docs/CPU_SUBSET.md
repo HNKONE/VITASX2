@@ -1,4 +1,4 @@
-# EE Lab 0.16.0: system subset and boundaries
+# EE Lab 0.17.0: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -18,6 +18,8 @@ described in [FPU_SUBSET.md](FPU_SUBSET.md).
 | `0x1fc00000–0x1fffffff` | Optional 4 MiB ROM, read/fetch only |
 | `0x9fc00000–0x9fffffff` | Same ROM, KSEG0 alias |
 | `0xbfc00000–0xbfffffff` | Same ROM, KSEG1 alias |
+| `0x1000f000`, `0x1000f010` | INTC STAT/MASK, exact aligned 32-bit data accesses only |
+| `0x9000f000/10`, `0xb000f000/10` | Same INTC registers via KSEG0/KSEG1 |
 | Other addresses | Explicit unmapped-memory stop |
 
 RAM and scratchpad are zeroed on reset. No range may cross a region boundary.
@@ -76,7 +78,8 @@ false without mutation. It clears RAM, scratchpad and CPU execution state using
 the lab reset, retains the ROM and selects PC=0xbfc00000, next PC=0xbfc00004,
 Status=0x70400004, FCR31=0x01000001 and vector exception mode. These selected
 constants follow pinned PCSX2 `cpuReset()`. This does not implement a complete
-PS2 power-on reset or reset any IOP/VU/device state. The ELF reset keeps its
+PS2 power-on reset or reset any IOP/VU state or model a complete device reset. Version 0.17.0
+also clears its two limited INTC registers in both reset profiles. The ELF reset keeps its
 existing zero Status/FCR31 and diagnostic stop mode.
 
 Config (register 16, selector 0) resets to 0x440 in both profiles. Version
@@ -134,12 +137,12 @@ is implemented. General CP0 privilege enforcement remains outside the lab.
 Noncanonical forms stop as unsupported before writes. Valid commands may run
 in delay slots; untaken likely branches annul their effects normally.
 
-Fourteen groups bring the total to 312. Config tests cover all 65536 low-word
+At release 0.16.0, fourteen new groups brought the total to 312. Config tests cover all 65536 low-word
 patterns, random high bits, sign extension, zero/repeated transfer registers,
 reset and malformed selectors. EI/DI tests cover the full KSU/EDI/EXL/ERL/EIE/IE
 truth table, unrelated state, malformed encodings, branch budgets and an
 exception-handler/ERET sequence. `control.elf` checks 31 instructions, all 28
-scratchpad bytes, Config=0x440 and Status=0x20010. There are fourteen bundled ELFs.
+scratchpad bytes, Config=0x440 and Status=0x20010. At that release there were fourteen bundled ELFs.
 
 ## CP0 instruction/register subset
 
@@ -165,12 +168,46 @@ ERET transfers directly to ErrorEPC and clears ERL when ERL is set. Otherwise
 it transfers to EPC and clears EXL. It has no delay slot. ERET inside a delay
 slot is rejected without modifying CP0 return state.
 
+## INTC register subset in 0.17.0
+
+Physical INTC_STAT at `0x1000f000` reads a 32-bit latch; writing ones clears
+those positions (`status &= ~value`). INTC_MASK at `0x1000f010` reads a 16-bit
+mask zero-extended to 32 bits; writes toggle only its low 16 bits through XOR.
+KSEG0 and KSEG1 aliases share the same state. Both reset profiles clear both
+registers. The state follows scratchpad/Config in the object so the hot CPU/RAM
+field offsets and RAM-first instruction fetch stay unchanged.
+
+Only exact aligned 32-bit data accesses are modeled: LW/LWU/LWC1 and SW/SWC1.
+Byte, halfword, doubleword, quadword and all unaligned merge accesses stop as
+lab address errors before device effects. Scalar alignment exceptions still
+occur first. This deliberately limited bus-width profile does not claim that
+real hardware lacks other access widths. Instruction fetch, ELF entry/PT_LOAD
+validation, and bulk RAM copy/zero helpers exclude these registers.
+
+`request_intc(bit)` is an explicit synthetic test input: it coalesces raw latch
+positions 0–31 and rejects larger indices. These are storage positions, not a
+validated peripheral source enumeration. No running devices generate requests.
+`intc_pending()` reports only `(status & mask) != 0`; it does not update Cause,
+dispatch a CPU IRQ, schedule a timer, or implement interrupt latency. Config,
+Status and EI/DI retain their earlier behavior.
+
+Sixteen groups bring the current total to 328, covering all 65536 low-word
+MASK and STAT write patterns, high bits, aliases, reset, raw input validation,
+unsupported widths, merges, r0, signs, delay slots, budgets, likely annulment,
+alignment exceptions and transactional ELF rejection. Native ROM file snapshots
+also preserve nondefault INTC state through rejected/successful installations.
+`intc.elf` is the fifteenth bundled program: the harness seeds raw positions 2
+and 9, then the guest checks seven scratchpad words over 28 instructions. Final
+STAT=0, MASK=4, pending=false, v0=0 and a0=4. These seeded positions carry no
+claim about actual device routing. The original boot ROM bytes and its
+46-instruction file-backed test remain unchanged; CTest now runs 20 cases.
+
 ## Exception modes
 
 The default mode stops and records an exception event, as in the previous release.
 The explicit vector mode dispatches implemented general level-1 exceptions:
 alignment errors (Cause codes 4/5), SYSCALL (8), integer overflow (12), and traps (13).
-Unsupported operations and unmapped/MMIO accesses remain lab errors and do not
+Unsupported operations and unmapped or unsupported MMIO accesses remain lab errors and do not
 masquerade as hardware Reserved Instruction/TLB exceptions.
 
 On entry, Cause.ExcCode is updated. If EXL was clear, EPC/BD are captured and EXL
@@ -202,8 +239,11 @@ revision `8253ca6ca3508347b09bae31112be734214127b6`:
 - [R5900.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.cpp): selected boot reset constants, exception state and vector addresses.
 - [R5900.h](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.h): Status EIE/EDI/KSU bit positions.
 - [R5900OpcodeTables.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900OpcodeTables.cpp): EI/DI opcode slots.
+- [HwWrite.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/HwWrite.cpp): INTC STAT write-one-to-clear and MASK low-16 XOR rules.
+- [HwRead.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/HwRead.cpp): word register reads.
+- [Hw.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Hw.cpp) and [Hw.h](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Hw.h): raw latch setting and register addresses; the lab omits the IRQ scheduler.
 - [Memory.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Memory.cpp): RAM, scratchpad and ROM alias map.
 
 These references guide a limited standalone implementation. They do not establish
-complete hardware accuracy or game compatibility. The lab lacks IOP/VUs, devices,
-DMA, graphics, audio, TLB, caches, privilege checks, interrupts, timing and JIT.
+complete hardware accuracy or game compatibility. The lab lacks IOP/VUs, running devices,
+DMA, graphics, audio, TLB, caches, privilege checks, CPU interrupt delivery, timing and JIT.

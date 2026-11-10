@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.17.0 — 2026-11-10
+
+- Add a limited 32-bit INTC register bank: STAT at 0x1000f000 uses write-one-to-
+  clear; MASK at 0x1000f010 toggles its low 16 bits with XOR. Physical/KSEG0/KSEG1
+  aliases share state; both reset profiles clear it. Preserve hot CPU/RAM offsets.
+- Expose explicit synthetic raw latch injection (positions 0–31) and a raw
+  pending query. Do not assign peripheral source IDs, dispatch CPU IRQs, alter
+  Cause, schedule devices, or invent timing.
+- Reject subword/doubleword/quadword/merge MMIO accesses before device effects;
+  preserve scalar alignment exceptions. Exclude MMIO from fetch, ELF and RAM
+  bulk helpers. Extend transactional ROM file snapshots with INTC state.
+- Add 16 groups (328 total), including exhaustive low-16 W1C/XOR patterns,
+  aliases, sizes, signs, r0, reset, budgets, delay slots, likely annulment,
+  alignment and transactional ELF rejection.
+- Add intc.elf: 28 instructions, seven checked scratchpad words, final STAT=0,
+  MASK=4, pending=false, v0=0, a0=4. TRIANGLE runs fifteen ELFs; CTest has 20 cases.
+- Keep the original boot.rom bytes and 46-instruction file-backed L test unchanged.
+- Use log test-0.17.0.log, package 01.70 and title ID HNKVITA02.
+- CPU IRQ delivery, live devices, PS2 BIOS boot and games remain unimplemented.
+
+Device feedback for 0.16.0: 312/312 groups, all fourteen ELFs and file-backed
+BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
+passed: median 4.213 guest MIPS (237378 us), range 4.212–4.215
+(237263–237401 us). No slowdown relative to 0.15.0 in this series.
+Version 0.17.0 awaits device testing.
+
 ## 0.16.0 — 2026-11-10
 
 - Add writable CP0 Config with pinned mask `(value & ~0xfc0) | 0x440`; MFC0 reads
@@ -21,8 +47,7 @@
 Device feedback for 0.15.0: 298/298 groups, all thirteen ELFs and file-backed
 BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
 passed: median 4.190 guest MIPS (238685 us), range 4.187–4.197
-(238278–238828 us), effectively unchanged from 0.14.0. Version 0.16.0 awaits
-device testing.
+(238278–238828 us), effectively unchanged from 0.14.0. Subsequent 0.16.0 device results are above.
 
 ## 0.15.0 — 2026-11-10
 

@@ -1,0 +1,329 @@
+PASS 01 ADDIU wrap/sign + upper 64 bits
+PASS 02 DADDIU 64-bit wrap
+PASS 03 SLTIU signed immediate / LUI
+PASS 04 DIV INT_MIN / -1
+PASS 05 DIV negative / zero
+PASS 06 DIVU result sign extension
+PASS 07 MULT HI/LO and EE rd
+PASS 08 SRL sign extension / DSLL32
+PASS 09 Zero register is immutable
+PASS 10 Taken branch executes delay slot
+PASS 11 Untaken branch keeps delay slot
+PASS 12 Untaken likely annuls delay slot
+PASS 13 MTSAB is legal inside a delay slot
+PASS 14 JAL/JR link and both delay slots
+PASS 15 SW/LW/LWU little endian
+PASS 16 SD/LD and KSEG1 RAM alias
+PASS 17 Signed/unsigned byte and halfword
+PASS 18 Unaligned load to zero still faults
+PASS 19 MMIO is rejected, never RAM-masked
+PASS 20 Reserved FPU function stops
+PASS 21 Infinite loop is instruction-limited
+PASS 22 ELF load, zero BSS and execute
+PASS 23 Truncated ELF is transactional
+PASS 24 ELF segment outside RAM rejected
+PASS 25 ELF entry must be executable
+PASS 26 Big-endian ELF rejected
+PASS 27 Overflowing ELF table rejected
+PASS 28 LWL/LWR all offsets + r0 faults
+PASS 29 SWL/SWR all offsets + guard bytes
+PASS 30 LDL/LDR all offsets + r0 faults
+PASS 31 SDL/SDR all offsets + guard bytes
+PASS 32 Unaligned load/store pairs across blocks
+PASS 33 LQ/SQ align-down all offsets + rs=rt
+PASS 34 LQ zero destination still checks memory
+PASS 35 SQ last RAM block and outside boundary
+PASS 36 MTC1/MFC1 preserve NaN/sign bits, f0/f31
+PASS 37 LWC1/SWC1 raw bits + alignment exceptions
+PASS 38 ADD/SUB/ADDI 32/64-bit overflow incl r0
+PASS 39 Checked arithmetic boundaries + aliases
+PASS 40 Overflow EPC/BD incl untaken/likely branch
+PASS 41 Address exception EPC/BD/BadVAddr
+PASS 42 Unaligned instruction fetch after JR
+PASS 43 SYSCALL captures exception 8
+PASS 44 12 register/immediate traps in delay slots
+PASS 45 TLTIU sign-extends immediate before compare
+PASS 46 All 27 MMI ops, 108 destination/alias cases
+PASS 47 Reserved MMI2 selector remains unsupported
+PASS 48 Malformed COP1 transfer rejected
+PASS 49 Budget resumes correctly across delay slots
+PASS 50 Scratchpad SW/LW isolated from main RAM
+PASS 51 Scratchpad exact bounds and no fake aliases
+PASS 52 Scratchpad LQ/SQ last 128-bit block
+PASS 53 Scratchpad unaligned 64-bit merge pairs
+PASS 54 Scratch reset clears data; fetch stays RAM-only
+PASS 55 MFC0/MTC0 masks, sign-extension and PRId
+PASS 56 Unimplemented/malformed CP0 operations stop
+PASS 57 Default mode keeps diagnostic stop and CP0 state
+PASS 58 SYSCALL -> RAM handler -> ERET -> resume
+PASS 59 Delay-slot exception discards pending branch
+PASS 60 Overflow handler leaves destination unchanged
+PASS 61 Address exception handler sees BadVAddr
+PASS 62 Nested exception preserves original EPC/BD
+PASS 63 BEV vector is ROM, never aliased into RAM
+PASS 64 ERET has no delay; ErrorEPC takes precedence
+PASS 65 ERET in delay / ERL exception entry rejected
+PASS 66 Unaligned ERET target faults after return
+PASS 67 Single-step budgets span handler and ERET
+PASS 68 ELF loader stays RAM-only and transactional
+PASS 069 MMI PADDW
+PASS 070 MMI PSUBW
+PASS 071 MMI PCGTW
+PASS 072 MMI PMAXW
+PASS 073 MMI PADDH
+PASS 074 MMI PSUBH
+PASS 075 MMI PCGTH
+PASS 076 MMI PMAXH
+PASS 077 MMI PADDB
+PASS 078 MMI PSUBB
+PASS 079 MMI PCGTB
+PASS 080 MMI PADDSW
+PASS 081 MMI PSUBSW
+PASS 082 MMI PADDSH
+PASS 083 MMI PSUBSH
+PASS 084 MMI PADDSB
+PASS 085 MMI PSUBSB
+PASS 086 MMI PABSW
+PASS 087 MMI PCEQW
+PASS 088 MMI PMINW
+PASS 089 MMI PADSBH
+PASS 090 MMI PABSH
+PASS 091 MMI PCEQH
+PASS 092 MMI PMINH
+PASS 093 MMI PCEQB
+PASS 094 MMI PADDUW
+PASS 095 MMI PSUBUW
+PASS 096 MMI PADDUH
+PASS 097 MMI PSUBUH
+PASS 098 MMI PADDUB
+PASS 099 MMI PSUBUB
+PASS 100 MMI PSLLH
+PASS 101 MMI PSRLH
+PASS 102 MMI PSRAH
+PASS 103 MMI PSLLW
+PASS 104 MMI PSRLW
+PASS 105 MMI PSRAW
+PASS 106 MMI PEXT5
+PASS 107 MMI PPAC5
+PASS 108 MMI PLZCW
+PASS 109 MMI 8-bit saturation: all 262144 operand pairs
+PASS 110 MMI Saturation keeps exception state clear in vector mode
+PASS 111 MMI PEXT5/PPAC5 round-trip all 65536 packed pixels
+PASS 112 ACC MADD
+PASS 113 ACC MADDU
+PASS 114 ACC MADD1
+PASS 115 ACC MADDU1
+PASS 116 ACC MFHI1
+PASS 117 ACC MFLO1
+PASS 118 ACC MTHI1
+PASS 119 ACC MTLO1
+PASS 120 ACC MULT1
+PASS 121 ACC MULTU1
+PASS 122 ACC DIV1
+PASS 123 ACC DIVU1
+PASS 124 ACC PSLLVW
+PASS 125 ACC PSRLVW
+PASS 126 ACC PSRAVW
+PASS 127 ACC PMULTW
+PASS 128 ACC PDIVW
+PASS 129 ACC PMULTUW
+PASS 130 ACC PDIVUW
+PASS 131 ACC PMADDUW
+PASS 132 ACC PMULTH
+PASS 133 ACC PMADDH
+PASS 134 ACC PMSUBH
+PASS 135 ACC PDIVBW
+PASS 136 ACC PREVH
+PASS 137 ACC PMFHL
+PASS 138 ACC PMTHL
+PASS 139 ACC PDIVBW all 65536 signed halfword divisors
+PASS 140 ACC MADD/MADD1 signed limits wrap without host overflow
+PASS 141 ACC Reserved PMFHL/PMTHL selectors stop before writes
+PASS 142 ACC PMFHL SLW/SH exact saturation boundaries
+PASS 143 ACC Reserved MMI2 selectors stop before writes
+PASS 144 ACC DIV1 executes in taken branch delay slot
+PASS 145 FPU ABS.S
+PASS 146 FPU MOV.S
+PASS 147 FPU NEG.S
+PASS 148 FPU MAX.S
+PASS 149 FPU MIN.S
+PASS 150 FPU C.F.S
+PASS 151 FPU C.EQ.S
+PASS 152 FPU C.LT.S
+PASS 153 FPU C.LE.S
+PASS 154 FPU CFC1 all control indices / r0 / sign extension
+PASS 155 FPU CTC1 full FCR31 write / ignored other indices
+PASS 156 FPU BC1F
+PASS 157 FPU BC1T
+PASS 158 FPU BC1FL
+PASS 159 FPU BC1TL
+PASS 160 FPU Reset clears FCR31 and all FPRs
+PASS 161 FPU One-instruction budgets preserve COP1 branch delay
+PASS 162 FPU COP1 delay-slot SYSCALL records EPC/BD; likely annul skips it
+PASS 163 FPU Annulled likely slot does not decode or access memory
+PASS 164 FPU Branches in integer/COP1 delay slots are rejected
+PASS 165 FPU Backward COP1 branch sign-extends displacement
+PASS 166 FPU Malformed transfers/unary/compare/branch stop before writes
+PASS 167 FPU Other FPU arithmetic/conversions/formats remain unsupported
+PASS 168 FPU MTC1/MFC1 preserve payloads and FCR31
+PASS 169 FPU EE comparison known zeros/denormals/exponent-255 vectors
+PASS 170 FPU Condition changed in delay slot does not retarget branch
+PASS 171 CVT CVT.S.W signed limits and chop versus nearest vectors
+PASS 172 CVT CVT.W.S fractions, zero, saturation and exponent-255 vectors
+PASS 173 CVT Both conversions: all 65536 signed 16-bit integers
+PASS 174 CVT CVT.S.W neighborhoods of every integer power of two
+PASS 175 CVT CVT.W.S all exponents/signs and mantissa boundaries
+PASS 176 CVT Both conversions: 16384 deterministic random words
+PASS 177 CVT Fixed chop; all FCR31 bits and stored RM values preserved
+PASS 178 CVT Conversion in a taken delay slot across single-step budgets
+PASS 179 CVT Nonzero conversion ft fields stop before writes
+PASS 180 CVT Benchmark verifier rejects wrong count, PC, result or stop
+PASS 181 FP-MATH ADD.S
+PASS 182 FP-MATH SUB.S
+PASS 183 FP-MATH MUL.S
+PASS 184 FP-MATH ADDA.S
+PASS 185 FP-MATH SUBA.S
+PASS 186 FP-MATH MULA.S
+PASS 187 FP-MATH Overflow clamps with O/SO; normal result clears O only
+PASS 188 FP-MATH Exact/inexact tiny results flush; U/SU and sticky clear rules
+PASS 189 FP-MATH Signed zero and exact cancellation
+PASS 190 FP-MATH Denormal inputs normalize quietly; exponent-255 clamps
+PASS 191 FP-MATH Chop is independent of stored FCR31 rounding bits
+PASS 192 FP-MATH Large exponent gaps retain subtractive sticky information
+PASS 193 FP-MATH Reset clears FPU ACC separately from HI/LO
+PASS 194 FP-MATH Accumulator opcodes reject nonzero fd before writes
+PASS 195 FP-MATH Repeated-source FPR aliases work for FPR and ACC destinations
+PASS 196 FP-MATH ACC arithmetic executes in delay slot across budgets
+PASS 197 FP-MATH SoftFloat rounding/tininess/exception state restored
+PASS 198 FP-MATH Reserved FPU arithmetic functions remain unsupported
+PASS 199 FP-MATH FPR arithmetic preserves previous ACC bits
+PASS 200 FP-MATH Integer instructions preserve FPU ACC and flags
+PASS 201 FP-UNIT DIV.S exact-rational corpus
+PASS 202 FP-UNIT SQRT.S exact squared-midpoint corpus
+PASS 203 FP-UNIT DIV nearest rounds 1/3 above chop result
+PASS 204 FP-UNIT SQRT nearest non-square vectors
+PASS 205 FP-UNIT Signed x/zero and zero/zero set D/SD or I/SI
+PASS 206 FP-UNIT Negative SQRT returns sqrt(abs); negative zero stays quiet
+PASS 207 FP-UNIT Normal DIV clears current I/D and preserves sticky/O/U
+PASS 208 FP-UNIT DIV overflow/tiny output clamps without changing O/U
+PASS 209 FP-UNIT Denormal zero normalization and zero-divisor flags
+PASS 210 FP-UNIT Exponent-255 normalized inputs remain finite
+PASS 211 FP-UNIT Divide-unit nearest ignores stored rounding-mode bits
+PASS 212 FP-UNIT Divide-unit restores SoftFloat environment
+PASS 213 FP-UNIT SQRT nonzero fs encoding stops before writes
+PASS 214 FP-UNIT DIV executes in delay slot across single-step budgets
+PASS 215 FP-UNIT DIV repeated-source alias and FPR f0 destination
+PASS 216 FP-UNIT SQRT reads ft and preserves unrelated fs/f0 and ACC
+PASS 217 FP-COMPOSE MADD.S
+PASS 218 FP-COMPOSE MSUB.S
+PASS 219 FP-COMPOSE MADDA.S
+PASS 220 FP-COMPOSE MSUBA.S
+PASS 221 FP-COMPOSE RSQRT.S
+PASS 222 FP-COMPOSE MAC product rounding precedes cancellation; no fused FMA
+PASS 223 FP-COMPOSE Overflowed product clamps quietly before ACC cancellation
+PASS 224 FP-COMPOSE Underflowed product flushes quietly before ACC add
+PASS 225 FP-COMPOSE Final MAC stage sets O/SO and clears current U
+PASS 226 FP-COMPOSE MAC normalizes ACC denormals and exponent-255 values
+PASS 227 FP-COMPOSE Repeated sources and writable FPR f0 work
+PASS 228 FP-COMPOSE ACC destinations reject reserved fd before writes
+PASS 229 FP-COMPOSE MAC stages complete atomically in a branch delay slot
+PASS 230 FP-COMPOSE RSQRT normal and negative-root results
+PASS 231 FP-COMPOSE RSQRT zero denominator uses its sign and sets D/SD
+PASS 232 FP-COMPOSE RSQRT denormal signed-zero normalization
+PASS 233 FP-COMPOSE RSQRT preserves O/U and sticky I/D
+PASS 234 FP-COMPOSE All composed stages restore SoftFloat environment
+PASS 235 FP-COMPOSE Stored FCR31 rounding bits do not change staged policies
+PASS 236 FP-COMPOSE RSQRT executes in taken branch delay slot
+PASS 237 MMI-H PHMADH paired signed products
+PASS 238 MMI-H PHMSBH differences and complement words
+PASS 239 MMI-H QFSRV all SA=0..15 and register aliases
+PASS 240 MMI-H PHMADH INT16_MIN products wrap to 0x80000000
+PASS 241 MMI-H PHMSBH exact LO/HI lane and complement mapping
+PASS 242 MMI-H QFSRV zero, 64-bit boundary and final-byte vectors
+PASS 243 MMI-H QFSRV r0 discards destination without touching HI/LO
+PASS 244 MMI-H QFSRV unsupported SA values stop before any register write
+PASS 245 MMI-H MTSA low-word -> QFSRV -> MFSA instruction chain
+PASS 246 MMI-H MTSAB byte offsets and signed-immediate low bits
+PASS 247 MMI-H MTSAH even byte offsets feed QFSRV
+PASS 248 MMI-H Horizontal operations finish in delay slot across budgets
+PASS 249 MMI-H MTSA in branch delay slot supplies following QFSRV
+PASS 250 MMI-W PMADDW 944 exact integer vectors / aliases
+PASS 251 MMI-W PMSUBW 944 exact integer vectors / aliases
+PASS 252 MMI-W PMADDW low-word wrap does not carry into HI
+PASS 253 MMI-W PMSUBW low-word borrow does not decrement HI
+PASS 254 MMI-W PMADDW correction affects only lower bank
+PASS 255 MMI-W PMADDW equal operands suppress correction
+PASS 256 MMI-W PMADDW correction depends on operand order
+PASS 257 MMI-W PMADDW negative quotient truncates toward zero
+PASS 258 MMI-W PMSUBW negative quotient truncates toward zero
+PASS 259 MMI-W High intermediates wrap across signed 64-bit limits
+PASS 260 MMI-W r0 destination still updates both HI/LO banks
+PASS 261 MMI-W Zero/repeated sources ignore odd input words
+PASS 262 MMI-W PMADDW branch delay survives single-step budgets
+PASS 263 MMI-W PMSUBW branch delay survives single-step budgets
+PASS 264 MMI-W PMADDW alias feeds following PMSUBW
+PASS 265 MMI-W Untaken likely branch annuls accumulator writes
+PASS 266 ROM Exact-size install preserves CPU and RAM state
+PASS 267 ROM All three ROM aliases read identical bytes
+PASS 268 ROM ROM boundaries reject cross-region and fake aliases
+PASS 269 ROM Host write API cannot modify installed ROM
+PASS 270 ROM RAM bulk-copy and zero helpers reject ROM
+PASS 271 ROM CPU reset retains ROM but clears RAM/scratchpad
+PASS 272 ROM Explicit unload removes every ROM alias
+PASS 273 ROM Install copies bytes; replacement/rejection is transactional
+PASS 274 ROM Instruction fetch and JR delay work through ROM aliases
+PASS 275 ROM Final ROM word and next-region RAM/unmapped fetch rules
+PASS 276 ROM Scalar/COP1 ROM loads retain sign and alignment rules
+PASS 277 ROM LQ ROM align-down, r0, alias and final-block cases
+PASS 278 ROM Unaligned 32/64-bit merge loads read ROM bytes
+PASS 279 ROM Scalar/COP1 ROM stores stop without fake CP0 exceptions
+PASS 280 ROM SQ ROM store is rejected before either half writes
+PASS 281 ROM SWL/SWR/SDL/SDR ROM stores reject every byte offset
+PASS 282 ROM BEV SYSCALL enters ROM handler and ERET resumes RAM
+PASS 283 ROM BEV delay exception and repeated ERET across budgets
+PASS 284 ROM Read-only ROM store in delay slot stops at that instruction
+PASS 285 ROM ELF rejects ROM segments/entry transactionally; valid ELF unloads ROM
+PASS 286 BOOT Missing ROM rejects boot reset without mutation
+PASS 287 BOOT Boot entry, Status, FCR31 and vector mode defaults
+PASS 288 BOOT Boot reset clears CPU, RAM and scratchpad
+PASS 289 BOOT Repeated boot reset retains immutable ROM
+PASS 290 BOOT MFC0 Config reads reset constant with r0/upper-half rules
+PASS 291 BOOT MTC0 Config protects reset cache-size fields
+PASS 292 BOOT ROM copies RAM program and ERET clears ERL
+PASS 293 BOOT Single-step budgets span ROM loop, ERET and RAM
+PASS 294 BOOT Zero budget preserves boot entry before full execution
+PASS 295 BOOT Repeated boot clears modified RAM and reruns ROM
+PASS 296 BOOT ERL exception entry stays unsupported, never faked
+PASS 297 BOOT Lab reset keeps its zero Status/FCR31 profile
+PASS 298 BOOT Boot verifier rejects count, PC, flags, RAM and missing ROM
+PASS 299 CP0-CTL Config all 65536 low words / fixed cache-size bits
+PASS 300 CP0-CTL Config random high bits, sign extension and ignored GPR high word
+PASS 301 CP0-CTL Config zero source/destination and repeated transfer register
+PASS 302 CP0-CTL Both lab and boot reset restore Config 0x440
+PASS 303 CP0-CTL EI all KSU/EDI/EXL/ERL/EIE/IE combinations
+PASS 304 CP0-CTL DI all KSU/EDI/EXL/ERL/EIE/IE combinations
+PASS 305 CP0-CTL Non-kernel EI/DI are no-ops without override bits
+PASS 306 CP0-CTL EIE changes independently of the IE bit
+PASS 307 CP0-CTL Noncanonical EI/DI encodings stop before state changes
+PASS 308 CP0-CTL Malformed Config selectors reject before any write
+PASS 309 CP0-CTL EI/DI delay slots work across single-instruction budgets
+PASS 310 CP0-CTL Untaken likely branches annul Config and EI/DI effects
+PASS 311 CP0-CTL Config written in delay slot is read at branch target
+PASS 312 CP0-CTL EI/DI inside exception handler preserve ERET recovery
+PASS 313 INTC Exact word mapping, shared aliases, holes and bounds
+PASS 314 INTC MASK all 65536 patterns toggle low 16 bits only
+PASS 315 INTC STAT all 65536 low patterns are write-one-to-clear
+PASS 316 INTC Synthetic raw latch bits 0/31, coalescing and invalid index
+PASS 317 INTC Raw pending follows STAT/MASK; CPU IRQ delivery absent
+PASS 318 INTC Lab and boot reset clear both registers and pending
+PASS 319 INTC Host rejects unsupported widths without output or device writes
+PASS 320 INTC Bulk RAM copy/zero reject MMIO even for zero length
+PASS 321 INTC LW/LWU/LWC1 aliases, signs, r0 and nonclearing reads
+PASS 322 INTC SW/SWC1 aliases execute W1C/XOR using low word
+PASS 323 INTC Byte/half/double/quad accesses reject without partial effects
+PASS 324 INTC All eight merge opcodes reject MMIO at every offset
+PASS 325 INTC Misaligned LW/SW preserve AdEL/AdES, EPC and delay BD
+PASS 326 INTC Delay-slot MASK store precedes target read across budgets
+PASS 327 INTC Untaken likely branches annul device stores and r0 reads
+PASS 328 INTC Instruction fetch and ELF entry/segments cannot execute or load MMIO
+SELFTEST 328/328 PASS

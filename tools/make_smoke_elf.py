@@ -305,6 +305,20 @@ CONTROL_WORDS = [
 ]
 assert len(CONTROL_WORDS)==31
 
+INTC_WORDS = [
+    # configure_bundled seeds raw latch bits 2 and 9; no peripheral routing.
+    i(15,0,17,0x7000),i(15,0,8,0x1000),i(13,8,8,0xf000),
+    i(0x23,8,9,0),i(0x2b,17,9,0),
+    i(9,0,10,4),i(0x2b,8,10,16),i(0x23,8,11,16),i(0x2b,17,11,4),
+    i(0x2b,8,10,0),i(0x23,8,12,0),i(0x2b,17,12,8),
+    i(15,0,13,0x9000),i(13,13,13,0xf010),i(9,0,14,0x204),
+    i(0x2b,13,14,0),i(0x23,13,15,0),i(0x2b,17,15,12),
+    i(0x2b,13,14,0),i(0x23,13,16,0),i(0x2b,17,16,16),
+    i(9,0,10,-1),i(0x2b,8,10,0),i(0x23,8,2,0),i(0x23,8,4,16),
+    i(0x2b,17,2,20),i(0x2b,17,4,24),13,
+]
+assert len(INTC_WORDS)==28
+
 
 def write_elf(target, words, handler=None):
     target = Path(target)
@@ -352,3 +366,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[13], ROM_VECTOR_WORDS)
     if len(sys.argv) > 14:
         write_elf(sys.argv[14], CONTROL_WORDS)
+    if len(sys.argv) > 15:
+        write_elf(sys.argv[15], INTC_WORDS)

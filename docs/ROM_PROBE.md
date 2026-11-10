@@ -1,16 +1,17 @@
-# ROM file diagnostics in 0.16.0
+# ROM file diagnostics in 0.17.0
 
 The loader accepts **exactly 4194304 raw bytes**. It does not identify a Sony
 BIOS, unpack an archive, or establish PS2 boot compatibility. No Sony firmware
-is bundled. Devices, TLB, caches, interrupts and other missing subsystems still
-stop execution explicitly.
+is bundled. Only a limited INTC register bank is available; live devices, TLB, caches
+and CPU interrupt delivery remain unimplemented. Unsupported accesses stop
+execution explicitly.
 
 ## Built-in file test
 
 Press **L** on Vita. The app reads `app0:boot.rom` from its installed package,
 applies the selected reset profile and verifies the original 46-instruction
 ROM-to-RAM/ERET fixture. Expect `ROM FILE loaded` and `BOOT ROM PASS`.
-No separate BIOS file is required. There are now 312 CPU groups and fourteen
+No separate BIOS file is required. There are now 328 CPU groups and fifteen
 ELF tests; this file test adds
 filesystem coverage on the physical Vita.
 
@@ -29,7 +30,7 @@ For a controlled check, copy the original `boot.rom` from the VPK (a ZIP archive
 or from `ux0:app/HNKVITA02/boot.rom` into the data path. It should finish at
 BREAK with 46 instructions and v0=0x2468. External execution prints
 `ROM PROBE STOP`; it does not issue `BOOT ROM PASS` or a BIOS compatibility verdict.
-An unsupported instruction, MMIO access or instruction limit is an explicit
+An unsupported instruction, unsupported MMIO access or instruction limit is an explicit
 diagnostic stop. Actual PS2 BIOS startup is not implemented.
 
 Host equivalents:
