@@ -1,4 +1,4 @@
-# EE Lab 0.18.1: system subset and boundaries
+# EE Lab 0.18.2: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -278,7 +278,56 @@ five timed loops and Vita controller/yield intervals also remain unchanged.
 native A/B comparison (process-median medians 5609 us before, 5608 us after;
 essentially unchanged on that host). Native x86 timing cannot establish Vita recovery, and a
 branch-layout observation does not prove the full cause of the device slowdown.
-Physical 0.18.1 testing is required; compare against both 0.18.0 and 0.17.0.
+The subsequent physical 0.18.1 test passed all checks but did not recover speed:
+median 3.845 guest MIPS (260096 us), range 3.843–3.846 (260010–260223 us),
+about 0.5% below 0.18.0 and 8.2% below 0.17.0. This rules out treating the
+observed block-placement change alone as a demonstrated performance fix.
+
+## Inactive-line execution loop in 0.18.2
+
+`step()` retains the 0.18.0 boundary policy: check a pending raw line against
+live Status, accept at most one IRQ entry, otherwise decode one instruction.
+`execute_instruction()` is a separate noinline decoder with no raw-line check
+on its common path. `run()` chooses between public steps while the line is
+active and a direct decoder loop while it is clear.
+
+In this current single-threaded model, an aligned word store to INTC_MASK is
+the only guest operation that can activate a previously clear line. Scalar
+stores return a decoder-yield result whenever the raw line is active after the
+write. The completed store still counts exactly one instruction/work unit and
+r0 is cleared normally. `run()` then checks IRQ eligibility before the next
+instruction. No extra work unit or observable Stop value is introduced by the
+yield. An activation in the final budget unit remains pending for the next
+call; activation in a completed delay slot enters at the branch target without BD.
+
+Once a handler acknowledges STAT, `run()` can return to direct decoding; ERET
+still restores execution before any eligible next-boundary IRQ. A masked but
+raw-active line continues to use live per-step Status checks. Host mutations
+between public calls are observed when the next call starts. The CPU is not
+thread-safe; no live device or asynchronous scheduler currently raises a line
+inside the decoder. Any future device/event integration must yield/invalidate
+the direct loop when it can activate INTC. Existing subword/merge MMIO access
+limits and the synthetic raw-source model remain unchanged.
+
+The decoder's boolean is an internal continuation/yield signal; `step()` still
+returns whether the CPU is Running. Public work budgets, PC/fault records,
+interrupt Cause/EPC/BD, and zero/stopped-budget behavior retain their earlier
+semantics. The optimization adds no CPU fields or IRQ-disabled benchmark mode.
+Benchmark code, warm-up, five runs, button polling and Vita yields are unchanged.
+
+Eight new differential groups (354 total) compare `run()` against the earlier
+bounded driver calling `step()` for each work unit. Every group uses budgets
+0–24 and compares state after each chunk: all GPR/FPR/HI/LO, CP0, exception and
+instruction records, INTC and RAM/scratchpad markers. Scenarios cover no-line
+branches, vector/diagnostic MASK activation, zero stores, taken delay slots,
+KSEG1 SWC1, likely annulment, EI/acknowledgement/ERET, and host requests between
+calls. One CPU is reused so Vita never needs a second 32 MiB RAM allocation.
+The 16 ELF and original boot ROM bytes remain unchanged; CTest still has 21 cases.
+
+`builds/performance-0.18.2.json` records native A/B timing and inspected ARM loop
+code. Native process-median medians were 5398 us before and 5490 us after:
+no native speedup was demonstrated. These do not establish physical Vita throughput; the new VPK needs a
+hardware benchmark against 0.18.1 (3.845) and 0.17.0 (4.187 guest MIPS).
 
 ## Exception modes
 

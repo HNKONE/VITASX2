@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.18.2 — 2026-11-10
+
+- Split public boundary-aware step() from a noinline instruction decoder.
+  While the raw INTC line is clear, run() calls the decoder directly without
+  a per-instruction line check. While active, retain live Status checks.
+- Scalar stores yield the decoder loop if INTC is active after the write, so
+  MASK activation is polled before the following instruction. A completed store
+  consumes one work unit/instruction; yielding adds no work unit or Stop state.
+  Retain step() return semantics, delay slots, budgets, IRQ entry and ERET.
+- Add eight differential groups (354 total): compare run() with bounded public
+  steps for every budget 0–24 across branch, MASK, zero-store, SWC1/KSEG1,
+  delay/likely, EI/acknowledgement/ERET and between-call host request scenarios.
+  Compare full register/control records and RAM markers using one CPU on Vita.
+- Keep all 16 ELF bytes, original 46-instruction boot ROM, 21 CTest cases and
+  benchmark setup/scheduling unchanged. Record ARM/native observations in
+  builds/performance-0.18.2.json; native speed is not a Vita performance result.
+- Use log test-0.18.2.log, package 01.82 and title ID HNKVITA02.
+- This optimization relies on the current single-threaded, synthetic-source
+  model. Future devices/schedulers that activate INTC must yield the direct loop.
+
+Device feedback for 0.18.1: 346/346 groups, all sixteen ELFs and file-backed
+BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
+passed: median 3.845 guest MIPS (260096 us), range 3.843–3.846
+(260010–260223 us), about 0.5% below 0.18.0 and 8.2% below 0.17.0.
+The cold-helper layout change did not recover throughput in this series.
+Version 0.18.2 awaits hardware correctness and performance testing.
+
 ## 0.18.1 — 2026-11-10
 
 - Mark the existing out-of-line INTC entry helper as gnu::cold. In the pinned
@@ -18,7 +45,7 @@ BOOT ROM passed on PCH-2000 / actual firmware 3.65, including INTC dispatch and
 ERET recovery. All five benchmark runs passed: median 3.865 guest MIPS
 (258759 us), range 3.861–3.869 (258445–259012 us), about 7.7% below 0.17.0.
 The IRQ check and changed ARM block layout are possible contributors, not a
-proven complete explanation. Version 0.18.1 awaits physical performance testing.
+proven complete explanation. Subsequent 0.18.1 device results are above.
 
 ## 0.18.0 — 2026-11-10
 

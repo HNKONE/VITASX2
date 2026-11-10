@@ -20,7 +20,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.18.1.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.18.2.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -39,7 +39,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.18.1 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.18.2 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -51,7 +51,7 @@ void controls() {
     line(nullptr, "L: built-in boot ROM (no BIOS file needed)");
     line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.18.1.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.18.2.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {

@@ -124,6 +124,8 @@ private:
     void raise(unsigned exception_code, u32 at, u32 address = 0, Stop reason = Stop::Exception);
     void fail(Stop reason, u32 instruction_pc, u32 address = 0);
     bool take_intc_interrupt();
+    // Decode one instruction; false also asks run() to recheck the raw line.
+    bool execute_instruction();
     bool instruction_in_delay_ = false;
     // Cached raw line uses existing padding before ram_; Status is checked live.
     bool intc_active_ = false;

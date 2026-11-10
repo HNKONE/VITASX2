@@ -550,7 +550,9 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
         if (!write(address, width, op == 0x39 ? fpr[rt] : GPR.r[rt].UD[0])) {
             fail(Stop::AddressError, at, address); return false;
         }
-        return true;
+        // Only aligned word stores can activate the current INTC model. Yield
+        // after such a store so run() polls before the following instruction.
+        return !intc_active_;
     }
     u64 value;
     if (!read(address, width, value)) { fail(Stop::AddressError, at, address); return false; }
@@ -572,8 +574,8 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
 }
 
 // Instruction-boundary lab profile, without the upstream cycle/event scheduler.
-// Keep IRQ calls unlikely in GCC block placement; retain live Status checks.
-// VitaSDK GCC 15.2 then keeps the common RAM-success path contiguous.
+// Public step() retains live Status checks; run() bypasses this wrapper while
+// the raw line is clear, and stores yield when they can activate that line.
 [[gnu::noinline, gnu::cold]] bool Cpu::take_intc_interrupt() {
     if ((cp0.status & 0x10401u) != 0x10401u || (cp0.status & (status_exl | status_erl))) return false;
     const u32 at = pc;
@@ -600,6 +602,14 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
 bool Cpu::step() {
     if (stop != Stop::Running) return false;
     if (intc_active_ && take_intc_interrupt()) return stop == Stop::Running;
+    execute_instruction();
+    return stop == Stop::Running;
+}
+
+// No raw-line load here: run() enters this loop only while that line is clear,
+// and a potentially activating store yields back to the polling boundary.
+[[gnu::noinline]] bool Cpu::execute_instruction() {
+    if (stop != Stop::Running) return false;
     const u32 at = pc;
     instruction_in_delay_ = delay_slot;
     if (at & 3) {
@@ -751,7 +761,12 @@ bool Cpu::step() {
         case 0x19: ops::DADDIU(*this); break;
         case 0x1c: mmi_instruction(at); break;
         case 0x33: ops::PREF(*this); break;
-        default: memory_instruction(op, at); break;
+        default:
+            if (!memory_instruction(op, at)) {
+                std::memset(&GPR.r[0], 0, sizeof(Gpr));
+                return false;
+            }
+            break;
         }
     }
     std::memset(&GPR.r[0], 0, sizeof(Gpr));
@@ -760,7 +775,18 @@ bool Cpu::step() {
 
 Stop Cpu::run(u64 budget) {
     if (stop == Stop::Budget) stop = Stop::Running;
-    for (u64 i = 0; i < budget && stop == Stop::Running; ++i) step();
+    while (budget && stop == Stop::Running) {
+        if (intc_active_) {
+            step();
+            --budget;
+        } else {
+            bool again;
+            do {
+                again = execute_instruction();
+                --budget;
+            } while (budget && again);
+        }
+    }
     if (stop == Stop::Running) fail(Stop::Budget, pc);
     return stop;
 }

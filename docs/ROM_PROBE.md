@@ -1,4 +1,4 @@
-# ROM file diagnostics in 0.18.1
+# ROM file diagnostics in 0.18.2
 
 The loader accepts **exactly 4194304 raw bytes**. It does not identify a Sony
 BIOS, unpack an archive, or establish PS2 boot compatibility. No Sony firmware
@@ -11,7 +11,7 @@ execution explicitly.
 Press **L** on Vita. The app reads `app0:boot.rom` from its installed package,
 applies the selected reset profile and verifies the original 46-instruction
 ROM-to-RAM/ERET fixture. Expect `ROM FILE loaded` and `BOOT ROM PASS`.
-No separate BIOS file is required. There are now 346 CPU groups and sixteen
+No separate BIOS file is required. There are now 354 CPU groups and sixteen
 ELF tests; this file test adds
 filesystem coverage on the physical Vita.
 
