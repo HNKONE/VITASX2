@@ -10,4 +10,9 @@ bool prepare_sif_smoke(Cpu& ee,IopCpu& iop,const std::shared_ptr<SifRegisters>& 
 bool run_sif_smoke(Cpu& ee,IopCpu& iop,u64 chunk=16);
 bool verify_sif_smoke(const Cpu& ee,const IopCpu& iop,const SifRegisters& bridge);
 bool sif_smoke(Cpu& ee,IopCpu& iop,Emit emit,void* context);
+TestStats sif_control_tests(Cpu& ee,IopCpu& iop,Emit emit,void* context,unsigned first_index);
+bool prepare_sif_irq_smoke(Cpu& ee,IopCpu& iop,const std::shared_ptr<SifRegisters>& bridge);
+bool run_sif_irq_smoke(Cpu& ee,IopCpu& iop,u64 chunk=16);
+bool verify_sif_irq_smoke(const Cpu& ee,const IopCpu& iop,const SifRegisters& bridge);
+bool sif_irq_smoke(Cpu& ee,IopCpu& iop,Emit emit,void* context);
 } // namespace vitasx2

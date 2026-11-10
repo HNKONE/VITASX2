@@ -165,3 +165,14 @@ CTRL, DMA/FIFO, SBUS IRQ, BIOS/IRX and HLE/RPC are not imported. EE SMCOM stores
 are explicitly unsupported in this lab rather than adopting generic upstream
 hardware-array writes. All code, handshake programs and tests are separately
 written; no new upstream function or dependency is copied.
+
+## SIF CTRL and IOP SBUS signal in 0.25.0
+
+Selected CTRL word behavior is separately implemented from the same pinned
+revision: HwRead.cpp (EE forced read bits), HwWrite.cpp (raw bit 8 and EE bit 18
+requesting IOP INTC source 1), and IopMem.cpp (IOP read mask and grouped low-field
+writes). EE bit 19 PS1 reset is explicitly unsupported before any partial effect.
+A coalescing shared queue hands the notification to IopCpu at its next advancing
+step; this does not import PCSX2's scheduler or claim hardware latency. The new
+IRQ handler and exchange programs are original, with no Sony BIOS or new
+third-party dependency. DMA, FIFO, reverse SBUS IRQ and RPC remain outside scope.

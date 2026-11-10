@@ -1,7 +1,7 @@
-# Independent IOP lab in 0.24.0
+# Independent IOP lab in 0.25.0
 
 IopCpu is a new, separately written 32-bit processor subset with its own RAM.
-It can optionally share four word SIF registers with EE in 0.24.0; the CPUs
+It can optionally share word SIF registers and an EE-to-IOP SBUS signal; the CPUs
 are still run separately without an event scheduler. It does not boot
 an IOP BIOS, load IRX modules or implement a complete R3000A system. The existing
 EE class, 370 EE groups, benchmark and 17 ELF programs retain their behavior.
@@ -189,7 +189,8 @@ Another 24 groups cover INTC word rules, all low-half STAT/MASK commands,
 CTRL read effects, IRQ gates, precise slots, handlers, bounded retriggering,
 step/budget equivalence and verifier negative controls.
 IOP remains at 96 groups. The separate SIF suite adds 24 bridge groups;
-total CTest cases are now 31, including SIF self-test/exchange and ROM file I/O.
+the SIF suite now has 48 groups; total CTest cases are 32, including shared
+mailbox/IRQ exchanges and ROM file I/O.
 
 Press DOWN for the original compiled-in IOP smoke, with no BIOS or external file.
 It sums 1–100, stores 5050 in IOP RAM at 0x300, reads it through byte/half/word
@@ -251,6 +252,13 @@ than importing the upstream scheduler or compatibility side effects.
 In 0.24.0 an optional shared SifRegisters attachment connects the selected four
 word mailbox/flag registers to EE; see SIF_SUBSET.md. The IOP backing-memory
 fetch path never resolves SIF, so mailbox data cannot execute as instructions.
-The attachment survives IOP reset. The bus has a separate explicit reset and
-no automatic IRQ/CTRL/DMA behavior; unrelated IOP devices remain unmapped.
+The attachment survives IOP reset. The bus has a separate explicit reset. Version 0.25.0 adds selected SIF CTRL
+and one queued SBUS signal into IOP source 1. DMA remains unsupported; unrelated
+IOP devices stay unmapped.
 DOWN also runs the shared EE/IOP SIF smoke after the four IOP-only smokes.
+
+In 0.25.0 IOP step admits a pending SIF SBUS notification before checking IRQ
+and fetching an instruction. Zero budgets/stopped CPUs leave it queued. CTRL
+read masks/group operations and the two SIF exchanges are in SIF_SUBSET.md.
+DOWN adds SIF IRQ SMOKE PASS: EE 15 instructions, IOP 22, one acknowledged IRQ,
+both results 12345679. Original 96 IOP-only groups remain separately reported.

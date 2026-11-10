@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.25.0 — 2026-11-10
+
+- Add selected word SIF CTRL at EE 1000f240 / IOP 1d000040, with distinct
+  forced read masks, EE raw bit-8 assignment and IOP grouped low-field writes.
+  Reject EE PS1 reset bit 19 before any state change or notification.
+- EE CTRL bit 18 queues a coalescing IOP SBUS notification. At the next
+  advancing IOP boundary it latches INTC source 1 and uses existing IRQ gates,
+  precise EPC/BD, RAM/BEV vectors and JR/RFE. No CPU pointers are stored in SIF.
+- CPU resets retain the shared queue; bus reset clears it without erasing an
+  already latched controller source. Zero/stopped work cannot consume it.
+- Add 24 CTRL/SBUS groups (48 SIF total) and an original IRQ-driven exchange:
+  EE 15 instructions, IOP 22, both v0=12345679, one acknowledged SBUS IRQ.
+  Test gates, rejection, grouped commands, ownership, slots, repeated signals,
+  RAM/ROM handlers and budgets. EE stays at 370, IOP at 96; CTest has 32 cases.
+- DOWN appends SIF IRQ SMOKE PASS; host adds --sif-irq-smoke. Package 02.50,
+  log test-0.25.0.log, title ID HNKVITA02. Prior version branches/VPKs retained.
+- No DMA/FIFO, PS1 mode, reverse IRQ, hardware clock scheduling or BIOS/RPC
+  compatibility is added. The notification boundary is an explicit lab policy.
+
+Device feedback for 0.24.0: all 370/370 EE, 96/96 IOP, 24/24 SIF groups,
+17 ELFs, EE boot and all smokes passed. EE median 4.131 MIPS (242058 us),
+range 4.126–4.137 (241742–242379 us), practically unchanged from 0.23.0.
+Version 0.25.0 awaits Vita testing.
+
 ## 0.24.0 — 2026-11-10
 
 - Connect EE and IOP through an optional shared-owned four-word SIF register
@@ -24,7 +48,7 @@
 Device feedback for 0.23.0: all 370/370 EE groups, 96/96 IOP groups, 17 ELFs,
 EE boot ROM and four IOP smokes passed. EE median 4.131 guest MIPS (242068 us),
 range 4.125–4.134 (241910–242417 us), about 0.10% below 0.22.0. No material
-speed change demonstrated. Version 0.24.0 awaits Vita testing.
+speed change demonstrated. Device testing for 0.24.0 is recorded above.
 
 ## 0.23.0 — 2026-11-10
 

@@ -81,7 +81,7 @@ bool sif_smoke(Cpu& e,IopCpu& i,Emit emit,void* context) {
 }
 bool sif_self_tests(Cpu& e,Emit emit,void* context) {
     IopCpu i;Restore restore(e,i);
-    if(!e.ready() || !i.ready()){emit(context,"SIF SELFTEST 0/24 FAIL: RAM allocation");return false;}
+    if(!e.ready() || !i.ready()){emit(context,"SIF SELFTEST 0/48 FAIL: RAM allocation");return false;}
     e.reset();i.reset();auto b=std::make_shared<SifRegisters>();e.attach_sif(b);i.attach_sif(b);
     unsigned total=0,passed=0;auto check=[&](const char* name,bool ok){
         ++total;passed+=ok;char line[180];std::snprintf(line,sizeof(line),"%s SIF %02u %s",ok ? "PASS" : "FAIL",total,name);emit(context,line);
@@ -96,11 +96,11 @@ bool sif_self_tests(Cpu& e,Emit emit,void* context) {
     mapping=true;for(u32 alias:{0u,0x80000000u,0xa0000000u})for(unsigned reg=0;reg<4;++reg) {
         u32 v=9;mapping &= b->read_iop((iport+16*reg)|alias,4,v) && !v;
     }
-    for(u32 bad:{iport-4,iport+4,iport+0x40,0x3d000000u,0xdd000000u,eport}) {
+    for(u32 bad:{iport-4,iport+4,iport+0x50,0x3d000000u,0xdd000000u,eport}) {
         u32 v=9;mapping &= !b->read_iop(bad,4,v) && v==9 && !b->write_iop(bad,4,1);
     }
-    for(u32 bad:{eport-4,eport+4,eport+0x40,0x3000f200u,0xd000f200u,iport}){u32 v=9;mapping &= !b->read_ee(bad,4,v) && v==9;}
-    check("IOP aliases share words; holes, CTRL and wrong-side/fake mappings reject",mapping);
+    for(u32 bad:{eport-4,eport+4,eport+0x50,0x3000f200u,0xd000f200u,iport}){u32 v=9;mapping &= !b->read_ee(bad,4,v) && v==9;}
+    check("IOP aliases share words; holes and wrong-side/fake mappings reject",mapping);
 
     bool widths=true;const auto empty=bus_state(*b);
     for(unsigned width:{0u,1u,2u,3u,8u,16u})for(unsigned offset:{0u,16u,32u,48u}) {
@@ -215,7 +215,8 @@ bool sif_self_tests(Cpu& e,Emit emit,void* context) {
     i.attach_sif(other);negative &= !verify_sif_smoke(e,i,*b);i.attach_sif(b);
     e.GPR.r[2].UD[0]^=1;negative &= !verify_sif_smoke(e,i,*b);e.GPR.r[2].UD[0]^=1;
     check("Exchange verifier rejects wrong counts, PCs, flags, payloads, attachment and results",negative && verify_sif_smoke(e,i,*b));
+    const auto control=sif_control_tests(e,i,emit,context,total);passed+=control.passed;total+=control.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"SIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS" : "FAIL");emit(context,summary);
-    return passed==total && total==24;
+    return passed==total && total==48;
 }
 } // namespace vitasx2

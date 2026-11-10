@@ -1,0 +1,49 @@
+PASS SIF 01 Explicit bus reset clears both command words and both flag words
+PASS SIF 02 EE exposes four exact word registers through physical/KSEG aliases
+PASS SIF 03 IOP aliases share words; holes and wrong-side/fake mappings reject
+PASS SIF 04 Unsupported widths preserve outputs and all shared register state
+PASS SIF 05 EE MSCOM assignment is immediately visible to IOP with all 32 bits
+PASS SIF 06 IOP SMCOM reaches EE; IOP MSCOM writes ignore and unsupported EE SMCOM writes reject
+PASS SIF 07 MSFLG uses EE set / IOP clear across all 65536 low commands
+PASS SIF 08 SMFLG uses IOP set / EE clear across all 65536 low commands
+PASS SIF 09 Mixed flag commands affect only their selected word, never command payloads
+PASS SIF 10 Both CPU attachments own the shared bus and release it without dangling pointers
+PASS SIF 11 CPU resets retain the attachment and peer data; explicit bus reset is separate
+PASS SIF 12 Separate bus instances isolate mailboxes until the CPUs share one attachment
+PASS SIF 13 Unattached CPUs reject SIF access without inventing RAM or output data
+PASS SIF 14 EE LW/LWU retain signs, r0 validation, base aliases and high 64-bit GPR lanes
+PASS SIF 15 EE SW/SWC1 publish low-word/raw FPR bits through all selected aliases
+PASS SIF 16 IOP LW/SW preserve word values and pre-write repeated base/source addressing
+PASS SIF 17 Merge, subword and wide unsupported accesses reject before shared effects
+PASS SIF 18 Both CPUs retain real alignment exceptions, delay EPC/BD and r0 checks
+PASS SIF 19 SIF registers are data-only and cannot be instruction-fetched by either CPU
+PASS SIF 20 Budget-split delay stores publish once; untaken EE likely slots annul writes
+PASS SIF 21 Guest EE command / IOP response / EE acknowledgement completes in 13 and 11 instructions
+PASS SIF 22 Zero work is inert; fixed phases match public step and chunks 1..16
+PASS SIF 23 Polling guest programs also exchange correctly when IOP starts first
+PASS SIF 24 Exchange verifier rejects wrong counts, PCs, flags, payloads, attachment and results
+PASS SIF 25 CTRL aliases expose distinct forced EE/IOP read bits over one raw word
+PASS SIF 26 EE writes assign CTRL bit 8 only; word loads retain LW/LWU extension
+PASS SIF 27 EE CTRL bit 18 queues a coalescing IOP notification without changing stored data
+PASS SIF 28 Unsupported PS1 reset commands reject atomically before any notification
+PASS SIF 29 IOP CTRL selected groups clear on any overlap instead of per-bit XOR
+PASS SIF 30 IOP 0x20/0x80 commands select raw 0x2000 status while preserving EE bit 8
+PASS SIF 31 CTRL partial/merge/wide accesses reject before state or IRQ effects
+PASS SIF 32 IOP CTRL commands never synthesize reverse or local SBUS interrupts
+PASS SIF 33 Stopped CPUs and zero budgets leave queued SBUS notifications untouched
+PASS SIF 34 The next advancing IOP boundary latches source 1 even when IRQ is masked
+PASS SIF 35 SIF requests obey existing IOP IEc/IM2, I_MASK and I_CTRL gates
+PASS SIF 36 Diagnostic SBUS IRQ counts no instruction and preserves BadVAddr
+PASS SIF 37 Guest EE signal drives an IOP RAM handler, response and acknowledgement
+PASS SIF 38 SBUS IRQ selects the installed BEV ROM handler and returns to RAM
+PASS SIF 39 Missing BEV ROM stops after recording the SBUS IRQ once
+PASS SIF 40 Latched source retriggers after RFE even after the bridge queue was consumed
+PASS SIF 41 A new EE signal after guest acknowledgement is retained for a second IRQ
+PASS SIF 42 Queued SBUS entry before an IOP delay slot records BD and replays the branch
+PASS SIF 43 EE delay-slot stores queue only when committed; IOP records its own PC/BD
+PASS SIF 44 Mailbox flags and CTRL reads do not create an SBUS request
+PASS SIF 45 Detaching a port preserves the shared queued request until reconnect
+PASS SIF 46 Bus reset drops queued signals but does not erase already latched IOP STAT
+PASS SIF 47 IRQ exchange matches public step, zero work and chunks 1..32
+PASS SIF 48 IRQ exchange verifier rejects wrong count, event, CTRL, queue and controller state
+SIF SELFTEST 48/48 PASS

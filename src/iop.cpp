@@ -116,6 +116,8 @@ void IopCpu::raise(unsigned exception_code,u32 at,u32 address,Stop reason) {
 bool IopCpu::step() {
     if(stop!=Stop::Running)return false;
     r[0]=0;const u32 at=pc;instruction_in_delay_=delay_slot;
+    // One latched SBUS source, admitted only when this CPU advances a boundary.
+    if(sif_ && sif_->take_iop_request())request_intc(1);
     refresh_interrupt_line();
     // Selected instruction-boundary profile; no scheduler or peripheral latency.
     if(intc_pending() && (cp0.status&0x401)==0x401){code=0;raise(0,at);return stop==Stop::Running;}

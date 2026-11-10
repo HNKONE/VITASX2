@@ -22,7 +22,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.24.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.25.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -41,7 +41,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.24.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.25.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -51,10 +51,10 @@ void controls() {
     line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: seventeen bundled ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
     line(nullptr, "L: built-in boot ROM (no BIOS file needed)");
-    line(nullptr, "DOWN: IOP tests and EE/IOP SIF mailbox exchange (no BIOS needed)");
+    line(nullptr, "DOWN: IOP tests, SIF mailbox and SBUS IRQ exchange (no BIOS needed)");
     line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.24.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.25.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -224,7 +224,7 @@ int main() {
         else if (pressed & SCE_CTRL_LTRIGGER) boot_suite(cpu);
         else if (pressed & SCE_CTRL_UP) rom_probe(cpu);
         else if (pressed & SCE_CTRL_DOWN) {
-            heading("IOP smoke programs and EE/IOP SIF mailbox exchange");
+            heading("IOP smoke programs, SIF mailbox and SBUS IRQ exchange");
             vitasx2::IopCpu iop;
             if(!iop.ready())line(nullptr,"IOP SMOKE FAIL: 2 MiB RAM allocation");
             else {
@@ -242,6 +242,7 @@ int main() {
                 vitasx2::prepare_iop_interrupt_smoke(iop);iop.run(10000);vitasx2::report_iop(iop,line,nullptr);
                 line(nullptr,vitasx2::verify_iop_interrupt_smoke(iop) ? "IOP IRQ SMOKE PASS" : "IOP IRQ SMOKE FAIL");
                 vitasx2::sif_smoke(cpu,iop,line,nullptr);
+                vitasx2::sif_irq_smoke(cpu,iop,line,nullptr);
             }
             controls();
         }

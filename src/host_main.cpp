@@ -39,11 +39,11 @@ int main(int argc, char** argv) {
     using namespace vitasx2;
     Cpu cpu;
     if (!cpu.ready()) { std::fputs("EE RAM allocation failed\n", stderr); return 1; }
-    if(argc>1 && (!std::strcmp(argv[1],"--sif-selftest") || !std::strcmp(argv[1],"--sif-smoke"))) {
-        if(argc!=2){std::fputs("Usage: vitasx2_host --sif-selftest|--sif-smoke\n",stderr);return 1;}
+    if(argc>1 && (!std::strcmp(argv[1],"--sif-selftest") || !std::strcmp(argv[1],"--sif-smoke") || !std::strcmp(argv[1],"--sif-irq-smoke"))) {
+        if(argc!=2){std::fputs("Usage: vitasx2_host --sif-selftest|--sif-smoke|--sif-irq-smoke\n",stderr);return 1;}
         if(!std::strcmp(argv[1],"--sif-selftest"))return sif_self_tests(cpu,print_line,nullptr) ? 0 : 1;
         IopCpu iop;if(!iop.ready())return 1;
-        return sif_smoke(cpu,iop,print_line,nullptr) ? 0 : 1;
+        return (!std::strcmp(argv[1],"--sif-irq-smoke") ? sif_irq_smoke(cpu,iop,print_line,nullptr) : sif_smoke(cpu,iop,print_line,nullptr)) ? 0 : 1;
     }
     if(argc>1 && (!std::strcmp(argv[1],"--iop-boot-smoke") || !std::strcmp(argv[1],"--iop-boot-file-check"))) {
         const bool file=!std::strcmp(argv[1],"--iop-boot-file-check");
