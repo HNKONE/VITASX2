@@ -1,6 +1,6 @@
-# First GIF/GS graphics probe in 0.30.0
+# Selected GIF/GS graphics probe in 0.31.0
 
-This is an original, bounded graphics lab: EE SQ -> selected GIF PACKED A+D ->
+This is an original, bounded graphics lab: EE SQ -> selected GIF PACKED registers ->
 selected GS state -> a fixed 64x64 RGBA software target. It is not a full GS,
 PS2 VRAM/scanout model or a hardware-accurate rasterizer.
 
@@ -21,8 +21,11 @@ work is added to the timed EE ALU benchmark. No hardware interrupt is emitted.
 ## Selected packet profile
 
 NLOOP uses bits 0..14, EOP bit 15, NREG bits 60..63 (zero means 16).
-Only FLG=PACKED, PRE=0, zero reserved/PRIM command fields and A+D descriptor E
-are accepted. Unused descriptor nibbles must be zero. The lab limit is 64
+FLG=PACKED supports PRIM(0), RGBA(1), XYZ2(5), A+D(E), NOP(F). Reserved fields
+and unused descriptor nibbles must be zero. PRE may apply selected PRIM 0/6
+only after the header validates and only for nonzero NLOOP. Non-PRE PRIM bits
+must remain zero. Descriptor index advances only on accepted payloads and
+wraps at NREG. See GIF_PACKED.md for direct wire fields and Q semantics. The lab limit is 64
 loops, at most 1024 payload quadwords per tag. Zero-loop tags are supported.
 Multiple tags may precede EOP. A+D payload is a raw 64-bit value and an 8-bit
 address; remaining high-word bits must be zero in this strict profile.
@@ -59,22 +62,24 @@ An EE LQ/SQ loop reads an original packet from RAM and sends it to GIF. It sets
 state, paints background, three overlapping colored sprites and a yellow point.
 Host code does not copy a prepared image as a substitute for guest execution.
 
-Expected GIF SMOKE PASS: EE=132 instructions, fault PC=0010002c,
+The retained original A+D probe expects GIF SMOKE PASS: EE=132 instructions, fault PC=0010002c,
 v0 low=00c00300/high=5, 21 quadwords, one tag/EOP, 20 A+D writes,
 remaining=0, nine vertices/five primitives, 6145 pixel writes. Every pixel is
 checked against an independent coordinate/color reference. FNV-1a over RGBA
 bytes in row order is e806e93d. Test preview is a nearest-neighbor enlargement
 of the actual host framebuffer, not a Vita screenshot.
 
-LEFT on Vita verifies the probe, gets the current native display framebuffer
+LEFT on Vita now verifies the mixed packed-register probe in GIF_PACKED.md,
+gets the current native display framebuffer
 and copies the target at 4x scale to a 256x256 area. GIF DISPLAY READY means
 the blit was submitted; actual console display still requires device testing.
-There should be red, green, blue rectangles and one yellow point on dark gray.
+In 0.31.0 expect orange/purple/teal rectangles and one white point. The old
+red/green/blue/yellow A+D image was confirmed by the supplied Vita photo.
 CROSS/CIRCLE/other normal controls replace the demo screen; START exits.
 
 Host: --gif-selftest, --gif-smoke, --gif-ppm FILE. The PPM exports native
 64x64 RGB after the same guest probe, without changing graphics state.
-24 GIF groups are separate from EE=370, IOP=168 and SIF=64; CTest=39.
+40 GIF groups are separate from EE=370, IOP=168 and SIF=64; CTest=40.
 Tests cover all register/packet boundaries, NREG=16, malformed data atomicity,
 SCISSOR/offset/mask/coverage, SQ aliases/lane/slot behavior, ownership/reset,
 public step/budgets 1..32 and independent pixel/verifier negative controls.
@@ -86,6 +91,9 @@ Selected PCSX2 revision 8253ca6ca3508347b09bae31112be734214127b6:
 - [GS/GSRegs.h](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/GS/GSRegs.h): GIFTag and selected GS register IDs/fields.
 - [Gif.h](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Gif.h): NLOOP/EOP/PRE/FLG/NREG definitions.
 - [HwWrite.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/HwWrite.cpp): quadword FIFO page 06 dispatch to WriteFIFO_GIF.
+
+Additional primary reference for packed fields, Q and PRE/NLOOP handling:
+[GSState.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/GS/GSState.cpp).
 
 No upstream renderer, DMA/GIF engine, shader, VRAM implementation or game
 content is imported. Strict subset limits, reset lifecycle and rendering are

@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.31.0 — 2026-11-10
+
+- Extend selected GIF PACKED descriptors to PRIM, RGBA, XYZ2, A+D and NOP,
+  with saved descriptor word/index and correct NREG cycling across SQ calls.
+- Validate complete headers before applying PRE PRIM 0/6. Zero-loop PRE leaves
+  GS state/pending vertices untouched. Strict unsupported mode/field rejection
+  and transactional quadword retry remain; prior accepted prefixes are kept.
+- Decode separate RGBA/XY lanes, use packed Q=1.0 without STQ, keep direct NOP
+  payload ignored, reject XYZ padding/subpixel/Z/ADC before effects. Track
+  payloads, A+D subset and PRE separately; original A+D probe remains intact.
+- Add a three-tag guest packet: AD setup, PRE sprite loop, direct PRIM point.
+  138 EE instructions, 22 quadwords, 19 payloads/4 AD/1 PRE, five primitives,
+  6273 pixel writes. All 4096 pixels match reference, hash a5795375.
+- LEFT shows orange/purple/teal rectangles and white point; host adds
+  --gif-packed-smoke/--gif-packed-ppm. Original red/green/blue probe retained.
+- Add 16 GIF groups (40 total) covering mixed cycles, PRE ordering/zero loops,
+  atomic tags, every RGBA byte, Q independence, reserved lanes, XYZ clipping,
+  unsupported ADC, NOP, pause/reset, SQ/slots, budgets and negative controls.
+  EE=370, IOP=168, SIF=64; CTest=40. VPK 03.10, title HNKVITA02,
+  log test-0.31.0.log. Previous files, images, branches and VPKs retained.
+- No new texture/depth/blending, DMA/path arbitration, full GS VRAM/scanout,
+  hardware timing, ADC skip or game boot support is claimed.
+
+Device feedback for 0.30.0: exact 370 EE / 168 IOP / 64 SIF / 24 GIF host
+matches, 17 EE ELFs, IOP ELF, boot and all smokes passed. Graphics output
+exactly matches host counters/hash e806e93d; supplied Vita photo confirms
+red/green/blue rectangle placement and yellow point. Median EE 4.120 MIPS
+(242714 us), range 4.117–4.124 (242468–242867 us), about -0.14% from 0.29.0.
+Version 0.31.0 awaits Vita testing.
+
 ## 0.30.0 — 2026-11-10
 
 - Add optional shared-owned GIF/GS device attached after cold CPU state.
@@ -26,7 +56,7 @@
 Device feedback for 0.29.0: exact 370 EE / 168 IOP / 64 SIF host matches;
 all 17 EE ELFs, IOP ELF, boot and smokes passed. IOP ELF=10 instructions,
 v0=12345679. EE median 4.126 MIPS (242382 us), range 4.123–4.131
-(242094–242525 us), about -0.06% from 0.28.0. Version 0.30.0 awaits Vita testing.
+(242094–242525 us), about -0.06% from 0.28.0. Version 0.30.0 device/photo results are recorded above.
 
 ## 0.29.0 — 2026-11-10
 

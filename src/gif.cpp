@@ -11,23 +11,52 @@ void GifGs::reset() {
     pixels_.fill(0xff000000);regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
     regs_[0x40]=(u64(63)<<16)|(u64(63)<<48);
     remaining_=0;eop_=open_=vertex_=false;first_x_=first_y_=0;
+    nreg_=reg_index_=0;descriptors_=0;ad_writes_=pre_updates_=0;
     qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=0;
 }
 bool GifGs::push(u64 low,u64 high) {
     if(!remaining_) {
         const unsigned loops=unsigned(low&0x7fff),encoded=unsigned(low>>60),nreg=encoded ? encoded:16;
-        // Only PACKED A+D, no PRE/PRIM or reserved tag command fields.
-        if((low&0x0fffffffffff0000ULL) || loops>max_loops)return false;
-        for(unsigned n=0;n<nreg;++n)if(((high>>(4*n))&15)!=0xe)return false;
+        const bool pre=(low&(u64(1)<<46))!=0;const unsigned prim=unsigned((low>>47)&0x7ff);
+        // Keep reserved fields/other modes strict. PRE is applied only after
+        // the entire header validates, and never for a zero-loop tag.
+        if((low&0x0c003fffffff0000ULL) || loops>max_loops || (!pre && prim) || (pre && prim!=0 && prim!=6))return false;
+        for(unsigned n=0;n<nreg;++n){const unsigned reg=unsigned((high>>(4*n))&15);
+            if(reg!=0 && reg!=1 && reg!=5 && reg!=0xe && reg!=0xf)return false;}
         if(nreg<16 && (high>>(4*nreg)))return false;
+        if(pre && loops){write_register(0,prim);++pre_updates_;}
+        nreg_=nreg;reg_index_=0;descriptors_=high;
         remaining_=loops*nreg;eop_=(low&0x8000)!=0;open_=true;++qwords_;++tags_;
         if(!remaining_ && eop_){++packets_;open_=false;}
         return true;
     }
-    if((high&~u64(0xff)) || !write_register(u8(high),low))return false;
+    const unsigned descriptor=unsigned((descriptors_>>(4*reg_index_))&15);
+    if(!write_packed(descriptor,low,high))return false;
+    if(descriptor==0xe)++ad_writes_;
+    reg_index_=(reg_index_+1)%nreg_;
     ++qwords_;++writes_;--remaining_;
     if(!remaining_ && eop_){++packets_;open_=false;}
     return true;
+}
+bool GifGs::write_packed(unsigned descriptor,u64 low,u64 high) {
+    switch(descriptor) {
+    case 0: return !high && !(low&~u64(0x7ff)) && write_register(0,low);
+    case 1: {
+        constexpr u64 mask=0x000000ff000000ffULL;
+        if((low&~mask) || (high&~mask))return false;
+        const u32 rgba=u32(low&255)|(u32((low>>32)&255)<<8)|(u32(high&255)<<16)|(u32((high>>32)&255)<<24);
+        // No STQ in this subset: packed Q is 1.0, independent of A+D RGBAQ.
+        return write_register(1,(u64(0x3f800000)<<32)|rgba);
+    }
+    case 5:
+        // X/Y occupy separate 32-bit lanes. Z and ADC are unsupported here;
+        // reject before touching vertices rather than silently drawing a skip.
+        if((low&~0x0000ffff0000ffffULL) || high)return false;
+        return write_register(5,(low&0xffff)|(((low>>32)&0xffff)<<16));
+    case 0xe:return !(high&~u64(0xff)) && write_register(u8(high),low);
+    case 0xf:return true;
+    default:return false;
+    }
 }
 void GifGs::pixel(int x,int y) {
     const u64 scissor=regs_[0x40];

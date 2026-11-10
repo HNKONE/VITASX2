@@ -21,7 +21,7 @@ u32 reference(unsigned x,unsigned y) {
     return p;
 }
 std::vector<u64> device_state(const GifGs& d) {
-    std::vector<u64> v={d.remaining(),d.packet_open(),d.vertex_pending(),d.qwords(),d.tags(),d.packets(),d.writes(),d.vertices(),d.primitives(),d.pixel_writes(),d.checksum()};
+    std::vector<u64> v={d.remaining(),d.register_count(),d.register_index(),d.descriptors(),d.ad_writes(),d.pre_updates(),d.packet_open(),d.vertex_pending(),d.qwords(),d.tags(),d.packets(),d.writes(),d.vertices(),d.primitives(),d.pixel_writes(),d.checksum()};
     for(u64 r:d.registers())v.push_back(r);
     for(u32 p:d.pixels())v.push_back(p);
     return v;
@@ -60,7 +60,7 @@ bool verify_gif_smoke(const Cpu& c,const GifGs& d) {
         || c.cp0.status || c.cp0.cause || c.cp0.epc || c.cp0.bad_vaddr || c.GPR.r[0].UD[0] || c.GPR.r[0].UD[1]
         || c.GPR.r[10].UD[0] || d.registers()[0]!=0 || d.registers()[1]!=0xff60e8f0 || d.registers()[5]!=xy(48,12)
         || d.registers()[0x18]!=0 || d.registers()[0x4c]!=0x10000 || d.remaining() || d.packet_open() || d.vertex_pending() || d.qwords()!=21 || d.tags()!=1 || d.packets()!=1
-        || d.writes()!=20 || d.vertices()!=9 || d.primitives()!=5 || d.pixel_writes()!=6145)return false;
+        || d.writes()!=20 || d.ad_writes()!=20 || d.pre_updates()!=0 || d.vertices()!=9 || d.primitives()!=5 || d.pixel_writes()!=6145)return false;
     for(unsigned y=0;y<64;++y)for(unsigned x=0;x<64;++x)if(d.pixels()[y*64+x]!=reference(x,y))return false;
     return true;
 }
@@ -69,7 +69,7 @@ bool gif_smoke(Cpu& c,const std::shared_ptr<GifGs>& d,Emit emit,void* context) {
     report_cpu(c,emit,context);char line[190];
     if(d){std::snprintf(line,sizeof(line),"GIF qwords=%llu tags=%llu EOP=%llu AD=%llu remaining=%u; GS primitives=%llu pixels=%llu hash=%08x",
         static_cast<unsigned long long>(d->qwords()),static_cast<unsigned long long>(d->tags()),static_cast<unsigned long long>(d->packets()),
-        static_cast<unsigned long long>(d->writes()),d->remaining(),static_cast<unsigned long long>(d->primitives()),static_cast<unsigned long long>(d->pixel_writes()),d->checksum());emit(context,line);}
+        static_cast<unsigned long long>(d->ad_writes()),d->remaining(),static_cast<unsigned long long>(d->primitives()),static_cast<unsigned long long>(d->pixel_writes()),d->checksum());emit(context,line);}
     const bool ok=ready && verify_gif_smoke(c,*d);emit(context,ok ? "GIF SMOKE PASS":"GIF SMOKE FAIL");return ok;
 }
 bool gif_self_tests(Cpu& c,Emit emit,void* context) {
@@ -97,11 +97,11 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
         loops &= d->writes()==64*nr && d->packets()==1;}
     check("All NREG counts accept bounded NLOOP up to 64 and consume at most 1024 payloads",loops);
 
-    bool reject=true;for(u64 bad:{tag(65),tag()|(u64(1)<<16),tag()|(u64(1)<<46),tag()|(u64(6)<<47),tag()|(u64(1)<<58),tag()|(u64(2)<<58),tag()|(u64(3)<<58)}) {
+    bool reject=true;for(u64 bad:{tag(65),tag()|(u64(1)<<16),tag()|(u64(1)<<46)|(u64(7)<<47),tag()|(u64(6)<<47),tag()|(u64(1)<<58),tag()|(u64(2)<<58),tag()|(u64(3)<<58)}) {
         d->reset();const auto before=device_state(*d);reject &= !d->push(bad,0xe) && device_state(*d)==before;
     }
-    for(u64 desc:{u64(1),u64(0xee),u64(0),u64(0xf)}){d->reset();const auto before=device_state(*d);reject &= !d->push(tag(),desc) && device_state(*d)==before;}
-    check("Unsupported modes, PRE/reserved fields, descriptors and oversized loops reject atomically",reject);
+    for(u64 desc:{u64(2),u64(0xee),u64(3),u64(4)}){d->reset();const auto before=device_state(*d);reject &= !d->push(tag(),desc) && device_state(*d)==before;}
+    check("Unsupported modes, PRIM/reserved fields, descriptors and oversized loops reject atomically",reject);
 
     d->reset();bool empty=d->push(tag(0),0xe) && d->packets()==1 && !d->remaining() && !d->writes();
     empty &= d->push(tag(0,1,false),0xe) && d->packet_open() && d->packets()==1;
@@ -191,7 +191,8 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     prepare_gif_smoke(c,d);c.run(1000);ad(*d,1,0xff000000);ad(*d,5,xy(48,12));negative &= !verify_gif_smoke(c,*d);
     prepare_gif_smoke(c,d);c.run(1000);
     check("Graphics verifier rejects wrong CPU lanes/count, attachment, stream count and image",negative && verify_gif_smoke(c,*d));
+    const auto packed=gif_packed_tests(c,d,emit,context,total);passed+=packed.passed;total+=packed.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"GIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS":"FAIL");emit(context,summary);
-    return passed==total && total==24;
+    return passed==total && total==40;
 }
 } // namespace vitasx2

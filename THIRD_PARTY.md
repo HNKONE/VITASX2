@@ -228,3 +228,14 @@ GIF transfer engine, rasterizer, shader, VRAM layout or DMA code is imported.
 Strict command rejection, integer half-open rectangles, fixed target/reset
 policy, reference image and native Vita blit are original lab implementation.
 This profile is not a hardware-accurate GS renderer or game compatibility claim.
+
+
+## Direct GIF PACKED registers in 0.31.0
+
+Separately written PRIM/RGBA/XYZ2/NOP payload conversion, mixed descriptor
+cycling and PRE validation use pinned GS/GSRegs.h wire fields and GSState.cpp
+GIFPackedRegHandlerRGBA/XYZ2 plus Transfer handling (nonempty-tag Q=1.0 and
+PRE; zero-loop tags do not apply PRE). No upstream function is imported.
+STQ, nonzero Z and ADC skip remain outside this strict lab profile. The new
+guest packet, reference image and tests are original. The prior Vita photo
+was inspected for shape/display confirmation and is not copied into the repo.

@@ -7,4 +7,8 @@ bool gif_self_tests(Cpu& cpu,Emit emit,void* context);
 bool prepare_gif_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device);
 bool verify_gif_smoke(const Cpu& cpu,const GifGs& device);
 bool gif_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
+TestStats gif_packed_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context,unsigned first_index);
+bool prepare_gif_packed_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device);
+bool verify_gif_packed_smoke(const Cpu& cpu,const GifGs& device);
+bool gif_packed_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
 } // namespace vitasx2
