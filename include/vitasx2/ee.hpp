@@ -8,6 +8,7 @@
 namespace vitasx2 {
 class SifRegisters;
 class GifGs;
+class GifDma;
 using u8 = std::uint8_t;
 using u16 = std::uint16_t;
 using u32 = std::uint32_t;
@@ -94,6 +95,8 @@ public:
     std::shared_ptr<SifRegisters> sif() const {return sif_;}
     void attach_gif(const std::shared_ptr<GifGs>& device){gif_=device;}
     std::shared_ptr<GifGs> gif() const {return gif_;}
+    void attach_gif_dma(const std::shared_ptr<GifDma>& device){gif_dma_=device;}
+    std::shared_ptr<GifDma> gif_dma() const {return gif_dma_;}
     bool step();
     Stop run(u64 budget);
 
@@ -146,5 +149,6 @@ private:
     // Optional bus ownership follows rare state, preserving hot CPU offsets.
     std::shared_ptr<SifRegisters> sif_;
     std::shared_ptr<GifGs> gif_;
+    std::shared_ptr<GifDma> gif_dma_;
 };
 } // namespace vitasx2

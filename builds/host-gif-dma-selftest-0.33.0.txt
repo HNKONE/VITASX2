@@ -1,0 +1,25 @@
+PASS DMA 01 Optional DMA attachment starts with five zero registers and no work
+PASS DMA 02 Five exact word registers and completed starts share physical/KSEG aliases
+PASS DMA 03 Holes, other channels, TADR and fake aliases remain unmapped
+PASS DMA 04 Subword/wide and misaligned host accesses reject without effects
+PASS DMA 05 Only selected global DMAE bit is accepted
+PASS DMA 06 MADR selects aligned physical main RAM without scratch/ROM/MMIO/SPR aliases
+PASS DMA 07 QWC has an explicit 1024-quadword bound with transactional rejects
+PASS DMA 08 Unselected DIR/chain/interleave/tag/stall bits reject before starting
+PASS DMA 09 Disabled and zero-QWC starts reject rather than fake queue/wrap behavior
+PASS DMA 10 Start requires an owned GIF target and preserves the prepared request on failure
+PASS DMA 11 Whole source span validates before reading or committing a prefix
+PASS DMA 12 Guest SW starts normal RAM to GIF and LW observes completed registers
+PASS DMA 13 STAT channel-2 flag is sticky W1C; IRQ mask writes remain unsupported
+PASS DMA 14 A second completed transfer advances totals and reasserts the flag
+PASS DMA 15 Late bad GIF value rolls back the entire request including earlier raster writes
+PASS DMA 16 Packet and half-pair parser state continue across sixteen separate DMA requests
+PASS DMA 17 Final physical RAM quadword transfers with one-past-end final MADR
+PASS DMA 18 Maximum bounded request completes 1024 zero-loop tags without wrap
+PASS DMA 19 DMA reads leave source RAM unchanged; CPU reset retains owned device state
+PASS DMA 20 Explicit DMA reset clears only controller state, retaining GIF pixels
+PASS DMA 21 Merge/LQ/SQ cannot perform hidden DMA word read-modify-write or partial starts
+PASS DMA 22 Failed start in a delay slot is atomic; misaligned SW retains AdES diagnostics
+PASS DMA 23 Normal DMA guest matches public step and budgets 1..20 with zero/stopped preservation
+PASS DMA 24 Verifier rejects wrong CPU work/readback, missing attachment and cleared completion
+DMA SELFTEST 24/24 PASS

@@ -65,10 +65,12 @@ checked by a separate coordinate/color oracle; RGBA FNV hash=592cff65.
 LEFT verifies GIF REGLIST SMOKE PASS and displays yellow/blue/pink rectangles
 and an isolated cyan point, using the existing 4x native blit. The reference
 PNG is an enlargement of the actual host target, not a Vita photo. Physical
-display confirmation for 0.32.0 is still pending. Host options:
+display for 0.32.0 was confirmed by the supplied log (hash 592cff65) and
+photo. In 0.33.0 LEFT reuses this packet via GIF_DMA.md. Host options:
 --gif-reglist-smoke and --gif-reglist-ppm FILE. Old A+D/PACKED commands remain.
 
-16 new groups bring GIF to 56; CTest=41, EE=370, IOP=168, SIF=64. They cover
+In 0.32.0, 16 new groups bring GIF to 56; CTest=41. Current CTest=43
+with 24 separate DMA groups; EE=370, IOP=168, SIF=64. They cover
 half order, odd-NREG cross-loop pairs, final padding, ignored PRE, all NREG
 counts/bounds, malformed headers, first/second-value atomic rejection including
 raster writes, prefix retry, Q, NOP, SQ aliases/slots, public step/budgets
@@ -83,5 +85,5 @@ PCSX2 revision 8253ca6ca3508347b09bae31112be734214127b6:
 
 Parser, selected rejection policy, packet, target and tests are separately
 written code. No upstream transfer engine, renderer or new dependency is
-imported. DMA/path arbitration, GS VRAM/scanout, hardware timing and game
+imported. Asynchronous DMA/path arbitration, GS VRAM/scanout, hardware timing and game
 boot remain outside scope.

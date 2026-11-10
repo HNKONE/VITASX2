@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.33.0 — 2026-11-10
+
+- Add optional owned synchronous normal-mode GIF DMA lab, exact word
+  D2_CHCR/MADR/QWC and D_CTRL/D_STAT with KSEG register aliases. Select only
+  physical aligned RAM, DMAE=1, CHCR=101 and 1..1024 QWC; reject disabled,
+  zero-count, other fields/modes, wide/merge and unsupported source regions.
+- Stage each whole request once against current GIF state before commit.
+  Late bad payloads preserve controller and image; successful starts advance
+  MADR, clear QWC/STR, latch channel-2 W1C completion and accumulate counters.
+  Existing direct-SQ parser/raster paths remain. No timed-loop poll is added.
+- LEFT uses an original 17-instruction SW/LW guest to send the unchanged
+  0.32.0 16-quadword packet and read completion. Final CHCR=1, MADR=00101100,
+  QWC=0, CTRL=1, STAT=4. All pixels match the independent oracle, hash 592cff65.
+- Add 24 separate DMA test groups and --gif-dma-selftest/--gif-dma-smoke.
+  CTest=43; EE=370, IOP=168, SIF=64, GIF=56 unchanged. Include transactional
+  late raster failure, source ends/max count, split packets, aliases/widths,
+  reset, CPU merge/slot/alignment behavior, replay budgets and negatives.
+- VPK 03.30, title HNKVITA02, log test-0.33.0.log. Preserve prior VPKs,
+  images and guest payloads. No asynchronous DMA, chain/MFIFO, DMAC IRQ,
+  bus/cache timing, new raster features, GS VRAM/scanout or game boot added.
+
+Device feedback for 0.32.0: exact 370 EE / 168 IOP / 64 SIF / 56 GIF host
+matches, all 17 EE ELF/IOP ELF/boot/smoke tests pass. REGLIST matches host:
+102 instructions, 16 quadwords, 6293 pixel writes, hash 592cff65. Supplied
+photo confirms yellow/blue/pink rectangle placement and cyan point. Median
+EE 4.115 MIPS (243000 us), range 4.114–4.118 (242851–243073 us), about
+-0.10% from 0.31.0. Version 0.33.0 awaits Vita DMA testing.
+
+
 ## 0.32.0 — 2026-11-10
 
 - Add selected FLG=1 REGLIST PRIM/RGBAQ/XYZ2/NOP, two raw 64-bit values per
@@ -25,7 +54,7 @@ matches; all 17 EE ELFs, IOP ELF, boot and smokes pass. PACKED guest output
 matches host (138 instructions, 22 quadwords, 6273 pixel writes, hash a5795375).
 Supplied Vita photo confirms orange/purple/teal rectangle placement/overlap
 and white point. EE median 4.119 MIPS (242758 us), range 4.116–4.124
-(242470–242926 us), about -0.02% from 0.30.0. Version 0.32.0 awaits Vita testing.
+(242470–242926 us), about -0.02% from 0.30.0. Version 0.32.0 device/photo results are recorded above.
 
 
 ## 0.31.0 — 2026-11-10

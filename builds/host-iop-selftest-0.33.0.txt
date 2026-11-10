@@ -1,0 +1,169 @@
+PASS IOP 01 Independent 32-bit CPU and zeroed 2 MiB lab reset
+PASS IOP 02 8 MiB windows mirror four 2 MiB banks; fake aliases and spans reject
+PASS IOP 03 Host memory is little-endian and rejects invalid widths transactionally
+PASS IOP 04 ADDIU wrap, LUI, sign-extended comparisons and unsigned logical immediates
+PASS IOP 05 Eight register ALU forms, repeated destinations and immutable r0
+PASS IOP 06 Six shifts, every count 0..255 and explicit arithmetic sign fill
+PASS IOP 07 MULT/MULTU retain full 64-bit products in separate 32-bit HI/LO
+PASS IOP 08 DIV/DIVU negative remainders, zero divisors and INT_MIN/-1
+PASS IOP 09 HI/LO move forms and zero destination
+PASS IOP 10 Five loads use selected immediate visibility and correct 32-bit signs
+PASS IOP 11 SB/SH/SW modify only selected bytes and preserve guards
+PASS IOP 12 BEQ/BNE taken and untaken paths both execute their delay slot
+PASS IOP 13 Signed branches and REGIMM links, including untaken link forms
+PASS IOP 14 J/JAL/JR/JALR link addresses and pre-write target when rd=rs
+PASS IOP 15 Data/fetch alignment stops before effects, including zero destinations
+PASS IOP 16 Unimplemented MMIO/ROM and out-of-window accesses never read zero or alias RAM
+PASS IOP 17 Malformed/reserved and unsupported coprocessor forms reject before writes
+PASS IOP 18 Branch in delay slot stops without a nested link or target
+PASS IOP 19 Zero/single-step budgets span delay slots and stopped CPUs stay stopped
+PASS IOP 20 Instruction fetch works through every RAM mirror and across a bank wrap
+PASS IOP 21 IOP RAM/register operations leave the existing EE state untouched
+PASS IOP 22 Original IOP smoke: 409 instructions, sum=5050 and RAM loads/stores
+PASS IOP 23 IOP smoke verifier rejects wrong count, PC, stop, register and memory
+PASS IOP 24 IOP smoke stays identical across 409 one-instruction budgets
+PASS IOP 25 CP0 lab reset clears exception state; PRId reads 0x1f
+PASS IOP 26 MFC0 selected registers preserve raw 32-bit values and r0
+PASS IOP 27 MTC0 Status/EPC accept zero sources, high bits and repeated transfers
+PASS IOP 28 Unsupported CP0 selectors and noncanonical encodings stop before writes
+PASS IOP 29 RFE all 64 KU/IE stacks preserves high Status bits and does not jump
+PASS IOP 30 JR EPC with RFE in its delay slot resumes across one-instruction budgets
+PASS IOP 31 SYSCALL diagnostic entry records Cause/EPC and pushes KU/IE
+PASS IOP 32 SYSCALL accepts its software code field without altering the exception code
+PASS IOP 33 SYSCALL to RAM handler then JR/RFE returns the expected result
+PASS IOP 34 Taken and untaken delay-slot SYSCALL records branch EPC and discards its target
+PASS IOP 35 Nested R3000A exceptions overwrite EPC, clear stale BD and push Status again
+PASS IOP 36 BEV selects BFC00180; missing ROM stops on fetch without another exception
+PASS IOP 37 ADD/ADDI/SUB exact valid boundaries, source aliases and r0
+PASS IOP 38 Overflow traps before destination writes, including zero and aliased registers
+PASS IOP 39 Overflow in a branch slot dispatches with BD and leaves destination unchanged
+PASS IOP 40 Misaligned LH/LHU/LW/SH/SW records AdEL/AdES without register or memory effects
+PASS IOP 41 Unaligned JR target faults on fetch without counting another instruction
+PASS IOP 42 Misaligned load to r0 in an untaken branch slot keeps BadVAddr/EPC/BD
+PASS IOP 43 Unmapped MMIO/ROM remains diagnostic without fabricated CP0 exceptions
+PASS IOP 44 Zero budgets and stopped CPUs never enter an exception handler
+PASS IOP 45 System smoke matches uninterrupted execution for every budget 1..12
+PASS IOP 46 Handler CP0 writes and RFE preserve the immutable last-event snapshot
+PASS IOP 47 System verifier rejects wrong count, PC, Status, result and exception metadata
+PASS IOP 48 RAM mirrors retain virtual EPC and resume through the common exception vector
+PASS IOP 49 ROM exact-size install preserves CPU, exception and RAM state
+PASS IOP 50 ROM physical/KSEG0/KSEG1 aliases share little-endian bytes
+PASS IOP 51 ROM exact boundaries, oversized spans, widths and fake aliases reject atomically
+PASS IOP 52 Host ROM writes cannot modify any alias or fall through to RAM
+PASS IOP 53 Lab reset retains ROM while clearing RAM, CP0 and last-event state
+PASS IOP 54 Explicit unload removes every ROM alias
+PASS IOP 55 Rejected ROM sizes and null input preserve installed bytes and CPU state
+PASS IOP 56 ROM installation owns its bytes and valid replacement is transactional
+PASS IOP 57 ROM fetch/JR slots, final word and next-region RAM/unmapped rules
+PASS IOP 58 ROM LB/LBU/LH/LHU/LW retain signs, r0 checks and base/destination aliases
+PASS IOP 59 ROM SB/SH/SW stop diagnostically without changing ROM, RAM or CP0
+PASS IOP 60 Misaligned ROM loads/stores keep real AdEL/AdES and delay-slot EPC/BD
+PASS IOP 61 Unsupported doubleword ROM operations stop without partial effects
+PASS IOP 62 BEV SYSCALL enters ROM handler and JR/RFE resumes RAM
+PASS IOP 63 ROM delay-slot handler discards the branch target and returns after the slot
+PASS IOP 64 Missing ROM rejects boot reset without mutating CPU or RAM
+PASS IOP 65 Boot reset selects BFC00000, BEV, vector mode and zero CPU/RAM state
+PASS IOP 66 Repeated boot reset retains immutable ROM and reruns the ROM-to-RAM copy
+PASS IOP 67 Original IOP boot smoke completes copy, BEV exception and JR/RFE in 44 instructions
+PASS IOP 68 IOP boot matches uninterrupted execution for every work budget 1..48
+PASS IOP 69 Zero budgets preserve boot entry and stopped boot CPUs stay stopped
+PASS IOP 70 Nested ROM SYSCALL entries stay bounded and update the last-event EPC
+PASS IOP 71 Boot verifier rejects wrong count, PC, Status, RAM, vector and absent ROM
+PASS IOP 72 Installed ROM does not override RAM exception selection when BEV is clear
+PASS IOP 73 INTC lab/boot reset clears STAT, MASK, CTRL and raw IP2
+PASS IOP 74 INTC exact 32-bit registers share physical/KSEG aliases without holes or fake views
+PASS IOP 75 I_STAT AND acknowledgement covers all low-half commands and never synthesizes IRQs
+PASS IOP 76 I_MASK assigns full words instead of EE-style XOR; all 65536 low values
+PASS IOP 77 I_CTRL bus read returns and clears full control; host inspection is non-consuming
+PASS IOP 78 Synthetic requests latch bits 0..31, coalesce and reject invalid indices
+PASS IOP 79 LW INTC aliases and r0/base aliases retain read side effects and raw word values
+PASS IOP 80 SW uses selected IOP AND/assignment semantics through all aliases
+PASS IOP 81 Unsupported widths and merge accesses reject without consuming CTRL or partial writes
+PASS IOP 82 Misaligned LW/SW preserve real AdEL/AdES, delay EPC/BD and controller state
+PASS IOP 83 MMIO is never executable or RAM-mapped; fetch cannot consume I_CTRL
+PASS IOP 84 IRQ gates cover IEc, IM2, overlap, full CTRL, KU modes and BEV vectors
+PASS IOP 85 Diagnostic IRQ counts no instruction, preserves BadVAddr and records ExcCode zero
+PASS IOP 86 IRQ smoke acknowledges I_STAT and JR/RFE resumes the interrupted instruction
+PASS IOP 87 BEV IRQ enters the original ROM handler, acknowledges and returns to RAM
+PASS IOP 88 Missing BEV ROM faults on fetch after recording one IRQ only
+PASS IOP 89 Unacknowledged level retriggers after RFE within bounded step attempts
+PASS IOP 90 LW to r0 consumes I_CTRL in a handler, leaving STAT latched without retrigger
+PASS IOP 91 IRQ before a delay slot records BD/EPC; return replays the branch once
+PASS IOP 92 CTRL activation in a completed slot delivers at its target without BD
+PASS IOP 93 Pending IP2 is retained in synchronous exceptions while IEc blocks IRQ entry
+PASS IOP 94 Zero/stopped budgets block IRQ; boundary entry precedes an unmapped fetch
+PASS IOP 95 IRQ smoke matches public step and every work budget 1..24
+PASS IOP 96 IRQ verifier rejects wrong count, PC, controller, event and result state
+PASS IOP 97 LWL routes bytes at all four offsets and preserves untouched GPR lanes
+PASS IOP 98 LWR routes bytes at all four offsets and preserves untouched GPR lanes
+PASS IOP 99 SWL routes bytes at all four offsets and preserves neighboring RAM bytes
+PASS IOP 100 SWR routes bytes at all four offsets and preserves neighboring RAM bytes
+PASS IOP 101 Merge byte oracle covers every 8-bit value in every memory/register lane
+PASS IOP 102 All four RAM mirrors and physical/KSEG aliases share merge bytes
+PASS IOP 103 Signed immediates and wrapping effective-address addition retain byte selection
+PASS IOP 104 Repeated base/destination/source captures the pre-write address and register
+PASS IOP 105 Merge loads to r0 still read valid backing; merge stores from r0 write zeros
+PASS IOP 106 Invalid backing, including r0, stops at the effective address without fake AdEL/AdES
+PASS IOP 107 LWL/LWR pairs reconstruct unaligned words in either instruction order
+PASS IOP 108 SWL/SWR pairs write exactly four unaligned bytes in either order
+PASS IOP 109 A pair is two transactions: completed first half survives a second-half window fault
+PASS IOP 110 Separate pair accesses may cross a RAM mirror edge
+PASS IOP 111 ROM merge loads work at the final word through all aliases; stores preserve ROM
+PASS IOP 112 ROM-edge pair faults preserve prior merge; absent ROM never reads zero
+PASS IOP 113 Every INTC merge rejects before consuming CTRL, acknowledging STAT or changing MASK
+PASS IOP 114 SIF mailbox/flags/CTRL merges reject without register or IRQ effects
+PASS IOP 115 Successful unaligned merges commit in budget-split branch delay slots
+PASS IOP 116 Unmapped merge in a delay slot preserves diagnostic BD and untouched CP0
+PASS IOP 117 Merge results are immediately visible in the selected interpreter load profile
+PASS IOP 118 Original unaligned copy smoke preserves guards and finishes in 18 instructions
+PASS IOP 119 Merge smoke agrees with public step, stopped/zero work and budgets 1..24
+PASS IOP 120 Merge verifier rejects wrong counts, results, PCs, guard bytes and copied bytes
+PASS IOP 121 Reset zeroes the complete selected 4 KiB IOP local page
+PASS IOP 122 Local host reads/writes support only 1/2/4 little-endian bytes
+PASS IOP 123 Physical/KSEG aliases share exactly one bounded writable local page
+PASS IOP 124 Neighbor pages, fake aliases and crossing spans reject atomically
+PASS IOP 125 Every byte value survives all local aliases at both page edges
+PASS IOP 126 Host inspection allows unaligned spans wholly inside the local page
+PASS IOP 127 Guest local scalar loads preserve sign/zero rules, r0 and repeated base registers
+PASS IOP 128 Guest local stores preserve unrelated bytes and capture old source/base values
+PASS IOP 129 Misaligned local scalar access keeps AdEL/AdES, r0 validation and delay EPC/BD
+PASS IOP 130 All four local merge commands agree with an independent byte-routing oracle
+PASS IOP 131 Local merge pairs retain a completed first half when the next page is absent
+PASS IOP 132 Local paired loads/stores work in either order and preserve neighboring bytes
+PASS IOP 133 The local page is separate from main RAM and never extends into the neighboring device page
+PASS IOP 134 CPU reset clears local bytes while retaining installed ROM and the shared bus
+PASS IOP 135 Boot reset clears local memory on success; absent-ROM rejection preserves it
+PASS IOP 136 Rejected or successful ROM installation does not overwrite local memory
+PASS IOP 137 Main RAM, installed ROM and local backing retain independent payloads
+PASS IOP 138 Local data accesses never consume I_CTRL, alter SIF words or admit a queued signal
+PASS IOP 139 The selected interpreter fetch profile can execute page-0 backing through all aliases
+PASS IOP 140 Fetch at the local page edge stops at the unmapped next page without wrap
+PASS IOP 141 Guest call uses a guarded local stack and returns correctly in 16 instructions
+PASS IOP 142 Local stack smoke matches public step, zero/stopped work and budgets 1..24
+PASS IOP 143 An IRQ handler saves/restores through local stack while acknowledging INTC
+PASS IOP 144 Local smoke verifier rejects wrong work, SP, guard, saved return and restored RA
+PASS IOP 145 IOP ELF success resets core/local/BSS, clears ROM and preserves shared SIF ownership/data
+PASS IOP 146 Bulk IOP copy is main-RAM-only, alias-aware and atomic on invalid source/span
+PASS IOP 147 Every truncated header rejects without changing CPU/RAM/local/ROM/SIF
+PASS IOP 148 Wrong ELF identity, class, endian, version and OS ABI reject transactionally
+PASS IOP 149 Wrong machine/version and REL/DYN/IRX containers never enter the static IOP loader
+PASS IOP 150 PIC, EE/R5900, other MIPS ISAs/ABIs and unknown ELF flags reject
+PASS IOP 151 Invalid header sizes, program-table counts/offsets and overflow reject before reset
+PASS IOP 152 Entry must be aligned main RAM and inside an executable file-backed segment
+PASS IOP 153 Non-executable, BSS-only and short entry words reject
+PASS IOP 154 Late segment truncation/filesz/memsz/offset overflow cannot partially commit earlier code
+PASS IOP 155 PT_LOAD rejects local/ROM/MMIO/unmapped targets and bank-crossing BSS
+PASS IOP 156 Segment alignment congruence and selected permission flag bits are validated
+PASS IOP 157 PT_LOAD overlap detects every physical RAM mirror and KSEG alias
+PASS IOP 158 Overlap includes zero-filled memory tails rather than just file bytes
+PASS IOP 159 Dynamic/interpreter/shared-library/TLS program headers reject transactionally
+PASS IOP 160 Files without a nonempty executable load reject even if header entry is RAM
+PASS IOP 161 Valid code loads and executes through all twelve IOP main-RAM views
+PASS IOP 162 Entry and segment may use different aliases of the same executable backing
+PASS IOP 163 Supported MIPS-I flag variants load owned bytes independent of the source vector
+PASS IOP 164 Original two-segment ELF reads zero BSS, uses local stack and completes in ten instructions
+PASS IOP 165 Adjacent segments and empty data loads are accepted without inventing overlap
+PASS IOP 166 Loaded ELF agrees with public step, zero/stopped work and budgets 1..16
+PASS IOP 167 Rejecting a new ELF preserves a completed guest and its local-stack result
+PASS IOP 168 ELF verifier rejects wrong instruction count, SP, BSS tail and local result
+IOP SELFTEST 168/168 PASS

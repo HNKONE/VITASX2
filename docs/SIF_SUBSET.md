@@ -1,4 +1,4 @@
-# Shared SIF mailbox and SBUS control in 0.32.0
+# Shared SIF mailbox and SBUS control in 0.33.0
 
 This is the first optional bus shared by the EE and IOP lab cores. The same
 SifRegisters object owns command/flag words, selected CTRL state and a queued
@@ -112,7 +112,7 @@ low-word flag commands, lifetimes/reset, CPU loads/stores, faults, slots,
 zero work and chunks 1..16, interleaving and verifier negative controls.
 The 24 additional CTRL/SBUS groups cover reads/writes, grouped bits, atomic
 rejection, queue ownership, all IRQ gates, RAM/ROM handlers, delay slots, repeated
-requests, budgets 0..32 and verifier negatives. CTest has 41 cases. DOWN appends
+requests, budgets 0..32 and verifier negatives. CTest has 43 cases. DOWN appends
 SIF SMOKE PASS and SIF IRQ SMOKE PASS after the six IOP smokes and bundled IOP ELF.
 
 ```sh

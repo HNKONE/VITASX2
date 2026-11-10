@@ -68,7 +68,11 @@ bool verify_gif_reglist_smoke(const Cpu& c,const GifGs& d) {
         || c.code!=brk || c.fault_address || c.delay_slot || c.exception_count || c.exception.valid || c.intc_status() || c.intc_mask()
         || c.cp0.status || c.cp0.cause || c.cp0.epc || c.cp0.bad_vaddr || c.GPR.r[0].UD[0] || c.GPR.r[0].UD[1]
         || c.GPR.r[2].UD[0]!=xy(56,52) || c.GPR.r[2].UD[1]!=~u64(0) || c.GPR.r[8].UD[0]!=data+16*16 || c.GPR.r[9].UD[0]!=GifGs::fifo || c.GPR.r[10].UD[0]
-        || d.format()!=1 || d.remaining() || d.packet_open() || d.vertex_pending() || d.qwords()!=16 || d.tags()!=3 || d.packets()!=1 || d.writes()!=20
+        )return false;
+    return verify_gif_reglist_target(d);
+}
+bool verify_gif_reglist_target(const GifGs& d) {
+    if(d.format()!=1 || d.remaining() || d.packet_open() || d.vertex_pending() || d.qwords()!=16 || d.tags()!=3 || d.packets()!=1 || d.writes()!=20
         || d.ad_writes()!=5 || d.reglist_writes()!=15 || d.pre_updates()!=0 || d.register_count()!=3 || d.register_index()!=0 || d.descriptors()!=0x510
         || d.vertices()!=9 || d.primitives()!=5 || d.pixel_writes()!=6293 || d.registers()[0]!=0 || d.registers()[1]!=color(0xffe0f050)
         || d.registers()[5]!=xy(56,52) || d.registers()[0x18] || d.registers()[0x4c]!=0x10000)return false;

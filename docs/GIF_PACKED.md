@@ -53,13 +53,13 @@ The native PPM preview is a nearest-neighbor enlargement, not a Vita photo.
 In Vita 0.31.0 LEFT shows orange, purple and teal rectangles and an isolated white point.
 The 0.30.0 red/green/blue/yellow picture was confirmed by the supplied Vita
 photo; the 0.31.0 packet/display is also confirmed by the supplied log/photo
-(hash a5795375 and matching counters). In 0.32.0 LEFT selects GIF_REGLIST.md.
+(hash a5795375 and matching counters). In 0.32.0 LEFT selects GIF_REGLIST.md; 0.33.0 uses GIF_DMA.md.
 Old --gif-smoke
 and --gif-ppm retain that first reference (hash e806e93d). New host options:
 --gif-packed-smoke, --gif-packed-ppm FILE. Per-file test outputs are retained.
 
-In 0.31.0, 16 extra groups bring GIF to 40; CTest=40. Current 0.32.0 totals
-are GIF=56, CTest=41, EE=370, IOP=168, SIF=64. PACKED coverage
+In 0.31.0, 16 extra groups bring GIF to 40; CTest=40. Current 0.33.0 totals
+are DMA=24, GIF=56, CTest=43, EE=370, IOP=168, SIF=64. PACKED coverage
 includes mixed cycles, PRE atomicity/zero loops, all RGBA lane bytes, Q,
 reserved fields, XYZ boundaries/ADC rejection, NOP, paused cycles/reset,
 CPU SQ alias/slot behavior, public step/budgets 1..32 and verifier negatives.
@@ -73,5 +73,5 @@ Pinned PCSX2 revision 8253ca6ca3508347b09bae31112be734214127b6:
 
 Implementation, limits, packet, raster target and tests are original lab code.
 No upstream transfer engine or renderer is imported; textures, triangles,
-interpolation, blending/depth, DMA, GS VRAM/scanout/timing and game boot remain
+interpolation, blending/depth, asynchronous DMA, GS VRAM/scanout/timing and game boot remain
 outside this selected profile. ADC skip remains explicitly unsupported.

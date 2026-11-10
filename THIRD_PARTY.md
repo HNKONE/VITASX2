@@ -249,3 +249,15 @@ final half padding and PACKED-only PRE handling. No upstream function or
 new dependency is imported. Per-quadword preflight/rejection, bounded target,
 original packet and independent image tests are lab implementation. Supplied
 0.31.0 Vita photo was inspected and is not copied into the repository.
+
+
+## Selected normal GIF DMA in 0.33.0
+
+The optional synchronous GifDma controller, transactional staging, original
+SW/LW guest and tests are separately written. Pinned PCSX2 Hw.h/Dmac.h
+inform word addresses and STR/MOD/DMAE fields; Dmac.cpp informs low STAT W1C
+and the unsupported normal zero-QWC wrap; Gif.cpp informs MADR/QWC progression,
+STR clearing and source-2 completion. No upstream DMAC/scheduler/IRQ engine,
+renderer or new dependency is imported. Strict 1..1024-QWC synchronous starts
+and whole-request rejection are lab policy, not hardware DMA timing/atomicity.
+The supplied 0.32.0 device photo/log were inspected, not copied into the repo.
