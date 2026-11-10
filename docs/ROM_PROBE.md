@@ -1,9 +1,9 @@
-# ROM file diagnostics in 0.17.0
+# ROM file diagnostics in 0.18.0
 
 The loader accepts **exactly 4194304 raw bytes**. It does not identify a Sony
 BIOS, unpack an archive, or establish PS2 boot compatibility. No Sony firmware
-is bundled. Only a limited INTC register bank is available; live devices, TLB, caches
-and CPU interrupt delivery remain unimplemented. Unsupported accesses stop
+is bundled. INTC word registers and instruction-boundary CPU delivery are available; live
+devices, TLB, caches and exact IRQ timing remain unimplemented. Unsupported accesses stop
 execution explicitly.
 
 ## Built-in file test
@@ -11,7 +11,7 @@ execution explicitly.
 Press **L** on Vita. The app reads `app0:boot.rom` from its installed package,
 applies the selected reset profile and verifies the original 46-instruction
 ROM-to-RAM/ERET fixture. Expect `ROM FILE loaded` and `BOOT ROM PASS`.
-No separate BIOS file is required. There are now 328 CPU groups and fifteen
+No separate BIOS file is required. There are now 346 CPU groups and sixteen
 ELF tests; this file test adds
 filesystem coverage on the physical Vita.
 

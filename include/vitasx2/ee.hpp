@@ -85,7 +85,7 @@ public:
     u32 intc_status() const { return intc_status_; }
     u32 intc_mask() const { return intc_mask_; }
     bool intc_pending() const { return (intc_status_ & intc_mask_) != 0; }
-    // Synthetic latch input, not a live peripheral or CPU IRQ delivery API.
+    // Synthetic raw latch input; no live peripheral source routing is modeled.
     bool request_intc(unsigned bit);
     bool step();
     Stop run(u64 budget);
@@ -123,7 +123,10 @@ private:
     void checked_arithmetic(unsigned destination, u64 left, u64 right, bool wide, bool subtract, u32 at);
     void raise(unsigned exception_code, u32 at, u32 address = 0, Stop reason = Stop::Exception);
     void fail(Stop reason, u32 instruction_pc, u32 address = 0);
+    bool take_intc_interrupt();
     bool instruction_in_delay_ = false;
+    // Cached raw line uses existing padding before ram_; Status is checked live.
+    bool intc_active_ = false;
     std::unique_ptr<u8[]> ram_;
     std::unique_ptr<u8[]> rom_; // Optional read-only image; CPU reset preserves it.
     u8 scratch_[scratch_size]{};

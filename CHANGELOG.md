@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.18.0 — 2026-11-10
+
+- Accept synthetic pending INTC at instruction boundaries using live IE/EIE/IM2
+  gates and EXL/ERL suppression. Cache the raw line in existing object padding;
+  retain RAM/PC field offsets and the out-of-line ROM fetch path.
+- Record Cause.IP2/ExcCode=0, EPC/BD and EXL; select 0x80000200 or BEV 0xbfc00400.
+  Diagnostic mode stops before fetch; vector mode discards the pending branch.
+  Entry uses one bounded work step and zero guest instructions. Keep general
+  synchronous exception handling separate and retain BadVAddr/unrelated state.
+- Leave STAT latched until guest acknowledgement. ERET can retrigger an uncleared
+  line; EXL suppresses recursive entry. Test guest EI/DI/Status/MASK transitions.
+- Add 18 groups (346 total), including gate truth tables, alias/cache changes,
+  RAM/ROM handlers, missing vectors, W1C/ERET, delays/BD, likely annulment,
+  fetch ordering, zero/stopped budgets and lab/boot/ELF reset isolation.
+- Add interrupt.elf and original IRQ handler: 23 instructions, 20 verified
+  scratchpad bytes, v0=0x2468, Cause/a0=0x400, Status=0x10401, one dispatched
+  event and cleared STAT. TRIANGLE runs sixteen ELFs; CTest has 21 cases.
+- Keep all 15 prior ELF bytes and original 46-instruction boot.rom unchanged.
+- Use log test-0.18.0.log, package 01.80 and title ID HNKVITA02.
+- This selected boundary profile has no cycle/event scheduler, four-cycle timing,
+  counter HOLD effects, live peripheral routing, DMA IRQs or full PS2 system.
+
+Device feedback for 0.17.0: 328/328 groups, all fifteen ELFs and file-backed
+BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
+passed: median 4.187 guest MIPS (238831 us), range 4.172–4.192
+(238532–239674 us), about 0.6% below the prior series; cause not established.
+Version 0.18.0 awaits device testing, including the cost of its new boundary check.
+
 ## 0.17.0 — 2026-11-10
 
 - Add a limited 32-bit INTC register bank: STAT at 0x1000f000 uses write-one-to-
@@ -24,7 +52,7 @@ Device feedback for 0.16.0: 312/312 groups, all fourteen ELFs and file-backed
 BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
 passed: median 4.213 guest MIPS (237378 us), range 4.212–4.215
 (237263–237401 us). No slowdown relative to 0.15.0 in this series.
-Version 0.17.0 awaits device testing.
+Subsequent 0.17.0 device results are above.
 
 ## 0.16.0 — 2026-11-10
 

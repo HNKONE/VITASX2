@@ -84,6 +84,7 @@ void Cpu::reset(u32 entry) {
     cp0 = {};
     cp0_config_ = 0x440;
     intc_status_ = intc_mask_ = 0;
+    intc_active_ = false;
     exception_mode = ExceptionMode::Stop;
     exception_count = 0;
     if (ram_) std::memset(ram_.get(), 0, ram_size);
@@ -131,6 +132,7 @@ int Cpu::intc_register(u32 address) {
 bool Cpu::request_intc(unsigned bit) {
     if (bit >= 32) return false;
     intc_status_ |= u32(1) << bit;
+    intc_active_ = intc_pending();
     return true;
 }
 
@@ -194,6 +196,7 @@ bool Cpu::write(u32 address, unsigned bytes, u64 value) {
         if (reg < 0) return false;
         if (reg == 0) intc_status_ &= ~u32(value);
         else intc_mask_ ^= u32(value) & 0xffffu;
+        intc_active_ = intc_pending();
         return true;
     }
     for (unsigned i = 0; i < bytes; ++i) ptr[i] = u8(value >> (8 * i));
@@ -568,8 +571,34 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
     return rom_ && rom_physical(address,4,offset) ? rom_.get()+offset : nullptr;
 }
 
+// Instruction-boundary lab profile, without the upstream cycle/event scheduler.
+// Keep this cold path out of RAM fetch/decode and check Status without caching it.
+[[gnu::noinline]] bool Cpu::take_intc_interrupt() {
+    if ((cp0.status & 0x10401u) != 0x10401u || (cp0.status & (status_exl | status_erl))) return false;
+    const u32 at = pc;
+    ++exception_count;
+    exception.valid = true;
+    exception.cause = 0x400u | (delay_slot ? 0x80000000u : 0);
+    exception.epc = delay_slot ? at - 4 : at;
+    exception.bad_vaddr = 0;
+    exception.vector = cp0.status & status_bev ? 0xbfc00400u : 0x80000200u;
+    exception.dispatched = false;
+    cp0.cause = exception.cause;
+    cp0.epc = exception.epc;
+    cp0.status |= status_exl;
+    code = 0; // No guest instruction was fetched or counted for this entry.
+    if (exception_mode == ExceptionMode::Stop) { fail(Stop::Exception, at); return true; }
+    pc = exception.vector;
+    next_pc = pc + 4;
+    delay_slot = instruction_in_delay_ = false;
+    exception.dispatched = true;
+    fault_pc = at; fault_address = 0;
+    return true;
+}
+
 bool Cpu::step() {
     if (stop != Stop::Running) return false;
+    if (intc_active_ && take_intc_interrupt()) return stop == Stop::Running;
     const u32 at = pc;
     instruction_in_delay_ = delay_slot;
     if (at & 3) {

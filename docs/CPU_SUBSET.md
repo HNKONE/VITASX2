@@ -1,4 +1,4 @@
-# EE Lab 0.17.0: system subset and boundaries
+# EE Lab 0.18.0: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -19,7 +19,7 @@ described in [FPU_SUBSET.md](FPU_SUBSET.md).
 | `0x9fc00000–0x9fffffff` | Same ROM, KSEG0 alias |
 | `0xbfc00000–0xbfffffff` | Same ROM, KSEG1 alias |
 | `0x1000f000`, `0x1000f010` | INTC STAT/MASK, exact aligned 32-bit data accesses only |
-| `0x9000f000/10`, `0xb000f000/10` | Same INTC registers via KSEG0/KSEG1 |
+| `0x9000f000`, `0x9000f010`, `0xb000f000`, `0xb000f010` | Same INTC registers via KSEG0/KSEG1 |
 | Other addresses | Explicit unmapped-memory stop |
 
 RAM and scratchpad are zeroed on reset. No range may cross a region boundary.
@@ -132,8 +132,8 @@ They are permitted when EDI (bit 17), EXL or ERL is set, or KSU (bits 3–4) is 
 Otherwise they leave Status unchanged, including in nonzero/reserved KSU mode 3.
 EI sets EIE; DI clears it. IE (bit 0), masks and all other state are preserved.
 These state rules follow pinned COP0.cpp and R5900.h; encodings follow the
-COP0_C0 table. No pending IRQ dispatch, event scheduling or interrupt latency
-is implemented. General CP0 privilege enforcement remains outside the lab.
+COP0_C0 table. Version 0.18.0 adds instruction-boundary INTC delivery below;
+no cycle/event scheduler or exact interrupt latency is implemented. General CP0 privilege enforcement remains outside the lab.
 Noncanonical forms stop as unsupported before writes. Valid commands may run
 in delay slots; untaken likely branches annul their effects normally.
 
@@ -160,7 +160,7 @@ and preserves its upper 64 bits. MTC0 uses the GPR's lower 32 bits.
 | ErrorEPC | 30 | Current ErrorEPC | Store value |
 
 Other registers, nonzero transfer selector/reserved bits, TLB operations, Count,
-Compare, performance counters and interrupts are unimplemented.
+Compare, performance counters and interrupt sources other than INTC are unimplemented.
 Status stores do not provide complete privilege, memory-mode, interrupt or
 coprocessor-enable enforcement. ELF lab reset uses Status=0, not PS2 power-on state.
 
@@ -187,11 +187,11 @@ validation, and bulk RAM copy/zero helpers exclude these registers.
 `request_intc(bit)` is an explicit synthetic test input: it coalesces raw latch
 positions 0–31 and rejects larger indices. These are storage positions, not a
 validated peripheral source enumeration. No running devices generate requests.
-`intc_pending()` reports only `(status & mask) != 0`; it does not update Cause,
-dispatch a CPU IRQ, schedule a timer, or implement interrupt latency. Config,
-Status and EI/DI retain their earlier behavior.
+`intc_pending()` reports only `(status & mask) != 0`. In 0.17.0 it was a raw
+query without CPU delivery. Version 0.18.0 adds the separate boundary profile
+below; no timer or live peripheral is scheduled.
 
-Sixteen groups bring the current total to 328, covering all 65536 low-word
+At release 0.17.0, sixteen new groups brought the total to 328, covering all 65536 low-word
 MASK and STAT write patterns, high bits, aliases, reset, raw input validation,
 unsupported widths, merges, r0, signs, delay slots, budgets, likely annulment,
 alignment exceptions and transactional ELF rejection. Native ROM file snapshots
@@ -202,10 +202,60 @@ STAT=0, MASK=4, pending=false, v0=0 and a0=4. These seeded positions carry no
 claim about actual device routing. The original boot ROM bytes and its
 46-instruction file-backed test remain unchanged; CTest now runs 20 cases.
 
+## Instruction-boundary INTC delivery in 0.18.0
+
+Before fetching each instruction, a nonzero raw INTC line is accepted only when
+Status.IE (bit 0), EIE (16) and IM2 (10) are all set, and EXL/ERL are both clear.
+KSU is not an additional gate in this selected profile, following pinned
+`cpuIntsEnabled(0x400)`. MTC0 Status, EI/DI and ERET are therefore effective at
+the next boundary. A cached raw-line byte uses existing padding before the RAM
+pointer; request/STAT/MASK/reset operations update it. Status itself is checked
+live, including direct host edits. The no-line path avoids reading cold INTC
+register storage; RAM and PC field offsets remain unchanged.
+
+Entry records an event with Cause=0x400 (IP2, ExcCode=0), plus BD when the next
+instruction is a pending delay slot. EPC is that instruction's PC, or PC-4 for
+that slot. Cause is replaced with this selected INTC cause, Status.EXL is set,
+and BadVAddr and unrelated registers remain unchanged. The interrupt vector is
+`0x80000200` with BEV clear or `0xbfc00400` with BEV set, following pinned
+`cpuException()`. General synchronous exception vectors remain `0x80000180` and
+`0xbfc00380`. This is entry-time Cause recording, not continuous Cause.IP wiring.
+
+Diagnostic mode stops before fetching any instruction. Vector mode discards
+the pending branch, enters the vector and fetches its handler on the next step.
+The entry is one bounded work step but **zero guest instructions**. `run(n)`
+performs at most n such steps, so a zero budget cannot accept an IRQ and a
+repeated entry/ERET loop remains bounded. BREAK/cancelled/stopped CPUs do not
+accept another IRQ. Missing vector memory stops on the subsequent fetch.
+A synchronous fault already being handled keeps its existing EXL behavior.
+
+Entry does not acknowledge INTC_STAT. The guest must write ones to clear it
+or change the mask; EXL blocks recursive acceptance meanwhile. ERET clears EXL
+and resumes EPC; an unacknowledged line re-enters at the next boundary. If entry
+interrupted a pending delay slot, returning to EPC replays its branch and slot.
+Untaken likely branches annul their slots before the next boundary as usual.
+
+This is a deterministic lab profile, **not cycle-accurate interrupt timing**.
+It deliberately omits PCSX2's event scheduling and four-cycle scheduling request,
+counter HOLD side effects, real peripheral routing, DMA IRQs, Count/Compare,
+IOP synchronization and other external interrupt lines. Only synthetic raw INTC
+requests are available. No BIOS boot or game compatibility follows from this.
+
+Eighteen new groups bring the total to 346. They cover all gate combinations,
+KSU/BEV, raw-line changes, stop/vector modes, ROM/missing vectors, W1C/ERET,
+retriggering, guest Status/EI/DI/MASK changes, delays/likely annulment, unmapped
+fetch ordering, budgets and reset/ELF isolation. The earlier raw-pending group
+now uses disabled IE to test suppression. `interrupt.elf` is program 16: a
+synthetic bit-2 request enters a bundled original handler at 0x80000200. It checks
+23 guest instructions, five scratchpad words, v0=0x2468, Cause/a0=0x400,
+Status=0x10401, EPC=0x00100020, one dispatched event and acknowledged STAT.
+CTest now has 21 cases. The original boot.rom bytes and its 46 instructions stay
+unchanged. Performance of the added no-line check requires physical Vita testing.
+
 ## Exception modes
 
 The default mode stops and records an exception event, as in the previous release.
-The explicit vector mode dispatches implemented general level-1 exceptions:
+The explicit vector mode dispatches INTC as described above and implemented general level-1 exceptions:
 alignment errors (Cause codes 4/5), SYSCALL (8), integer overflow (12), and traps (13).
 Unsupported operations and unmapped or unsupported MMIO accesses remain lab errors and do not
 masquerade as hardware Reserved Instruction/TLB exceptions.
@@ -224,7 +274,7 @@ There is no BIOS or general automatic exception handler. A vector-mode test must
 supply its own RAM/ROM handler and explicitly choose a recovery EPC before ERET.
 
 The R button selects the mode only for external ELF runs. All bundled programs
-configure their own required mode; `system.elf` and `rom_vector.elf` use vectors. Host equivalent:
+configure their own required mode; `system.elf`, `rom_vector.elf` and `interrupt.elf` use vectors. Host equivalent:
 
 ```sh
 build-host/vitasx2_host --vectors path/to/test.elf
@@ -236,7 +286,7 @@ The implementation was checked against the following files at pinned PCSX2
 revision `8253ca6ca3508347b09bae31112be734214127b6`:
 
 - [COP0.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/COP0.cpp): MFC0 Status mask, Config writes, EI/DI gates, PRId access and ERET return behavior.
-- [R5900.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.cpp): selected boot reset constants, exception state and vector addresses.
+- [R5900.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.cpp): selected boot reset constants, exception state/vector addresses, cpuIntsEnabled gates and the event-scheduling rules omitted by this lab.
 - [R5900.h](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.h): Status EIE/EDI/KSU bit positions.
 - [R5900OpcodeTables.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900OpcodeTables.cpp): EI/DI opcode slots.
 - [HwWrite.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/HwWrite.cpp): INTC STAT write-one-to-clear and MASK low-16 XOR rules.
@@ -246,4 +296,4 @@ revision `8253ca6ca3508347b09bae31112be734214127b6`:
 
 These references guide a limited standalone implementation. They do not establish
 complete hardware accuracy or game compatibility. The lab lacks IOP/VUs, running devices,
-DMA, graphics, audio, TLB, caches, privilege checks, CPU interrupt delivery, timing and JIT.
+DMA, graphics, audio, TLB, caches, privilege checks, other CPU interrupt sources, timing and JIT.

@@ -75,9 +75,9 @@
 ## Assets and test programs
 
 LiveArea images are simple original text/shape assets, without Sony logos.
-`tools/make_smoke_elf.py` builds fifteen original bare-metal tests, including
+`tools/make_smoke_elf.py` builds sixteen original bare-metal tests, including
 exception-handler, packed-arithmetic, accumulator, COP1, conversion, FPU arithmetic,
-divide-unit, composed-operation, horizontal-MMI, word-MAC, ROM-vector, CP0-control and INTC-register programs; no Sony SDK, proprietary
+divide-unit, composed-operation, horizontal-MMI, word-MAC, ROM-vector, CP0-control, INTC-register and interrupt-handler programs; no Sony SDK, proprietary
 BIOS, game images, keys or game assets are included.
 `src/rom_tests.cpp` creates an original synthetic 4 MiB ROM with deterministic
 data, a callable function and a small BEV/ERET handler. It contains no Sony
@@ -96,8 +96,12 @@ R5900OpcodeTables.cpp. No additional upstream functions are mechanically
 imported, and no IRQ scheduler or cache implementation is included.
 The separately written INTC word-register bank follows pinned HwWrite.cpp
 (W1C/XOR), HwRead.cpp (reads), Hw.h (addresses), and Hw.cpp (latch setting).
-It models no peripheral source routing or CPU IRQ delivery, and imports no
-additional upstream functions. All other access widths remain unsupported.
+It models no peripheral source routing and imports no additional upstream
+functions. All other access widths remain unsupported. The separately written
+instruction-boundary INTC entry follows pinned R5900.cpp cpuIntsEnabled gates
+and cpuException vector/Cause/EPC rules, plus Hw.cpp raw pending behavior. It
+does not copy the upstream event scheduler, exact timing or counter HOLD effects.
+Its synthetic IRQ ELF and handlers are original code with no Sony firmware.
 `tools/make_fpu_vectors.py` creates original arithmetic vectors using exact
 rational calculations, independently of the software floating-point backend.
 `tools/make_fpu_unit_vectors.py` uses exact quotients and squared-midpoint

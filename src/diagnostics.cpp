@@ -182,6 +182,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += control.passed; total += control.total;
     const auto intc = intc_tests(c, emit, context, total);
     passed += intc.passed; total += intc.total;
+    const auto irq = interrupt_tests(c, emit, context, total);
+    passed += irq.passed; total += irq.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -203,12 +205,21 @@ bool verify_benchmark(const Cpu& c) {
 bool configure_bundled(Cpu& c, BundledProgram program) {
     c.clear_rom();
     if (program == BundledProgram::Intc) { c.request_intc(2); c.request_intc(9); }
-    c.exception_mode = program == BundledProgram::System || program == BundledProgram::RomVector ? ExceptionMode::Vector : ExceptionMode::Stop;
+    if (program == BundledProgram::Interrupt) c.request_intc(2);
+    c.exception_mode = program == BundledProgram::System || program == BundledProgram::RomVector || program == BundledProgram::Interrupt ? ExceptionMode::Vector : ExceptionMode::Stop;
     return program != BundledProgram::RomVector || install_test_rom(c);
 }
 
 bool verify_bundled(const Cpu& c, BundledProgram program) {
     if (c.stop != Stop::Break) return false;
+    if (program == BundledProgram::Interrupt) {
+        const u32 expected[]={base+32,0x400,4,0,4};
+        for(unsigned i=0;i<5;++i){u64 value=0;if(!c.read(Cpu::scratch_base+4*i,4,value) || value!=expected[i])return false;}
+        return c.instructions==23 && c.fault_pc==base+56 && c.GPR.r[2].UD[0]==0x2468 && c.GPR.r[4].UD[0]==0x400
+            && !c.intc_status() && c.intc_mask()==4 && !c.intc_pending() && c.cp0.status==0x10401 && c.cp0.cause==0x400
+            && c.cp0.epc==base+32 && c.exception_count==1 && c.exception.valid && c.exception.dispatched
+            && c.exception.cause==0x400 && c.exception.epc==base+32 && c.exception.vector==0x80000200 && !c.exception.bad_vaddr;
+    }
     if (program == BundledProgram::Intc) {
         const u32 expected[]={0x204,4,0x200,0x200,4,0,4};
         for(unsigned i=0;i<7;++i){u64 value=0;if(!c.read(Cpu::scratch_base+4*i,4,value) || value!=expected[i])return false;}
@@ -388,7 +399,7 @@ bool verify_bundled(const Cpu& c, BundledProgram program) {
 void report_cpu(const Cpu& c, Emit emit, void* context) {
     char line[180];
     if (c.intc_status() || c.intc_mask()) {
-        std::snprintf(line,sizeof(line),"INTC STAT=%08x MASK=%08x pending=%u (raw latches; no CPU IRQ delivery)",
+        std::snprintf(line,sizeof(line),"INTC STAT=%08x MASK=%08x pending=%u (instruction-boundary IRQ profile)",
             unsigned(c.intc_status()),unsigned(c.intc_mask()),unsigned(c.intc_pending()));
         emit(context,line);
     }

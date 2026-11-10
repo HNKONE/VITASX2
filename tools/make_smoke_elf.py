@@ -319,8 +319,20 @@ INTC_WORDS = [
 ]
 assert len(INTC_WORDS)==28
 
+INTERRUPT_WORDS = [
+    i(15,0,17,0x7000),i(15,0,8,0x1000),i(13,8,8,0xf000),
+    i(9,0,9,4),i(0x2b,8,9,16),i(15,0,10,1),i(13,10,10,0x401),cop0(True,10,12),
+    i(9,0,2,0x2468),i(0x23,8,11,0),i(0x2b,17,11,12),
+    i(0x23,8,12,16),i(0x2b,17,12,16),cop0(False,4,13),13,
+]
+INTERRUPT_HANDLER = [
+    cop0(False,26,14),cop0(False,27,13),i(0x2b,17,26,0),i(0x2b,17,27,4),
+    i(0x23,8,13,0),i(0x2b,17,13,8),i(0x2b,8,13,0),0x42000018,
+]
+assert len(INTERRUPT_WORDS)==15 and len(INTERRUPT_HANDLER)==8
 
-def write_elf(target, words, handler=None):
+
+def write_elf(target, words, handler=None, handler_address=0x80000180):
     target = Path(target)
     ident = b"\x7fELF" + bytes([1, 1, 1]) + bytes(9)
     code = struct.pack("<" + "I" * len(words), *words)
@@ -329,7 +341,7 @@ def write_elf(target, words, handler=None):
     phdr = struct.pack("<IIIIIIII", 1, 0x1000, BASE, BASE, len(code), len(code) + 16, 5, 0x1000)
     if handler:
         handler_code = struct.pack("<" + "I" * len(handler), *handler)
-        phdr += struct.pack("<IIIIIIII", 1, 0x2000, 0x80000180, 0x180, len(handler_code), len(handler_code), 5, 4)
+        phdr += struct.pack("<IIIIIIII", 1, 0x2000, handler_address, handler_address & 0x1fffffff, len(handler_code), len(handler_code), 5, 4)
     target.parent.mkdir(parents=True, exist_ok=True)
     content = (header + phdr).ljust(0x1000, b"\0") + code
     if handler:
@@ -368,3 +380,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[14], CONTROL_WORDS)
     if len(sys.argv) > 15:
         write_elf(sys.argv[15], INTC_WORDS)
+    if len(sys.argv) > 16:
+        write_elf(sys.argv[16], INTERRUPT_WORDS, INTERRUPT_HANDLER, 0x80000200)

@@ -73,10 +73,10 @@ TestStats intc_tests(Cpu& c,Emit emit,void* context,unsigned first_index) {
     clear(c);c.request_intc(2);bool pending=!c.intc_pending();c.write(mask,4,4);
     pending &= c.intc_pending() && c.intc_status()==4;c.write(mask,4,4);pending &= !c.intc_pending() && c.intc_status()==4;
     c.write(mask,4,4);c.write(stat,4,4);pending &= !c.intc_pending() && c.intc_mask()==4;
-    c.request_intc(2);restart(c,{imm(9,0,2,42),13});c.cp0.status=0x10401;
+    c.request_intc(2);restart(c,{imm(9,0,2,42),13});c.cp0.status=0x10400;
     pending &= c.run(4)==Stop::Break && c.instructions==2 && c.GPR.r[2].UD[0]==42 && c.intc_pending()
-        && c.cp0.status==0x10401 && !c.cp0.cause && !c.exception.valid && !c.exception_count;
-    check("Raw pending follows STAT/MASK; CPU IRQ delivery absent",pending);
+        && c.cp0.status==0x10400 && !c.cp0.cause && !c.exception.valid && !c.exception_count;
+    check("Raw pending follows STAT/MASK; disabled IE blocks delivery",pending);
 
     seed(c);c.reset(base);bool reset=!c.intc_status() && !c.intc_mask() && !c.intc_pending();
     reset &= install_test_rom(c);seed(c);reset &= c.reset_boot() && !c.intc_status() && !c.intc_mask() && !c.intc_pending()
