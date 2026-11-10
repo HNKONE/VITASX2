@@ -48,12 +48,13 @@ jobs:
         run: cmake --build build-vita --parallel 2
       - name: Package checksums
         working-directory: build-vita
-        run: sha256sum VITASX2.vpk boot.rom smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf composed.elf horizontal.elf word_mac.elf rom_vector.elf control.elf intc.elf interrupt.elf intc_lanes.elf > SHA256SUMS
+        run: sha256sum VITASX2.vpk iop_smoke.elf boot.rom smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf composed.elf horizontal.elf word_mac.elf rom_vector.elf control.elf intc.elf interrupt.elf intc_lanes.elf > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: VITASX2-EE-Lab-${{ github.sha }}
           path: |
             build-vita/VITASX2.vpk
+            build-vita/iop_smoke.elf
             build-vita/boot.rom
             build-vita/smoke.elf
             build-vita/extended.elf

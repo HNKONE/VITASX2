@@ -47,6 +47,12 @@ bool IopCpu::mapped(u32 address,std::size_t count) const {
     u32 offset;return ram_ && (physical(address,count,offset) || local_physical(address,count,offset) || (rom_ && rom_physical(address,count,offset)));
 }
 bool IopCpu::writable_mapped(u32 address,std::size_t count) const {u32 offset;return ram_ && (physical(address,count,offset) || local_physical(address,count,offset));}
+bool IopCpu::main_ram_mapped(u32 address,std::size_t count) const {u32 offset;return ram_ && physical(address,count,offset);}
+bool IopCpu::copy_to_ram(u32 address,const u8* bytes,std::size_t count) {
+    u32 offset;if(!ram_ || (!bytes && count) || !physical(address,count,offset))return false;
+    if(count)std::memcpy(ram_.get()+offset,bytes,count);
+    return true;
+}
 bool IopCpu::local_physical(u32 address,std::size_t count,u32& offset) {
     if(address>=0x80000000u && address<0xc0000000u)address &= 0x1fffffffu;
     if(address<local_base || address>=local_base+local_size)return false;

@@ -30,6 +30,8 @@ public:
     bool has_rom() const {return bool(rom_);}
     bool mapped(u32 address,std::size_t count) const;
     bool writable_mapped(u32 address,std::size_t count) const;
+    bool main_ram_mapped(u32 address,std::size_t count) const;
+    bool copy_to_ram(u32 address,const u8* bytes,std::size_t count);
     // Non-consuming host inspection. bus_read applies device read side effects.
     bool read(u32 address,unsigned bytes,u32& value) const;
     bool bus_read(u32 address,unsigned bytes,u32& value);

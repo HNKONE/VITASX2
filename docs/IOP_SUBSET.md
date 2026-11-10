@@ -1,4 +1,4 @@
-# Independent IOP lab in 0.28.0
+# Independent IOP lab in 0.29.0
 
 IopCpu is a new, separately written 32-bit processor subset with its own RAM.
 It can optionally share word SIF registers and an EE-to-IOP SBUS signal; the CPUs
@@ -183,7 +183,7 @@ synthetic-source profile.
 ## Checks and controls
 
 EE keeps `SELFTEST 370/370 PASS`. Automatic/CROSS tests additionally expect the
-separate `IOP SELFTEST 144/144 PASS`. The first 24 groups cover RAM reset/mirrors/bounds,
+separate `IOP SELFTEST 168/168 PASS`. The first 24 groups cover RAM reset/mirrors/bounds,
 ALU aliases, shift counts 0–255, multiply/divide edges, HI/LO, loads/stores,
 branch/link/slot rules, zero-register faults, unsupported encodings, budgets,
 mirror fetch, EE isolation and verifier negative controls. Another 24 groups cover CP0, all 64 RFE stack values, exceptions, precise
@@ -193,8 +193,8 @@ reset profiles, ROM handlers, budgets 1..48 and boot-verifier negative controls.
 Another 24 groups cover INTC word rules, all low-half STAT/MASK commands,
 CTRL read effects, IRQ gates, precise slots, handlers, bounded retriggering,
 step/budget equivalence and verifier negative controls.
-The 24 merge and 24 local-page groups bring IOP to 144 groups. The SIF suite has
-64 separate groups; total CTest cases are 35, including shared
+The merge, local-page and ELF additions bring IOP to 168 groups. The SIF suite has
+64 separate groups; total CTest cases are 37, including shared
 mailbox/IRQ exchanges and ROM file I/O.
 
 Press DOWN for the original compiled-in IOP smoke, with no BIOS or external file.
@@ -298,7 +298,7 @@ the same results, including operations executed in a branch delay slot.
 every 8-bit lane value, RAM/ROM aliases and edges, signed immediates/wrap, r0,
 repeated registers, pairs in either order, partial completion, MMIO isolation,
 delay slots, zero/stopped work, budgets 1..24 and verifier negative controls.
-The 370 EE and 64 SIF groups remain separate. CTest now has 35 cases.
+The 370 EE and 64 SIF groups remain separate. CTest now has 37 cases.
 
 DOWN and --iop-merge-smoke run an original 18-instruction unaligned copy.
 Expected IOP MERGE SMOKE PASS, PC=00010044, v0=v1=89abcdef, a0=0,
@@ -342,8 +342,25 @@ absent-ROM rejection preserves it. This remains a lab reset policy.
 endianness, scalar signs/r0/repeated registers, alignment EPC/BD, byte-merge
 oracle and both pair orders, partial completion at page edges, RAM/ROM/bus
 isolation, reset/ROM ownership, fetch boundaries, a local stack guest function,
-IRQ handler stack saves, work budgets and verifier negatives. Total IOP=144.
+IRQ handler stack saves, work budgets and verifier negatives. Total IOP is now 168 after the 0.29.0 ELF groups.
 
 DOWN/--iop-local-smoke expect IOP LOCAL SMOKE PASS: 16 instructions,
 fault PC=00010028, v0=12345679, a0=1234, SP=1f800ff0, RA=00010020.
 See IOP_LOCAL_PAGE.md for the selected upstream source path and limitations.
+
+
+## Static IOP ELF programs in 0.29.0
+
+The overloaded load_elf/load_elf_file accept a strict standalone MIPS-I/O32
+ET_EXEC subset, not EE ELFs, dynamic images or IRX. All loads must fit main
+RAM, excluding local page/ROM/MMIO. Overlap comparison folds all four RAM
+mirrors and KSEG aliases. Entry requires four file-backed executable bytes.
+Validation is complete before reset or copy. Success clears ROM and core/main/
+local memory, zeroes BSS, and retains SIF attachment/peer data. SP/GP begin at
+zero and guest startup is responsible for setting them.
+
+24 more groups bring IOP to 168, plus a 12-case native file suite and five CLI
+cases. CTest has 37 cases. DOWN loads the generated original iop_smoke.elf:
+10 instructions, fault PC=00010024, v0=12345679, v1=1234, a0=0,
+SP=1f800ff0. RIGHT loads ux0:data/VITASX2/iop.elf on a fresh standalone IOP,
+with SELECT cancellation and a one-million-attempt ceiling. See IOP_ELF.md.

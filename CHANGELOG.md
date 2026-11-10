@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.29.0 — 2026-11-10
+
+- Add transactional static IOP ELF32 little-endian MIPS-I/O32 load APIs.
+  Validate headers, selected flags, executable file-backed entry, PT_LOAD
+  bounds/alignment/permissions and overlaps through all twelve RAM views.
+  Reject dynamic/TLS, EE/R5900, IRX, local/ROM/MMIO and bank-crossing loads.
+- Rejection preserves CPU, RAM, local bytes, ROM and SIF. Success clears ROM,
+  resets IOP, copies validated main-RAM segments and zeroes BSS; peer SIF
+  attachment/data remain retained. Add guarded main-RAM bulk-copy APIs.
+- Add original reproducible iop_smoke.elf (516 bytes), code/data/BSS segments
+  and local stack. Guest executes ten instructions, v0=12345679, v1=1234,
+  a0=0; DOWN verifies IOP ELF SMOKE PASS. All 17 EE ELFs and both ROMs retained.
+- RIGHT loads ux0:data/VITASX2/iop.elf on a fresh standalone IOP; SELECT cancels,
+  bounded to one million work attempts. Host --iop-elf and --iop-elf-check.
+- Add 24 IOP groups (168 total), 12 file checks and five CLI cases, including
+  transactional late failures, alias overlap, source ownership and bounded
+  infinite loops. EE stays 370, SIF 64; CTest has 37 cases.
+- VPK 02.90, title ID HNKVITA02, log test-0.29.0.log. Prior branches/VPKs kept.
+  This is bare-metal static ELF loading, without OS startup, IRX relocation,
+  BIOS/game boot, DMA or cycle-accuracy claims. Guest initializes SP/GP.
+
+Device feedback for 0.28.0: exact 370 EE / 144 IOP / 64 SIF host matches;
+all 17 EE ELFs, boot and smokes passed. Local stack matches host at 16
+instructions, v0=12345679. EE median 4.128 MIPS (242243 us), range
+4.124–4.130 (242142–242473 us), about -0.14% from 0.27.0. This series does
+not demonstrate a material speed change. Version 0.29.0 awaits Vita testing.
+
 ## 0.28.0 — 2026-11-10
 
 - Add separately backed selected IOP local page 1f800000..1f800fff (4 KiB),
@@ -25,7 +52,7 @@ Device feedback for 0.27.0: exact 370 EE / 120 IOP / 64 SIF host matches;
 all 17 ELFs, boot and smokes passed. Full joint runner output matches host.
 EE median 4.134 MIPS (241908 us), range 4.127–4.138 (241686–242301 us),
 about +0.04% from 0.26.0: no demonstrated material speed change.
-Version 0.28.0 awaits Vita testing.
+Version 0.28.0 device results are recorded above.
 
 ## 0.27.0 — 2026-11-10
 

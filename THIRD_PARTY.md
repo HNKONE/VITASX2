@@ -205,3 +205,14 @@ psxHu8/16/32 read/write branch within t==0x1f80, excluding specialized pages
 functions are imported or extracted. This selection does not imply all 64 KiB
 of hardware ports or a complete hardware scratchpad/cache model. Local CPU
 reset lifecycle, strict bounds, guest program and tests are separate lab code.
+
+
+## Static IOP ELF loader in 0.29.0
+
+The IOP loader, strict MIPS-I/O32 profile, original ELF generator and tests are
+separate lab code. Header parsing follows the existing standalone EE loader's
+layout but validates IOP main-RAM mirrors separately; no PCSX2 ELF/IRX loader
+is imported. MIPS flag names/values were checked against the glibc elf.h
+header (EF_MIPS_NOREORDER, EF_MIPS_ABI_O32, architecture/machine/ASE fields).
+The fixture contains only original MIPS instructions, data and zero BSS.
+No Sony SDK, IRX module, BIOS or game content is bundled.

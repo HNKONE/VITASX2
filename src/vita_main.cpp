@@ -22,7 +22,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.28.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.29.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -41,20 +41,21 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.28.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.29.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
 }
 void controls() {
     line(nullptr, "");
-    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: seventeen bundled ELFs");
+    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: seventeen EE ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
     line(nullptr, "L: built-in boot ROM (no BIOS file needed)");
-    line(nullptr, "DOWN: IOP local stack/IRQ tests and SIF execution (no BIOS needed)");
+    line(nullptr, "DOWN: IOP ELF/stack/IRQ tests and SIF execution (no BIOS needed)");
     line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
+    line(nullptr, "RIGHT: static IOP ELF ux0:data/VITASX2/iop.elf");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.28.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.29.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -120,6 +121,23 @@ void run_elf(vitasx2::Cpu& cpu, const char* path) {
     } else {
         line(nullptr, "ELF REJECTED"); line(nullptr, error.c_str());
     }
+    controls();
+}
+void run_iop_program(vitasx2::IopCpu& iop,vitasx2::u64 limit) {
+    using namespace vitasx2;
+    while(limit && (iop.stop==Stop::Running || iop.stop==Stop::Budget)) {
+        const u64 chunk=limit<4096 ? limit:4096;iop.run(chunk);limit-=chunk;
+        SceCtrlData pad{};
+        if(sceCtrlPeekBufferPositive(0,&pad,1)>0 && (pad.buttons&SCE_CTRL_SELECT)){iop.stop=Stop::Cancelled;break;}
+        sceKernelDelayThread(0);
+    }
+}
+void run_iop_elf(const char* path) {
+    heading(path);vitasx2::IopCpu iop;std::string error;
+    if(vitasx2::load_elf_file(iop,path,error)) {
+        line(nullptr,"Static IOP ELF loaded. SELECT cancels; limit 1,000,000 step attempts.");
+        run_iop_program(iop,1000000);vitasx2::report_iop(iop,line,nullptr);line(nullptr,"IOP ELF STOP");
+    } else {line(nullptr,"IOP ELF REJECTED");line(nullptr,error.c_str());}
     controls();
 }
 void bundled_suite(vitasx2::Cpu& cpu) {
@@ -223,6 +241,7 @@ int main() {
         else if (pressed & SCE_CTRL_SQUARE) run_elf(cpu, "ux0:data/VITASX2/test.elf");
         else if (pressed & SCE_CTRL_LTRIGGER) boot_suite(cpu);
         else if (pressed & SCE_CTRL_UP) rom_probe(cpu);
+        else if (pressed & SCE_CTRL_RIGHT) run_iop_elf("ux0:data/VITASX2/iop.elf");
         else if (pressed & SCE_CTRL_DOWN) {
             heading("IOP and SIF smoke programs, including joint EE/IOP execution");
             vitasx2::IopCpu iop;
@@ -245,6 +264,11 @@ int main() {
                 line(nullptr,vitasx2::verify_iop_merge_smoke(iop) ? "IOP MERGE SMOKE PASS" : "IOP MERGE SMOKE FAIL");
                 vitasx2::prepare_iop_local_smoke(iop);iop.run(1000);vitasx2::report_iop(iop,line,nullptr);
                 line(nullptr,vitasx2::verify_iop_local_smoke(iop) ? "IOP LOCAL SMOKE PASS" : "IOP LOCAL SMOKE FAIL");
+                if(vitasx2::load_elf_file(iop,"app0:iop_smoke.elf",error)) {
+                    line(nullptr,"IOP ELF loaded: app0:iop_smoke.elf (original static program)");
+                    run_iop_program(iop,10000);vitasx2::report_iop(iop,line,nullptr);
+                    line(nullptr,vitasx2::verify_iop_elf_smoke(iop) ? "IOP ELF SMOKE PASS":"IOP ELF SMOKE FAIL");
+                } else {line(nullptr,"IOP ELF SMOKE FAIL: loader");line(nullptr,error.c_str());}
                 vitasx2::sif_smoke(cpu,iop,line,nullptr);
                 vitasx2::sif_irq_smoke(cpu,iop,line,nullptr);
                 vitasx2::sif_runner_smoke(cpu,iop,line,nullptr);

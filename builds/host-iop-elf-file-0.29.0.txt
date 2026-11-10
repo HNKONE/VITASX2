@@ -1,0 +1,14 @@
+PASS IOP-ELF-FILE 01 null path
+PASS IOP-ELF-FILE 02 empty path
+PASS IOP-ELF-FILE 03 missing.elf
+PASS IOP-ELF-FILE 04 empty.elf
+PASS IOP-ELF-FILE 05 short.elf
+PASS IOP-ELF-FILE 06 huge.elf
+PASS IOP-ELF-FILE 07 directory
+PASS IOP-ELF-FILE 08 badflags.elf
+PASS IOP-ELF-FILE 09 truncated.elf
+PASS IOP-ELF-FILE 10 generated file exactly matches the independent native fixture
+PASS IOP-ELF-FILE 11 valid file clears stale error and executes original program
+PASS IOP-ELF-FILE 12 loaded IOP code owns bytes independently of the source file
+IOP ELF FILE TEST 12/12 PASS
+IOP ELF CLI 5/5 PASS

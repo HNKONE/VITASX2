@@ -46,6 +46,16 @@ int main(int argc, char** argv) {
         if(!std::strcmp(argv[1],"--sif-runner-smoke"))return sif_runner_smoke(cpu,iop,print_line,nullptr) ? 0:1;
         return (!std::strcmp(argv[1],"--sif-irq-smoke") ? sif_irq_smoke(cpu,iop,print_line,nullptr) : sif_smoke(cpu,iop,print_line,nullptr)) ? 0 : 1;
     }
+    if(argc>1 && (!std::strcmp(argv[1],"--iop-elf") || !std::strcmp(argv[1],"--iop-elf-check"))) {
+        const bool check=!std::strcmp(argv[1],"--iop-elf-check");
+        if(argc!=3){std::fputs("Usage: vitasx2_host --iop-elf|--iop-elf-check FILE\n",stderr);return 1;}
+        IopCpu iop;std::string error;
+        if(!load_elf_file(iop,argv[2],error)){std::fprintf(stderr,"IOP ELF REJECTED: %s\n",error.c_str());return 1;}
+        std::printf("IOP ELF loaded entry=%08x; static MIPS-I lab, no IRX/BIOS\n",iop.pc);
+        iop.run(1000000);report_iop(iop,print_line,nullptr);
+        if(check){const bool ok=verify_iop_elf_smoke(iop);std::puts(ok ? "IOP ELF SMOKE PASS":"IOP ELF SMOKE FAIL");return ok ? 0:1;}
+        std::puts("IOP ELF STOP");return iop.stop==Stop::Break ? 0:1;
+    }
     if(argc>1 && !std::strcmp(argv[1],"--iop-local-smoke")) {
         if(argc!=2){std::fputs("Usage: vitasx2_host --iop-local-smoke\n",stderr);return 1;}
         IopCpu iop;if(!iop.ready())return 1;

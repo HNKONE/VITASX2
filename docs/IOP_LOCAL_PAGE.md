@@ -50,8 +50,8 @@ v0=12345679, a0=1234, SP=1f800ff0, RA=00010020. No exception or IRQ.
 | fe8 | 12345679, result |
 | fec | 5a5a5a5a, upper guard |
 
-24 new IOP groups bring IOP to 144, separately from EE=370 and SIF=64.
-CTest has 35 cases. Tests cover both page ends, aliases/all byte values,
+The 24 local-page groups are retained; with static ELF tests in 0.29.0, IOP
+now has 168 groups, separately from EE=370 and SIF=64. CTest has 37 cases. Tests cover both page ends, aliases/all byte values,
 strict spans and holes, scalar/merge byte routing, actual alignment faults,
 reset/ROM isolation, consuming-MMIO isolation, fetch and edge stops, function
 stack and IRQ stack saves, zero/stopped work, public step/budgets 1..24 and

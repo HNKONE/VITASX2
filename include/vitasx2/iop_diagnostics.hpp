@@ -2,6 +2,7 @@
 #pragma once
 #include "vitasx2/iop.hpp"
 #include "vitasx2/diagnostics.hpp"
+#include <vector>
 namespace vitasx2 {
 bool iop_self_tests(const Cpu& ee,Emit emit,void* context);
 void prepare_iop_smoke(IopCpu& cpu);
@@ -21,5 +22,8 @@ bool verify_iop_merge_smoke(const IopCpu& cpu);
 TestStats iop_local_tests(IopCpu& cpu,Emit emit,void* context,unsigned first_index);
 void prepare_iop_local_smoke(IopCpu& cpu);
 bool verify_iop_local_smoke(const IopCpu& cpu);
+TestStats iop_elf_tests(IopCpu& cpu,Emit emit,void* context,unsigned first_index);
+std::vector<u8> make_iop_elf_smoke();
+bool verify_iop_elf_smoke(const IopCpu& cpu,u32 entry=IopCpu::lab_entry);
 void report_iop(const IopCpu& cpu,Emit emit,void* context);
 } // namespace vitasx2
