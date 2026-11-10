@@ -4,7 +4,7 @@
 #include <array>
 
 namespace vitasx2 {
-// Bounded selected PACKED registers and fixed 64x64 untextured context-1 target.
+// Bounded PACKED/REGLIST subset and fixed 64x64 untextured context-1 target.
 // No VRAM layout, texture/depth/blending, path arbitration, DMA or GS IRQ.
 class GifGs {
 public:
@@ -26,6 +26,8 @@ public:
     u64 writes() const {return writes_;}
     u64 ad_writes() const {return ad_writes_;}
     u64 pre_updates() const {return pre_updates_;}
+    u64 reglist_writes() const {return reglist_writes_;}
+    unsigned format() const {return format_;}
     unsigned register_count() const {return nreg_;}
     unsigned register_index() const {return reg_index_;}
     u64 descriptors() const {return descriptors_;}
@@ -33,6 +35,7 @@ public:
     u64 primitives() const {return primitives_;}
     u64 pixel_writes() const {return pixel_writes_;}
 private:
+    static bool valid_register(u8 address,u64 value);
     bool write_register(u8 address,u64 value);
     bool write_packed(unsigned descriptor,u64 low,u64 high);
     void pixel(int x,int y);
@@ -40,10 +43,12 @@ private:
     std::array<u64,128> regs_{};
     unsigned remaining_=0;
     unsigned nreg_=0,reg_index_=0;
+    unsigned format_=0;
     u64 descriptors_=0;
     bool eop_=false,open_=false,vertex_=false;
     int first_x_=0,first_y_=0;
     u64 qwords_=0,tags_=0,packets_=0,writes_=0,vertices_=0,primitives_=0,pixel_writes_=0;
     u64 ad_writes_=0,pre_updates_=0;
+    u64 reglist_writes_=0;
 };
 } // namespace vitasx2

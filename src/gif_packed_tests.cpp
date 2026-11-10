@@ -26,7 +26,7 @@ u32 reference(unsigned x,unsigned y) {
     return c;
 }
 std::vector<u64> device_state(const GifGs& d) {
-    std::vector<u64> v={d.remaining(),d.register_count(),d.register_index(),d.descriptors(),d.packet_open(),d.vertex_pending(),
+    std::vector<u64> v={d.remaining(),d.format(),d.reglist_writes(),d.register_count(),d.register_index(),d.descriptors(),d.packet_open(),d.vertex_pending(),
         d.qwords(),d.tags(),d.packets(),d.writes(),d.ad_writes(),d.pre_updates(),d.vertices(),d.primitives(),d.pixel_writes(),d.checksum()};
     for(u64 r:d.registers())v.push_back(r);
     for(u32 p:d.pixels())v.push_back(p);
@@ -65,7 +65,7 @@ bool verify_gif_packed_smoke(const Cpu& c,const GifGs& d) {
         || c.code!=brk || c.fault_address || c.delay_slot || c.exception_count || c.exception.valid || c.intc_status() || c.intc_mask()
         || c.cp0.status || c.cp0.cause || c.cp0.epc || c.cp0.bad_vaddr || c.GPR.r[0].UD[0] || c.GPR.r[0].UD[1]
         || c.GPR.r[2].UD[0]!=xyz(56,52)[0] || c.GPR.r[2].UD[1] || c.GPR.r[8].UD[0]!=data+22*16 || c.GPR.r[9].UD[0]!=GifGs::fifo || c.GPR.r[10].UD[0]
-        || d.remaining() || d.packet_open() || d.vertex_pending() || d.qwords()!=22 || d.tags()!=3 || d.packets()!=1 || d.writes()!=19
+        || d.format()!=0 || d.reglist_writes()!=0 || d.remaining() || d.packet_open() || d.vertex_pending() || d.qwords()!=22 || d.tags()!=3 || d.packets()!=1 || d.writes()!=19
         || d.ad_writes()!=4 || d.pre_updates()!=1 || d.register_count()!=3 || d.register_index()!=0 || d.descriptors()!=0x510
         || d.vertices()!=9 || d.primitives()!=5 || d.pixel_writes()!=6273 || d.registers()[0]!=0 || d.registers()[1]!=0x3f800000fff0f0f0ULL
         || d.registers()[5]!=raw_xy(56,52) || d.registers()[0x18] || d.registers()[0x4c]!=0x10000)return false;

@@ -40,13 +40,15 @@ int main(int argc, char** argv) {
     using namespace vitasx2;
     Cpu cpu;
     if (!cpu.ready()) { std::fputs("EE RAM allocation failed\n", stderr); return 1; }
-    if(argc>1 && (!std::strcmp(argv[1],"--gif-selftest") || !std::strcmp(argv[1],"--gif-smoke") || !std::strcmp(argv[1],"--gif-ppm") || !std::strcmp(argv[1],"--gif-packed-smoke") || !std::strcmp(argv[1],"--gif-packed-ppm"))) {
-        const bool dump=!std::strcmp(argv[1],"--gif-ppm") || !std::strcmp(argv[1],"--gif-packed-ppm");
+    if(argc>1 && (!std::strcmp(argv[1],"--gif-selftest") || !std::strcmp(argv[1],"--gif-smoke") || !std::strcmp(argv[1],"--gif-ppm") || !std::strcmp(argv[1],"--gif-packed-smoke") || !std::strcmp(argv[1],"--gif-packed-ppm") || !std::strcmp(argv[1],"--gif-reglist-smoke") || !std::strcmp(argv[1],"--gif-reglist-ppm"))) {
+        const bool dump=!std::strcmp(argv[1],"--gif-ppm") || !std::strcmp(argv[1],"--gif-packed-ppm") || !std::strcmp(argv[1],"--gif-reglist-ppm");
+        const bool reglist=!std::strcmp(argv[1],"--gif-reglist-smoke") || !std::strcmp(argv[1],"--gif-reglist-ppm");
         const bool packed=!std::strcmp(argv[1],"--gif-packed-smoke") || !std::strcmp(argv[1],"--gif-packed-ppm");
-        if(argc!=(dump ? 3:2)){std::fputs("Usage: vitasx2_host --gif-selftest|--gif-smoke|--gif-ppm FILE|--gif-packed-smoke|--gif-packed-ppm FILE\n",stderr);return 1;}
+        if(argc!=(dump ? 3:2)){std::fputs("Usage: vitasx2_host --gif-selftest|--gif-smoke|--gif-ppm FILE|--gif-packed-smoke|--gif-packed-ppm FILE|--gif-reglist-smoke|--gif-reglist-ppm FILE\n",stderr);return 1;}
         if(!std::strcmp(argv[1],"--gif-selftest"))return gif_self_tests(cpu,print_line,nullptr) ? 0:1;
         auto device=std::make_shared<GifGs>();
-        if(!(packed ? gif_packed_smoke(cpu,device,print_line,nullptr):gif_smoke(cpu,device,print_line,nullptr)))return 1;
+        const bool ok=reglist ? gif_reglist_smoke(cpu,device,print_line,nullptr):packed ? gif_packed_smoke(cpu,device,print_line,nullptr):gif_smoke(cpu,device,print_line,nullptr);
+        if(!ok)return 1;
         if(dump){FILE* fp=std::fopen(argv[2],"wb");if(!fp)return 1;
             bool ok=std::fprintf(fp,"P6\n64 64\n255\n")>0;
             for(u32 p:device->pixels()){const u8 rgb[]={u8(p),u8(p>>8),u8(p>>16)};ok &= std::fwrite(rgb,1,3,fp)==3;}

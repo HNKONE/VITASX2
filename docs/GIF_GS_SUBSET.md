@@ -1,6 +1,6 @@
-# Selected GIF/GS graphics probe in 0.31.0
+# Selected GIF/GS graphics probe in 0.32.0
 
-This is an original, bounded graphics lab: EE SQ -> selected GIF PACKED registers ->
+This is an original, bounded graphics lab: EE SQ -> selected GIF PACKED/REGLIST registers ->
 selected GS state -> a fixed 64x64 RGBA software target. It is not a full GS,
 PS2 VRAM/scanout model or a hardware-accurate rasterizer.
 
@@ -21,18 +21,25 @@ work is added to the timed EE ALU benchmark. No hardware interrupt is emitted.
 ## Selected packet profile
 
 NLOOP uses bits 0..14, EOP bit 15, NREG bits 60..63 (zero means 16).
-FLG=PACKED supports PRIM(0), RGBA(1), XYZ2(5), A+D(E), NOP(F). Reserved fields
-and unused descriptor nibbles must be zero. PRE may apply selected PRIM 0/6
+FLG=PACKED (0) supports PRIM(0), RGBA(1), XYZ2(5), A+D(E), NOP(F).
+FLG=REGLIST (1) supports raw 64-bit PRIM(0), RGBAQ(1), XYZ2(5), NOP(F),
+two values per quadword; final odd high half is padding. Other modes reject.
+Reserved fields and unused descriptor nibbles must be zero. In PACKED, PRE may apply selected PRIM 0/6
 only after the header validates and only for nonzero NLOOP. Non-PRE PRIM bits
-must remain zero. Descriptor index advances only on accepted payloads and
-wraps at NREG. See GIF_PACKED.md for direct wire fields and Q semantics. The lab limit is 64
-loops, at most 1024 payload quadwords per tag. Zero-loop tags are supported.
+must remain zero. REGLIST ignores PRE and header PRIM bits. Descriptor index
+advances per accepted register value and wraps at NREG, including between the
+two halves of a REGLIST quadword. See GIF_PACKED.md and GIF_REGLIST.md for
+wire fields, Q and padding semantics. The lab limit is 64 loops, at most 1024
+register values per tag (1024 PACKED or 512 REGLIST payload quadwords).
+Zero-loop tags are supported.
 Multiple tags may precede EOP. A+D payload is a raw 64-bit value and an 8-bit
 address; remaining high-word bits must be zero in this strict profile.
 
 Rejected quadwords change no parser counter, GS register, pending vertex or
 pixel. A valid prefix remains committed; the caller can retry the rejected
-payload. Incomplete packets wait for another SQ; EOP count advances only when
+payload. REGLIST preflights both values before either changes state or draws;
+this per-quadword rejection is a lab policy, not hardware bus timing.
+Incomplete packets wait for another SQ; EOP count advances only when
 the tag's final payload is accepted. There is no allocated packet queue,
 DMA/path arbitration, FIFO fullness/backpressure or hardware transfer timing.
 
@@ -69,17 +76,20 @@ checked against an independent coordinate/color reference. FNV-1a over RGBA
 bytes in row order is e806e93d. Test preview is a nearest-neighbor enlargement
 of the actual host framebuffer, not a Vita screenshot.
 
-LEFT on Vita now verifies the mixed packed-register probe in GIF_PACKED.md,
+LEFT on Vita now verifies the mixed PACKED/REGLIST probe in GIF_REGLIST.md,
 gets the current native display framebuffer
 and copies the target at 4x scale to a 256x256 area. GIF DISPLAY READY means
 the blit was submitted; actual console display still requires device testing.
-In 0.31.0 expect orange/purple/teal rectangles and one white point. The old
-red/green/blue/yellow A+D image was confirmed by the supplied Vita photo.
+In 0.32.0 expect yellow/blue/pink rectangles and one cyan point. The old
+red/green/blue/yellow A+D and orange/purple/teal/white PACKED images were
+confirmed by supplied Vita photos; the new REGLIST scene awaits device testing.
 CROSS/CIRCLE/other normal controls replace the demo screen; START exits.
 
 Host: --gif-selftest, --gif-smoke, --gif-ppm FILE. The PPM exports native
 64x64 RGB after the same guest probe, without changing graphics state.
-40 GIF groups are separate from EE=370, IOP=168 and SIF=64; CTest=40.
+The newer --gif-packed-smoke/--gif-packed-ppm and --gif-reglist-smoke/--gif-reglist-ppm
+select their respective retained guest probes.
+56 GIF groups are separate from EE=370, IOP=168 and SIF=64; CTest=41.
 Tests cover all register/packet boundaries, NREG=16, malformed data atomicity,
 SCISSOR/offset/mask/coverage, SQ aliases/lane/slot behavior, ownership/reset,
 public step/budgets 1..32 and independent pixel/verifier negative controls.

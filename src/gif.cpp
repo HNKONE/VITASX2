@@ -11,22 +11,37 @@ void GifGs::reset() {
     pixels_.fill(0xff000000);regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
     regs_[0x40]=(u64(63)<<16)|(u64(63)<<48);
     remaining_=0;eop_=open_=vertex_=false;first_x_=first_y_=0;
-    nreg_=reg_index_=0;descriptors_=0;ad_writes_=pre_updates_=0;
+    nreg_=reg_index_=format_=0;descriptors_=0;ad_writes_=pre_updates_=reglist_writes_=0;
     qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=0;
 }
 bool GifGs::push(u64 low,u64 high) {
     if(!remaining_) {
         const unsigned loops=unsigned(low&0x7fff),encoded=unsigned(low>>60),nreg=encoded ? encoded:16;
         const bool pre=(low&(u64(1)<<46))!=0;const unsigned prim=unsigned((low>>47)&0x7ff);
+        const unsigned format=unsigned((low>>58)&3);
         // Keep reserved fields/other modes strict. PRE is applied only after
         // the entire header validates, and never for a zero-loop tag.
-        if((low&0x0c003fffffff0000ULL) || loops>max_loops || (!pre && prim) || (pre && prim!=0 && prim!=6))return false;
+        if((low&0x00003fffffff0000ULL) || format>1 || loops>max_loops
+            || (!format && ((!pre && prim) || (pre && prim!=0 && prim!=6))))return false;
         for(unsigned n=0;n<nreg;++n){const unsigned reg=unsigned((high>>(4*n))&15);
-            if(reg!=0 && reg!=1 && reg!=5 && reg!=0xe && reg!=0xf)return false;}
+            if(reg!=0 && reg!=1 && reg!=5 && reg!=0xf && !(format==0 && reg==0xe))return false;}
         if(nreg<16 && (high>>(4*nreg)))return false;
-        if(pre && loops){write_register(0,prim);++pre_updates_;}
-        nreg_=nreg;reg_index_=0;descriptors_=high;
+        if(!format && pre && loops){write_register(0,prim);++pre_updates_;}
+        nreg_=nreg;reg_index_=0;descriptors_=high;format_=format;
         remaining_=loops*nreg;eop_=(low&0x8000)!=0;open_=true;++qwords_;++tags_;
+        if(!remaining_ && eop_){++packets_;open_=false;}
+        return true;
+    }
+    if(format_==1) {
+        const unsigned values=remaining_>=2 ? 2:1;
+        const unsigned first=unsigned((descriptors_>>(4*reg_index_))&15);
+        const unsigned next=(reg_index_+1)%nreg_,second=unsigned((descriptors_>>(4*next))&15);
+        // Preflight both independent raw values before either can draw or
+        // alter state. An odd final high half is padding, never another tag.
+        if(!valid_register(u8(first),low) || (values==2 && !valid_register(u8(second),high)))return false;
+        write_register(u8(first),low);reg_index_=next;
+        if(values==2){write_register(u8(second),high);reg_index_=(reg_index_+1)%nreg_;}
+        remaining_-=values;writes_+=values;reglist_writes_+=values;++qwords_;
         if(!remaining_ && eop_){++packets_;open_=false;}
         return true;
     }
@@ -65,17 +80,26 @@ void GifGs::pixel(int x,int y) {
     const u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
     target=(target&mask)|(u32(regs_[1])&~mask);++pixel_writes_;
 }
-bool GifGs::write_register(u8 address,u64 value) {
+bool GifGs::valid_register(u8 address,u64 value) {
     switch(address) {
-    case 0:if(value!=0 && value!=6)return false;vertex_=false;break;
+    case 0:return value==0 || value==6;
+    case 1:case 0x0f:return true;
+    case 0x18:return !(value&~0x0000ffff0000ffffULL) && !(value&0x0000000f0000000fULL);
+    case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
+    case 0x47:return value==0;
+    case 0x4c:return u32(value)==0x10000;
+    case 5:return !(value>>32) && !(value&0x000f000fULL);
+    default:return false;
+    }
+}
+bool GifGs::write_register(u8 address,u64 value) {
+    if(!valid_register(address,value))return false;
+    switch(address) {
+    case 0:vertex_=false;break;
     case 1:break; // Raw RGBA; Q retained, unused without texturing.
     case 0x0f:return true; // Selected NOP.
-    case 0x18:if((value&~0x0000ffff0000ffffULL) || (value&0x0000000f0000000fULL))return false;break;
-    case 0x40:if(value&~0x07ff07ff07ff07ffULL)return false;break;
-    case 0x47:if(value)return false;break; // All tests disabled.
-    case 0x4c:if(u32(value)!=0x10000)return false;break; // FBP=0, FBW=1, PSMCT32.
+    case 0x18:case 0x40:case 0x47:case 0x4c:break;
     case 5: {
-        if((value>>32) || (value&0x000f000fULL))return false; // Integer XY, zero Z only.
         const int x=(int(value&0xffff)-int(regs_[0x18]&0xffff))/16;
         const int y=(int((value>>16)&0xffff)-int((regs_[0x18]>>32)&0xffff))/16;
         ++vertices_;

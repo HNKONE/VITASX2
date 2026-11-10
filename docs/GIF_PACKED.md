@@ -50,13 +50,16 @@ three tags/one EOP, 19 payloads/four A+D/one PRE, nine vertices/five primitives,
 All 4096 pixels match a separate coordinate/color oracle. Hash=a5795375.
 The native PPM preview is a nearest-neighbor enlargement, not a Vita photo.
 
-LEFT shows orange, purple and teal rectangles and an isolated white point.
+In Vita 0.31.0 LEFT shows orange, purple and teal rectangles and an isolated white point.
 The 0.30.0 red/green/blue/yellow picture was confirmed by the supplied Vita
-photo; the new packet/display still awaits testing on Vita. Old --gif-smoke
+photo; the 0.31.0 packet/display is also confirmed by the supplied log/photo
+(hash a5795375 and matching counters). In 0.32.0 LEFT selects GIF_REGLIST.md.
+Old --gif-smoke
 and --gif-ppm retain that first reference (hash e806e93d). New host options:
 --gif-packed-smoke, --gif-packed-ppm FILE. Per-file test outputs are retained.
 
-16 extra groups bring GIF to 40; CTest=40, EE=370, IOP=168, SIF=64. Coverage
+In 0.31.0, 16 extra groups bring GIF to 40; CTest=40. Current 0.32.0 totals
+are GIF=56, CTest=41, EE=370, IOP=168, SIF=64. PACKED coverage
 includes mixed cycles, PRE atomicity/zero loops, all RGBA lane bytes, Q,
 reserved fields, XYZ boundaries/ADC rejection, NOP, paused cycles/reset,
 CPU SQ alias/slot behavior, public step/budgets 1..32 and verifier negatives.

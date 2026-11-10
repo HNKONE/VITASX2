@@ -239,3 +239,13 @@ PRE; zero-loop tags do not apply PRE). No upstream function is imported.
 STQ, nonzero Z and ADC skip remain outside this strict lab profile. The new
 guest packet, reference image and tests are original. The prior Vita photo
 was inspected for shape/display confirmation and is not copied into the repo.
+
+
+## Selected GIF REGLIST in 0.32.0
+
+Separately written raw 64-bit register pairs and descriptor cycling use the
+same pinned GSRegs.h fields and GSState.cpp Transfer REGLIST consumption,
+final half padding and PACKED-only PRE handling. No upstream function or
+new dependency is imported. Per-quadword preflight/rejection, bounded target,
+original packet and independent image tests are lab implementation. Supplied
+0.31.0 Vita photo was inspected and is not copied into the repository.

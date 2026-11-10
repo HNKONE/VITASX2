@@ -11,4 +11,8 @@ TestStats gif_packed_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit em
 bool prepare_gif_packed_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device);
 bool verify_gif_packed_smoke(const Cpu& cpu,const GifGs& device);
 bool gif_packed_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
+TestStats gif_reglist_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context,unsigned first_index);
+bool prepare_gif_reglist_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device);
+bool verify_gif_reglist_smoke(const Cpu& cpu,const GifGs& device);
+bool gif_reglist_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
 } // namespace vitasx2

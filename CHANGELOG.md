@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.32.0 — 2026-11-10
+
+- Add selected FLG=1 REGLIST PRIM/RGBAQ/XYZ2/NOP, two raw 64-bit values per
+  quadword, low before high. Cycle descriptors across NLOOP boundaries;
+  discard only final odd high padding. REGLIST ignores PRE/header PRIM.
+- Preflight both real values before register/vertex/raster effects; preserve
+  accepted prefix and permit corrected retry. Expose format and REGLIST value
+  counts. PACKED behavior and fixed integer target are retained.
+- New mixed guest packet: five PACKED A+D setup writes, 15 REGLIST values,
+  16 quadwords/three tags, 102 EE instructions, five primitives/6293 writes.
+  Every pixel matches independent oracle, hash 592cff65. LEFT displays
+  yellow/blue/pink rectangles and cyan point; original probes remain on host.
+- Add --gif-reglist-smoke/--gif-reglist-ppm and 16 GIF groups for raw pairs,
+  cross-loop cycling, odd padding, PRE, bounds, rejection of either half,
+  raster atomicity, Q, NOP, SQ/slots, replay budgets and verifier negatives.
+  GIF=56, CTest=41; EE=370, IOP=168, SIF=64 unchanged.
+- VPK 03.20, title HNKVITA02, log test-0.32.0.log; prior branches, VPKs,
+  native reference images and guest payloads retained. No new GS raster
+  features, DMA, VRAM/scanout, timing or game-boot support is claimed.
+
+Device feedback for 0.31.0: exact 370 EE / 168 IOP / 64 SIF / 40 GIF host
+matches; all 17 EE ELFs, IOP ELF, boot and smokes pass. PACKED guest output
+matches host (138 instructions, 22 quadwords, 6273 pixel writes, hash a5795375).
+Supplied Vita photo confirms orange/purple/teal rectangle placement/overlap
+and white point. EE median 4.119 MIPS (242758 us), range 4.116–4.124
+(242470–242926 us), about -0.02% from 0.30.0. Version 0.32.0 awaits Vita testing.
+
+
 ## 0.31.0 — 2026-11-10
 
 - Extend selected GIF PACKED descriptors to PRIM, RGBA, XYZ2, A+D and NOP,
@@ -28,7 +56,7 @@ matches, 17 EE ELFs, IOP ELF, boot and all smokes passed. Graphics output
 exactly matches host counters/hash e806e93d; supplied Vita photo confirms
 red/green/blue rectangle placement and yellow point. Median EE 4.120 MIPS
 (242714 us), range 4.117–4.124 (242468–242867 us), about -0.14% from 0.29.0.
-Version 0.31.0 awaits Vita testing.
+Version 0.31.0 device/photo results are recorded above.
 
 ## 0.30.0 — 2026-11-10
 

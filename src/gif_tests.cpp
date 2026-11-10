@@ -21,7 +21,7 @@ u32 reference(unsigned x,unsigned y) {
     return p;
 }
 std::vector<u64> device_state(const GifGs& d) {
-    std::vector<u64> v={d.remaining(),d.register_count(),d.register_index(),d.descriptors(),d.ad_writes(),d.pre_updates(),d.packet_open(),d.vertex_pending(),d.qwords(),d.tags(),d.packets(),d.writes(),d.vertices(),d.primitives(),d.pixel_writes(),d.checksum()};
+    std::vector<u64> v={d.remaining(),d.format(),d.reglist_writes(),d.register_count(),d.register_index(),d.descriptors(),d.ad_writes(),d.pre_updates(),d.packet_open(),d.vertex_pending(),d.qwords(),d.tags(),d.packets(),d.writes(),d.vertices(),d.primitives(),d.pixel_writes(),d.checksum()};
     for(u64 r:d.registers())v.push_back(r);
     for(u32 p:d.pixels())v.push_back(p);
     return v;
@@ -59,7 +59,7 @@ bool verify_gif_smoke(const Cpu& c,const GifGs& d) {
         || c.GPR.r[2].UD[0]!=xy(48,12) || c.GPR.r[2].UD[1]!=5 || c.GPR.r[8].UD[0]!=data+21*16 || c.GPR.r[9].UD[0]!=GifGs::fifo
         || c.cp0.status || c.cp0.cause || c.cp0.epc || c.cp0.bad_vaddr || c.GPR.r[0].UD[0] || c.GPR.r[0].UD[1]
         || c.GPR.r[10].UD[0] || d.registers()[0]!=0 || d.registers()[1]!=0xff60e8f0 || d.registers()[5]!=xy(48,12)
-        || d.registers()[0x18]!=0 || d.registers()[0x4c]!=0x10000 || d.remaining() || d.packet_open() || d.vertex_pending() || d.qwords()!=21 || d.tags()!=1 || d.packets()!=1
+        || d.registers()[0x18]!=0 || d.registers()[0x4c]!=0x10000 || d.format()!=0 || d.reglist_writes()!=0 || d.remaining() || d.packet_open() || d.vertex_pending() || d.qwords()!=21 || d.tags()!=1 || d.packets()!=1
         || d.writes()!=20 || d.ad_writes()!=20 || d.pre_updates()!=0 || d.vertices()!=9 || d.primitives()!=5 || d.pixel_writes()!=6145)return false;
     for(unsigned y=0;y<64;++y)for(unsigned x=0;x<64;++x)if(d.pixels()[y*64+x]!=reference(x,y))return false;
     return true;
@@ -192,7 +192,8 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     prepare_gif_smoke(c,d);c.run(1000);
     check("Graphics verifier rejects wrong CPU lanes/count, attachment, stream count and image",negative && verify_gif_smoke(c,*d));
     const auto packed=gif_packed_tests(c,d,emit,context,total);passed+=packed.passed;total+=packed.total;
+    const auto reglist=gif_reglist_tests(c,d,emit,context,total);passed+=reglist.passed;total+=reglist.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"GIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS":"FAIL");emit(context,summary);
-    return passed==total && total==40;
+    return passed==total && total==56;
 }
 } // namespace vitasx2

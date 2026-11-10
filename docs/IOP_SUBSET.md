@@ -1,4 +1,4 @@
-# Independent IOP lab in 0.31.0
+# Independent IOP lab in 0.32.0
 
 IopCpu is a new, separately written 32-bit processor subset with its own RAM.
 It can optionally share word SIF registers and an EE-to-IOP SBUS signal; the CPUs
@@ -194,7 +194,7 @@ Another 24 groups cover INTC word rules, all low-half STAT/MASK commands,
 CTRL read effects, IRQ gates, precise slots, handlers, bounded retriggering,
 step/budget equivalence and verifier negative controls.
 The merge, local-page and ELF additions bring IOP to 168 groups. The SIF suite has
-64 separate groups; total CTest cases are 40, including shared
+64 separate groups; total CTest cases are 41, including shared
 mailbox/IRQ exchanges and ROM file I/O.
 
 Press DOWN for the original compiled-in IOP smoke, with no BIOS or external file.
@@ -298,7 +298,7 @@ the same results, including operations executed in a branch delay slot.
 every 8-bit lane value, RAM/ROM aliases and edges, signed immediates/wrap, r0,
 repeated registers, pairs in either order, partial completion, MMIO isolation,
 delay slots, zero/stopped work, budgets 1..24 and verifier negative controls.
-The 370 EE and 64 SIF groups remain separate. CTest now has 40 cases.
+The 370 EE and 64 SIF groups remain separate. CTest now has 41 cases.
 
 DOWN and --iop-merge-smoke run an original 18-instruction unaligned copy.
 Expected IOP MERGE SMOKE PASS, PC=00010044, v0=v1=89abcdef, a0=0,
@@ -360,7 +360,7 @@ local memory, zeroes BSS, and retains SIF attachment/peer data. SP/GP begin at
 zero and guest startup is responsible for setting them.
 
 24 more groups bring IOP to 168, plus a 12-case native file suite and five CLI
-cases. CTest has 40 cases. DOWN loads the generated original iop_smoke.elf:
+cases. CTest has 41 cases. DOWN loads the generated original iop_smoke.elf:
 10 instructions, fault PC=00010024, v0=12345679, v1=1234, a0=0,
 SP=1f800ff0. RIGHT loads ux0:data/VITASX2/iop.elf on a fresh standalone IOP,
 with SELECT cancellation and a one-million-attempt ceiling. See IOP_ELF.md.
