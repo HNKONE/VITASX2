@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/diagnostics.hpp"
 #include "vitasx2/elf.hpp"
+#include "vitasx2/rom.hpp"
 #include "debugScreen.h"
 
 #include <psp2/ctrl.h>
@@ -19,7 +20,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.14.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.15.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -38,7 +39,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.14.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.15.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -48,8 +49,9 @@ void controls() {
     line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: thirteen bundled ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
     line(nullptr, "L: built-in boot ROM (no BIOS file needed)");
+    line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.14.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.15.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -148,14 +150,26 @@ void bundled_suite(vitasx2::Cpu& cpu) {
 }
 void boot_suite(vitasx2::Cpu& cpu) {
     heading("Built-in boot ROM: reset -> RAM copy -> ERET. SELECT cancels.");
-    if (!vitasx2::prepare_boot_test(cpu)) {
-        line(nullptr,"BOOT ROM FAIL: fixture setup"); controls(); return;
+    std::string error;
+    if (!vitasx2::load_rom_file(cpu,"app0:boot.rom",error) || !cpu.reset_boot()) {
+        line(nullptr,"BOOT ROM FAIL: file setup");line(nullptr,error.c_str()); controls(); return;
     }
+    line(nullptr,"ROM FILE loaded: app0:boot.rom (4194304 bytes, original test image)");
     char text[160];
     std::snprintf(text,sizeof(text),"Entry=%08x Status=%08x FCR31=%08x (limited reset profile)",cpu.pc,cpu.cp0.status,cpu.fcr31);
     line(nullptr,text);run(cpu,false);
     line(nullptr,vitasx2::verify_boot_test(cpu) ? "BOOT ROM PASS" : "BOOT ROM FAIL / CANCELLED");
     controls();
+}
+void rom_probe(vitasx2::Cpu& cpu) {
+    heading("External ROM probe: limited CPU execution. SELECT cancels.");
+    std::string error;
+    if(!vitasx2::load_rom_file(cpu,"ux0:data/VITASX2/boot.rom",error) || !cpu.reset_boot()) {
+        line(nullptr,"ROM REJECTED");line(nullptr,error.c_str());controls();return;
+    }
+    line(nullptr,"ROM FILE loaded: ux0:data/VITASX2/boot.rom (4194304 raw bytes)");
+    line(nullptr,"Limit: 1,000,000 instructions; unsupported operations stop explicitly.");
+    run(cpu,false);line(nullptr,"ROM PROBE STOP (diagnostic execution; no compatibility verdict)");controls();
 }
 void device_info() {
     char text[160];
@@ -201,6 +215,7 @@ int main() {
         } else if (pressed & SCE_CTRL_TRIANGLE) bundled_suite(cpu);
         else if (pressed & SCE_CTRL_SQUARE) run_elf(cpu, "ux0:data/VITASX2/test.elf");
         else if (pressed & SCE_CTRL_LTRIGGER) boot_suite(cpu);
+        else if (pressed & SCE_CTRL_UP) rom_probe(cpu);
         else if (pressed & SCE_CTRL_RTRIGGER) {
             external_vectors = !external_vectors;
             heading("External ELF exception mode changed"); controls();

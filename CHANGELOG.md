@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.15.0 — 2026-11-10
+
+- Add transactional raw ROM file loading with exact 4 MiB size, seek/read/EOF
+  checks and explicit allocation errors. Rejection preserves CPU/RAM/old ROM;
+  successful installation copies bytes without resetting execution state.
+- Generate an original boot.rom on each build and verify its exact bytes. Include
+  it in the VPK. L now reads app0:boot.rom before the existing 46-instruction test.
+- Add UP / host --rom-probe external execution from a raw image, with the same
+  limited reset, explicit stop reasons, one-million-instruction cap and SELECT
+  cancellation on Vita. No external probe receives a compatibility PASS result.
+- Add host --boot-file-check and 12 native transactional I/O checks plus three
+  CLI controls. Run core, host and file-test code under sanitizers (18 CTest cases).
+- Keep 298 CPU groups, thirteen ELF programs and the existing RAM fetch path.
+- Use log test-0.15.0.log, package 01.50 and title ID HNKVITA02.
+- Reading ROM bytes does not implement PS2 BIOS boot, devices or game support.
+
+Device feedback for 0.14.0: 298/298 groups, all thirteen ELFs and the 46-instruction
+BOOT ROM test passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
+passed: median 4.192 guest MIPS (238578 us), range 4.190–4.194
+(238448–238649 us), effectively unchanged from 0.13.1. Version 0.15.0 awaits
+device testing, especially file loading through L.
+
 ## 0.14.0 — 2026-11-10
 
 - Add an explicit limited ROM start profile: PC=0xbfc00000, Status=0x70400004,
@@ -20,7 +42,7 @@ Device feedback for 0.13.1: 285/285 groups and all thirteen ELFs passed on
 PCH-2000 / actual firmware 3.65. All five benchmark runs passed: median 4.191
 guest MIPS (238580 us), range 4.190–4.195 (238388–238661 us), 10.8% above 0.13.0
 and about 1% above 0.12.0. Speed recovered in this series; code layout need not
-be the only runtime factor. Version 0.14.0 awaits device testing.
+be the only runtime factor. Subsequent 0.14.0 device results are above.
 
 ## 0.13.1 — 2026-11-10
 

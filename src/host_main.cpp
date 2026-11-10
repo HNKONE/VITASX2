@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/diagnostics.hpp"
 #include "vitasx2/elf.hpp"
+#include "vitasx2/rom.hpp"
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -57,6 +58,19 @@ int main(int argc, char** argv) {
         std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--arithmetic-check|--divide-unit-check|--composed-check|--horizontal-check|--word-mac-check|--rom-vector-check|--vectors FILE\n", stderr); return 1;
     }
     if (benchmark) return benchmark_series(cpu);
+    const bool rom_probe=!std::strcmp(argv[1],"--rom-probe"),boot_file=!std::strcmp(argv[1],"--boot-file-check");
+    if (rom_probe || boot_file) {
+        if(argc!=3){std::fputs("Usage: vitasx2_host --rom-probe|--boot-file-check FILE\n",stderr);return 1;}
+        std::string error;
+        if(!load_rom_file(cpu,argv[2],error) || !cpu.reset_boot()) {
+            std::fprintf(stderr,"ROM REJECTED: %s\n",error.c_str());return 1;
+        }
+        std::printf("ROM FILE loaded: 4194304 bytes; entry=%08x Status=%08x FCR31=%08x\n",cpu.pc,cpu.cp0.status,cpu.fcr31);
+        cpu.run(1000000);report_cpu(cpu,print_line,nullptr);
+        if(boot_file){const bool ok=verify_boot_test(cpu);std::puts(ok ? "BOOT ROM PASS" : "BOOT ROM FAIL");return ok ? 0 : 1;}
+        std::puts("ROM PROBE STOP (diagnostic execution; no compatibility verdict)");
+        return cpu.stop==Stop::Break ? 0 : 1;
+    }
     if (!std::strcmp(argv[1], "--boot-smoke")) {
         if (argc!=2 || !prepare_boot_test(cpu)) {
             std::fputs("Boot fixture setup failed; usage: vitasx2_host --boot-smoke\n",stderr); return 1;

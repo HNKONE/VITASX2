@@ -1,0 +1,14 @@
+PASS ROM-FILE 01 null path
+PASS ROM-FILE 02 empty path
+PASS ROM-FILE 03 missing.rom
+PASS ROM-FILE 04 empty.rom
+PASS ROM-FILE 05 short.rom
+PASS ROM-FILE 06 long.rom
+PASS ROM-FILE 07 huge.rom
+PASS ROM-FILE 08 directory
+PASS ROM-FILE 09 valid install preserves CPU/RAM and clears error
+PASS ROM-FILE 10 installed bytes are independent of source file
+PASS ROM-FILE 11 exact-size raw zero image is accepted without BIOS claims
+PASS ROM-FILE 12 file-backed boot executes the verified 46-instruction fixture
+ROM FILE TEST 12/12 PASS
+ROM PROBE CLI 3/3 PASS

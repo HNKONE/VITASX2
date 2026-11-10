@@ -1,4 +1,4 @@
-# EE Lab 0.14.0: system subset and boundaries
+# EE Lab 0.15.0: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -30,7 +30,8 @@ intentionally excluded by this lab; this is not a claim about hardware fetch rul
 `Cpu::load_rom(bytes, count)` copies exactly 4 MiB into a separate allocation.
 Null/wrong-size inputs or allocation failure leave the old ROM, CPU and RAM
 unchanged. The API accepts raw bytes; it does not identify or validate a BIOS.
-There is no external BIOS-file UI or PS2 boot implementation in this release.
+Version 0.15.0 adds raw file diagnostics (see [ROM_PROBE.md](ROM_PROBE.md));
+PS2 BIOS boot remains unimplemented.
 CPU reset preserves ROM while clearing RAM/scratchpad and CPU state; its entry
 and Status remain the lab defaults. `clear_rom()` explicitly removes the image.
 A fully validated ELF unloads ROM before reset; a rejected ELF preserves it.
@@ -92,12 +93,25 @@ result is 46 executed instructions, BREAK at 0x0010000c, v0=0x2468,
 a0/Status=0x70400000, FCR31=0x01000001, ErrorEPC=0x00100000, no exception,
 20 checked scratchpad bytes and 16 checked RAM bytes. No RAM code is preloaded.
 
-The L button and host `--boot-smoke` run this fixture. Thirteen new groups bring
+In 0.14.0 the L button ran this fixture in memory; in 0.15.0 it loads the
+file-backed equivalent from the package. Host `--boot-smoke` retains the memory
+fixture; `--boot-file-check` verifies the file-backed version. Thirteen groups brought
 the total to 298, covering reset state/lifetime, Config read/write rejection,
 single-step/zero budgets, ERL's unsupported exception path and verifier negative
-controls. This adds neither an external BIOS-file loader nor PS2 BIOS boot.
+controls. Version 0.15.0 adds raw ROM file diagnostics without PS2 BIOS boot.
 Exception dispatch while ERL is set remains explicitly unsupported; only the
 existing ERET ErrorEPC return is exercised. The thirteen ELF programs are unchanged.
+
+## ROM file diagnostics in 0.15.0
+
+`load_rom_file()` accepts exactly 4 MiB of raw bytes, preserving CPU/RAM/old ROM
+on rejection. A successful install does not reset CPU state. Frontends explicitly
+select the limited boot reset after success. The L button loads the original
+`app0:boot.rom`; UP probes `ux0:data/VITASX2/boot.rom` with SELECT cancellation
+and a one-million-instruction cap. Only the built-in fixture receives the boot
+verifier's PASS result; external probes log the stop without a compatibility verdict.
+The 298 CPU groups and thirteen ELFs are unchanged. Native I/O and CLI controls
+are documented in [ROM_PROBE.md](ROM_PROBE.md).
 
 ## CP0 instruction/register subset
 
