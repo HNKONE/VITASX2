@@ -216,3 +216,15 @@ is imported. MIPS flag names/values were checked against the glibc elf.h
 header (EF_MIPS_NOREORDER, EF_MIPS_ABI_O32, architecture/machine/ASE fields).
 The fixture contains only original MIPS instructions, data and zero BSS.
 No Sony SDK, IRX module, BIOS or game content is bundled.
+
+
+## Selected GIF/GS graphics lab in 0.30.0
+
+A separately written PACKED A+D parser and fixed 64x64 software target use
+selected field/address definitions from pinned PCSX2 GS/GSRegs.h, Gif.h and
+HwWrite.cpp (quadword GIF FIFO page 0x06). PRIM, RGBAQ, XYZ2, XYOFFSET_1,
+SCISSOR_1, TEST_1, FRAME_1 and NOP fields informed the decoder. No upstream
+GIF transfer engine, rasterizer, shader, VRAM layout or DMA code is imported.
+Strict command rejection, integer half-open rectangles, fixed target/reset
+policy, reference image and native Vita blit are original lab implementation.
+This profile is not a hardware-accurate GS renderer or game compatibility claim.

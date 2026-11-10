@@ -2,6 +2,7 @@
 #include "vitasx2/ee.hpp"
 #include "vitasx2/fpu_math.hpp"
 #include "vitasx2/sif.hpp"
+#include "vitasx2/gif.hpp"
 
 #include <cstring>
 #include <new>
@@ -126,7 +127,8 @@ bool Cpu::mapped(u32 address, std::size_t count) const {
 bool Cpu::writable_mapped(u32 address, std::size_t count) const {
     int reg;unsigned shift;
     return memory(address, count, true) != nullptr || intc_access(address, count, reg, shift)
-        || (sif_ && SifRegisters::ee_writable_mapped(address,count));
+        || (sif_ && SifRegisters::ee_writable_mapped(address,count))
+        || (gif_ && count==16 && GifGs::port(address));
 }
 
 int Cpu::intc_register(u32 address) {
@@ -498,6 +500,10 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
     // LQ/SQ silently align down on EE, unlike the scalar aligned accesses.
     if (op == 0x1e || op == 0x1f) {
         const u32 aligned = address & ~u32(15);
+        if(op==0x1f && gif_ && GifGs::port(aligned)) {
+            if(!gif_->push(GPR.r[rt].UD[0],GPR.r[rt].UD[1])){fail(Stop::AddressError,at,address);return false;}
+            return true;
+        }
         if (!(op == 0x1f ? writable_mapped(aligned, 16) : mapped(aligned, 16))) {
             fail(Stop::AddressError, at, address); return false;
         }

@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "vitasx2/diagnostics.hpp"
+#include "vitasx2/gif.hpp"
+namespace vitasx2 {
+bool gif_self_tests(Cpu& cpu,Emit emit,void* context);
+bool prepare_gif_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device);
+bool verify_gif_smoke(const Cpu& cpu,const GifGs& device);
+bool gif_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
+} // namespace vitasx2

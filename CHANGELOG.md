@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.30.0 — 2026-11-10
+
+- Add optional shared-owned GIF/GS device attached after cold CPU state.
+  EE SQ forwards a complete quadword to selected 10006000/KSEG FIFO aliases,
+  preserving existing align-down semantics. Reads/scalar/merge/fetch reject.
+- Add bounded PACKED A+D tags, NREG 0=16, selected NLOOP<=64, EOP tracking and
+  transactional quadword rejection. Accepted stream prefixes stay committed.
+- Add an original fixed 64x64 software target with selected context-1 PRIM,
+  RGBAQ, integer XYZ2, XYOFFSET, SCISSOR and FRAME FBMSK. Points and flat
+  untextured sprites; bounded clipping loops, zero Z/tests and one frame layout.
+- Guest LQ/SQ demo paints background/three rectangles/one point in 132 EE
+  instructions: 21 quadwords, 20 A+D writes, five primitives, 6145 pixel writes.
+  All 4096 pixels match an independent reference; frame hash e806e93d.
+- LEFT verifies GIF SMOKE PASS and shows the native target at 4x scale on Vita.
+  Host --gif-selftest/--gif-smoke/--gif-ppm; documented native frame preview.
+- Add 24 separate GIF groups for tag/GS validation, boundaries, masks/clipping,
+  rejection/prefix retry, ownership/reset, both SQ lanes/aliases/align-down,
+  slots, zero/stopped work, public step/budgets 1..32 and verifier negatives.
+- EE remains 370, IOP 168, SIF 64; CTest has 39 cases. VPK 03.00, title ID
+  HNKVITA02, log test-0.30.0.log. All prior ELF/ROM files and versions retained.
+- No textures/triangles/depth/blending, PS2 VRAM/swizzle/scanout, GS interrupts,
+  GIF path arbitration/backpressure, DMA, cycle timing or game boot is added.
+
+Device feedback for 0.29.0: exact 370 EE / 168 IOP / 64 SIF host matches;
+all 17 EE ELFs, IOP ELF, boot and smokes passed. IOP ELF=10 instructions,
+v0=12345679. EE median 4.126 MIPS (242382 us), range 4.123–4.131
+(242094–242525 us), about -0.06% from 0.28.0. Version 0.30.0 awaits Vita testing.
+
 ## 0.29.0 — 2026-11-10
 
 - Add transactional static IOP ELF32 little-endian MIPS-I/O32 load APIs.
@@ -25,7 +53,7 @@ Device feedback for 0.28.0: exact 370 EE / 144 IOP / 64 SIF host matches;
 all 17 EE ELFs, boot and smokes passed. Local stack matches host at 16
 instructions, v0=12345679. EE median 4.128 MIPS (242243 us), range
 4.124–4.130 (242142–242473 us), about -0.14% from 0.27.0. This series does
-not demonstrate a material speed change. Version 0.29.0 awaits Vita testing.
+not demonstrate a material speed change. Version 0.29.0 device results are recorded above.
 
 ## 0.28.0 — 2026-11-10
 

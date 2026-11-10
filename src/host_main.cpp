@@ -4,6 +4,7 @@
 #include "vitasx2/rom.hpp"
 #include "vitasx2/iop_diagnostics.hpp"
 #include "vitasx2/sif_diagnostics.hpp"
+#include "vitasx2/gif_diagnostics.hpp"
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -39,6 +40,18 @@ int main(int argc, char** argv) {
     using namespace vitasx2;
     Cpu cpu;
     if (!cpu.ready()) { std::fputs("EE RAM allocation failed\n", stderr); return 1; }
+    if(argc>1 && (!std::strcmp(argv[1],"--gif-selftest") || !std::strcmp(argv[1],"--gif-smoke") || !std::strcmp(argv[1],"--gif-ppm"))) {
+        const bool dump=!std::strcmp(argv[1],"--gif-ppm");
+        if(argc!=(dump ? 3:2)){std::fputs("Usage: vitasx2_host --gif-selftest|--gif-smoke|--gif-ppm FILE\n",stderr);return 1;}
+        if(!std::strcmp(argv[1],"--gif-selftest"))return gif_self_tests(cpu,print_line,nullptr) ? 0:1;
+        auto device=std::make_shared<GifGs>();if(!gif_smoke(cpu,device,print_line,nullptr))return 1;
+        if(dump){FILE* fp=std::fopen(argv[2],"wb");if(!fp)return 1;
+            bool ok=std::fprintf(fp,"P6\n64 64\n255\n")>0;
+            for(u32 p:device->pixels()){const u8 rgb[]={u8(p),u8(p>>8),u8(p>>16)};ok &= std::fwrite(rgb,1,3,fp)==3;}
+            ok &= std::fclose(fp)==0;if(!ok)return 1;
+        }
+        return 0;
+    }
     if(argc>1 && (!std::strcmp(argv[1],"--sif-selftest") || !std::strcmp(argv[1],"--sif-smoke") || !std::strcmp(argv[1],"--sif-irq-smoke") || !std::strcmp(argv[1],"--sif-runner-smoke"))) {
         if(argc!=2){std::fputs("Usage: vitasx2_host --sif-selftest|--sif-smoke|--sif-irq-smoke|--sif-runner-smoke\n",stderr);return 1;}
         if(!std::strcmp(argv[1],"--sif-selftest"))return sif_self_tests(cpu,print_line,nullptr) ? 0 : 1;

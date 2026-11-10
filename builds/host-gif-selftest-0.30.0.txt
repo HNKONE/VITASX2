@@ -1,0 +1,25 @@
+PASS GIF 01 Explicit device reset initializes black target, selected state and empty parser
+PASS GIF 02 Only the selected write-only quadword FIFO and strict KSEG aliases are mapped
+PASS GIF 03 PACKED A+D consumes exact payload count and EOP completes after its last word
+PASS GIF 04 NREG zero encodes sixteen A+D descriptors without a shift-by-64
+PASS GIF 05 All NREG counts accept bounded NLOOP up to 64 and consume at most 1024 payloads
+PASS GIF 06 Unsupported modes, PRE/reserved fields, descriptors and oversized loops reject atomically
+PASS GIF 07 Zero-loop tags and multiple tags preserve packet boundaries without fake register writes
+PASS GIF 08 Bad A+D address/high bits preserve the valid prefix and allow a retry
+PASS GIF 09 Unknown GS state, textures/tests, wrong frame layout, subpixel and depth data reject before effects
+PASS GIF 10 Point writes RGBA bytes while preserving raw unused Q bits
+PASS GIF 11 Sprites use half-open integer coverage, either vertex order and the second vertex color
+PASS GIF 12 XYOFFSET subtraction clips negative coordinates before bounded raster loops
+PASS GIF 13 SCISSOR edges are inclusive and reversed ranges discard without out-of-bounds writes
+PASS GIF 14 FRAME FBMSK preserves selected destination bits including alpha
+PASS GIF 15 Late stream rejection cannot roll back or duplicate already accepted drawing state
+PASS GIF 16 Device reset abandons partial stream and first vertex, clearing counters and image
+PASS GIF 17 EE SQ sends both 64-bit lanes once through every FIFO alias and align-down offset
+PASS GIF 18 CPU reset retains device stream/image and shared ownership prevents dangling attachments
+PASS GIF 19 Scalar/merge/read/fetch and unattached SQ accesses reject without device effects
+PASS GIF 20 Invalid payload in an EE delay slot records original address without fake CP0 entry
+PASS GIF 21 Budget-split SQ delay stores publish once and annulled likely slots publish nothing
+PASS GIF 22 Guest LQ/SQ packet draws the complete independent 64x64 reference image
+PASS GIF 23 GIF drawing matches public step, zero/stopped work and budgets 1..32
+PASS GIF 24 Graphics verifier rejects wrong CPU lanes/count, attachment, stream count and image
+GIF SELFTEST 24/24 PASS
