@@ -1,4 +1,4 @@
-# Independent IOP lab in 0.25.0
+# Independent IOP lab in 0.26.0
 
 IopCpu is a new, separately written 32-bit processor subset with its own RAM.
 It can optionally share word SIF registers and an EE-to-IOP SBUS signal; the CPUs
@@ -29,12 +29,13 @@ This is a selected CPU reset profile, without device reset or cache behavior.
 | Other addresses | Explicit address-error stop |
 
 Both instruction fetch and data use these windows. No blanket masking of other
-address regions is performed. IOP MMIO at 1f80xxxx remains unmapped. ROM is
+address regions is performed. Only the selected word INTC ports and attached SIF words are mapped as MMIO. ROM is
 readable only while explicitly installed; absent ROM never aliases RAM or reads zero. Host RAM spans must fit one 2 MiB
 backing bank; spans across a mirror edge reject atomically. Separate aligned
 guest fetches can wrap into the next mirror. Host debug reads/writes support
 1/2/4 bytes and little-endian values; host unaligned spans inside a bank are
-allowed. Guest halfword/word/fetch alignment is checked before memory effects.
+allowed. Guest scalar halfword/word/fetch alignment is checked before memory effects.
+Merge operations instead select an aligned backing word using address & ~3.
 
 IOP allocation is 2 MiB in addition to the existing EE RAM, not another 32 MiB
 EE instance. It is created only for IOP tests/smoke, then released. The suite
@@ -43,7 +44,7 @@ No IOP work or allocation is added to the timed EE benchmark. An optional
 4 MiB owned ROM allocation is scoped to IOP tests/smoke. The lab does not yet
 share an immutable BIOS backing with EE, unlike the full PCSX2 bus.
 
-## Selected 57 forms
+## Selected 61 forms
 
 | Category | Forms |
 |---|---|
@@ -52,6 +53,7 @@ share an immutable BIOS backing with EE, unlike the full PCSX2 bus.
 | HI/LO | MFHI, MTHI, MFLO, MTLO, MULT, MULTU, DIV, DIVU |
 | Branch/link | J, JAL, JR, JALR, BEQ, BNE, BLEZ, BGTZ, BLTZ, BGEZ, BLTZAL, BGEZAL |
 | Scalar memory | LB, LBU, LH, LHU, LW, SB, SH, SW |
+| Backing-memory byte merges | LWL, LWR, SWL, SWR |
 | Checked arithmetic / syscall | ADD, ADDI, SUB, SYSCALL |
 | Selected CP0 | MFC0, MTC0, RFE |
 | Lab completion | BREAK |
@@ -122,7 +124,8 @@ faults still record AdEL/AdES before memory access, including r0 and delay slots
 
 ROM spans may not cross a region edge. After the final word in the 9fc alias,
 PC=a0000000 legitimately fetches RAM; after the other two aliases it is unmapped.
-Fake aliases, unsupported widths/merge operations and oversized spans reject.
+Fake aliases, unsupported widths and oversized spans reject. Byte-merge
+loads are now supported as described below; merge stores to ROM still reject.
 
 `tools/make_iop_boot_rom.py` generates an original 4 MiB image, independently
 matched by the CPU fixture/verifier. It starts at bfc00000, copies four words
@@ -178,7 +181,7 @@ synthetic-source profile.
 ## Checks and controls
 
 EE keeps `SELFTEST 370/370 PASS`. Automatic/CROSS tests additionally expect the
-separate `IOP SELFTEST 96/96 PASS`. The first 24 groups cover RAM reset/mirrors/bounds,
+separate `IOP SELFTEST 120/120 PASS`. The first 24 groups cover RAM reset/mirrors/bounds,
 ALU aliases, shift counts 0–255, multiply/divide edges, HI/LO, loads/stores,
 branch/link/slot rules, zero-register faults, unsupported encodings, budgets,
 mirror fetch, EE isolation and verifier negative controls. Another 24 groups cover CP0, all 64 RFE stack values, exceptions, precise
@@ -188,8 +191,8 @@ reset profiles, ROM handlers, budgets 1..48 and boot-verifier negative controls.
 Another 24 groups cover INTC word rules, all low-half STAT/MASK commands,
 CTRL read effects, IRQ gates, precise slots, handlers, bounded retriggering,
 step/budget equivalence and verifier negative controls.
-IOP remains at 96 groups. The separate SIF suite adds 24 bridge groups;
-the SIF suite now has 48 groups; total CTest cases are 32, including shared
+The new 24 merge groups bring IOP to 120 groups. The SIF suite has
+48 separate groups; total CTest cases are 33, including shared
 mailbox/IRQ exchanges and ROM file I/O.
 
 Press DOWN for the original compiled-in IOP smoke, with no BIOS or external file.
@@ -255,10 +258,52 @@ fetch path never resolves SIF, so mailbox data cannot execute as instructions.
 The attachment survives IOP reset. The bus has a separate explicit reset. Version 0.25.0 adds selected SIF CTRL
 and one queued SBUS signal into IOP source 1. DMA remains unsupported; unrelated
 IOP devices stay unmapped.
-DOWN also runs the shared EE/IOP SIF smoke after the four IOP-only smokes.
+DOWN also runs the shared EE/IOP SIF smoke after the five IOP-only smokes.
 
 In 0.25.0 IOP step admits a pending SIF SBUS notification before checking IRQ
 and fetching an instruction. Zero budgets/stopped CPUs leave it queued. CTRL
 read masks/group operations and the two SIF exchanges are in SIF_SUBSET.md.
 DOWN adds SIF IRQ SMOKE PASS: EE 15 instructions, IOP 22, one acknowledged IRQ,
 both results 12345679. Original 96 IOP-only groups remain separately reported.
+
+
+## IOP merge operations in 0.26.0
+
+LWL/LWR select the word at effective_address & ~3, routing bytes into the
+high/low part of the existing destination without sign extension. SWL/SWR
+replace the corresponding RAM bytes and preserve the rest of that word.
+All shifts are unsigned with counts 0..24. The effective address and old
+register are captured before destination writes, including rs=rt. r0 loads
+still validate/read the backing; r0 stores supply zero bytes. These operations
+accept any byte offset and do not raise an alignment exception.
+
+Loads support RAM mirrors and installed read-only ROM through their existing
+physical/KSEG aliases. Stores preflight a full writable RAM word. MMIO is
+excluded before reading: merging cannot consume I_CTRL, acknowledge I_STAT,
+modify SIF command flags or synthesize an interrupt. This restriction is a lab
+boundary; it does not claim upstream device behavior for partial operations.
+Unmapped backing stops with AddressError at the original effective address,
+records diagnostic fault_delay in a slot, and leaves CP0/exception_count alone.
+Scalar LW/SW alignment exceptions are unchanged. A pair is two instructions:
+its first completed access remains committed if the second faults. Each access
+must fit one backing bank, but separate accesses can cross a RAM mirror edge.
+
+The existing immediate-load profile also applies to LWL/LWR; no hardware
+load-delay or cycle accuracy is claimed. Work budgets and public step preserve
+the same results, including operations executed in a branch delay slot.
+
+24 new IOP groups (120 total) cover all offsets, a separate byte-routing oracle,
+every 8-bit lane value, RAM/ROM aliases and edges, signed immediates/wrap, r0,
+repeated registers, pairs in either order, partial completion, MMIO isolation,
+delay slots, zero/stopped work, budgets 1..24 and verifier negative controls.
+The 370 EE and 48 SIF groups remain separate. CTest now has 33 cases.
+
+DOWN and --iop-merge-smoke run an original 18-instruction unaligned copy.
+Expected IOP MERGE SMOKE PASS, PC=00010044, v0=v1=89abcdef, a0=0,
+no exception or IRQ. Guarded RAM words: 300=abcdefa5, 304=5a5a5a89,
+404=abcdef44, 408=55667789. The smoke writes and reads a straddling word in
+both instruction orders, without host copying the result.
+
+Primary reference: [R3000AOpcodeTables.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R3000AOpcodeTables.cpp),
+psxLWL/psxLWR/psxSWL/psxSWR and opcode table at the pinned revision.
+The implementation is separate; no new upstream functions are extracted.

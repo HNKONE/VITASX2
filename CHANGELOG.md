@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.26.0 — 2026-11-10
+
+- Add separately implemented IOP LWL/LWR/SWL/SWR byte merges. Loads accept
+  RAM/installed ROM; stores preflight writable RAM. Preserve unrelated bytes,
+  r0 validation and repeated-register address/source values using defined
+  unsigned shifts. Existing scalar alignment exception behavior is unchanged.
+- Reject merge transactions to MMIO before any read/write side effect. This
+  prevents I_CTRL consumption and accidental INTC/SIF command modifications.
+  Invalid backing reports the original effective address without fabricated
+  alignment exceptions. Pairs commit independently, including boundary faults.
+- Add 24 IOP groups (120 total) with an independent byte-routing oracle,
+  all 8-bit lane values, aliases, RAM/ROM edges, pairs/orders, r0, slots,
+  signed offsets/wrap, MMIO guards and budget/verifier checks.
+- Add an original 18-instruction unaligned copy smoke: v0=v1=89abcdef,
+  guarded source/destination bytes preserved. DOWN and --iop-merge-smoke.
+- EE stays 370, SIF 48; 33 CTest cases. VPK 02.60, log test-0.26.0.log,
+  title ID HNKVITA02. Existing branches and packages retained.
+- Immediate-load interpreter profile retained. No hardware load-delay,
+  new devices, DMA, cycle scheduler, BIOS boot or game support is claimed.
+
+Device feedback for 0.25.0: exact 370 EE / 96 IOP / 48 SIF host matches;
+all 17 ELFs, boot and smokes passed. SBUS exchange EE=15, IOP=22, one IRQ.
+EE median 4.129 MIPS (242178 us), range 4.125–4.134 (241900–242439 us),
+about -0.05% from 0.24.0: no demonstrated material speed change.
+Version 0.26.0 awaits Vita testing.
+
 ## 0.25.0 — 2026-11-10
 
 - Add selected word SIF CTRL at EE 1000f240 / IOP 1d000040, with distinct
@@ -22,7 +48,7 @@
 Device feedback for 0.24.0: all 370/370 EE, 96/96 IOP, 24/24 SIF groups,
 17 ELFs, EE boot and all smokes passed. EE median 4.131 MIPS (242058 us),
 range 4.126–4.137 (241742–242379 us), practically unchanged from 0.23.0.
-Version 0.25.0 awaits Vita testing.
+Version 0.25.0 device results are recorded above.
 
 ## 0.24.0 — 2026-11-10
 

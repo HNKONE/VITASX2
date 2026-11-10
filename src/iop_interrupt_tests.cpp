@@ -122,7 +122,7 @@ TestStats iop_interrupt_tests(IopCpu& c,Emit emit,void* context,unsigned first_i
     }
     for(unsigned op:{0x20u,0x21u,0x24u,0x25u,0x28u,0x29u,0x22u,0x26u,0x2au,0x2eu}) {
         program(c,{imm(op,1,2,0),brk});enable(c);c.cp0.status=0;c.r[1]=ctrl;c.r[2]=0xdeadbeef;
-        c.run(4);widths &= c.stop==(op==0x22 || op==0x26 || op==0x2a || op==0x2e ? Stop::Unsupported : Stop::AddressError)
+        c.run(4);widths &= c.stop==Stop::AddressError
             && c.intc_control()==1 && c.r[2]==0xdeadbeef && !c.exception_count;
     }
     check("Unsupported widths and merge accesses reject without consuming CTRL or partial writes",widths);

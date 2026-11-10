@@ -159,11 +159,11 @@ TestStats iop_rom_tests(IopCpu& c,Emit emit,void* context,unsigned first_index) 
     check("Misaligned ROM loads/stores keep real AdEL/AdES and delay-slot EPC/BD",aligned);
 
     bool unsupported=true;
-    for(unsigned op:{0x22u,0x26u,0x2au,0x2eu,0x37u,0x3fu}) {
+    for(unsigned op:{0x37u,0x3fu}) {
         program(c,{imm(op,1,2,0),brk});c.r[1]=boot+0x300;c.r[2]=0x12345678;
         unsupported &= c.run(4)==Stop::Unsupported && c.r[2]==0x12345678 && read(c,boot+0x300)==0x80ff7f01 && !c.exception_count;
     }
-    check("Unsupported merge and doubleword ROM operations stop without partial effects",unsupported);
+    check("Unsupported doubleword ROM operations stop without partial effects",unsupported);
 
     program(c,{12,brk});c.cp0.status=IopCpu::status_bev;c.exception_mode=ExceptionMode::Vector;
     check("BEV SYSCALL enters ROM handler and JR/RFE resumes RAM",c.run(16)==Stop::Break

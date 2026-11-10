@@ -176,3 +176,14 @@ A coalescing shared queue hands the notification to IopCpu at its next advancing
 step; this does not import PCSX2's scheduler or claim hardware latency. The new
 IRQ handler and exchange programs are original, with no Sony BIOS or new
 third-party dependency. DMA, FIFO, reverse SBUS IRQ and RPC remain outside scope.
+
+
+## IOP merge operations in 0.26.0
+
+The separately written IOP byte-merge implementation uses the selected
+little-endian lane rules and opcodes from PCSX2 R3000AOpcodeTables.cpp,
+psxLWL/psxLWR/psxSWL/psxSWR, at revision
+8253ca6ca3508347b09bae31112be734214127b6. No new upstream function is imported
+or mechanically extracted. Original tests use an independent byte-routing
+oracle. RAM/ROM-only transactions and MMIO rejection are explicit lab limits;
+the upstream device bus and hardware load-delay timing are not imported.

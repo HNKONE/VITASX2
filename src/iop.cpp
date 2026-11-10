@@ -211,6 +211,25 @@ bool IopCpu::step() {
                 }
             } else bad();
             break;
+        case 0x22:case 0x26:case 0x2a:case 0x2e: {
+            const u32 address=a+sx,aligned=address&~u32(3);
+            const unsigned shift=(address&3)*8;
+            const bool store=op==0x2a || op==0x2e;
+            u32 memory=0;
+            // Merge transactions are backing-memory only. In particular, never
+            // read a consuming MMIO register as part of a partial transaction.
+            if((store && !writable_mapped(aligned,4)) || !read_memory(aligned,4,memory)) {
+                fail(Stop::AddressError,at,address);break;
+            }
+            if(op==0x22)put(rt,(b&(0x00ffffffu>>shift))|(memory<<(24-shift)));
+            else if(op==0x26)put(rt,(b&(0xffffff00u<<(24-shift)))|(memory>>shift));
+            else {
+                const u32 value=op==0x2a ? (b>>(24-shift))|(memory&(0xffffff00u<<shift))
+                    : (b<<shift)|(memory&(0x00ffffffu>>(24-shift)));
+                if(!write(aligned,4,value))fail(Stop::AddressError,at,address);
+            }
+            break;
+        }
         case 0x20:case 0x24:case 0x21:case 0x25:case 0x23:case 0x28:case 0x29:case 0x2b: {
             const bool store=op==0x28 || op==0x29 || op==0x2b;
             const unsigned bytes=(op==0x20 || op==0x24 || op==0x28) ? 1 : (op==0x21 || op==0x25 || op==0x29) ? 2 : 4;
