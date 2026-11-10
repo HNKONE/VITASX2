@@ -13,7 +13,7 @@ struct Restore {
     ~Restore(){c.attach_gif(gs);c.attach_gif_dma(dma);}
 };
 std::vector<u64> state(const GifGs& g,const GifDma& d) {
-    std::vector<u64> s={d.control(),d.status(),d.chcr(),d.madr(),d.qwc(),d.transfers(),d.qwords(),g.remaining(),g.format(),g.register_count(),g.register_index(),g.descriptors(),
+    std::vector<u64> s={d.control(),d.status(),d.chcr(),d.madr(),d.qwc(),d.tadr(),d.transfers(),d.qwords(),d.chains(),d.tags(),g.remaining(),g.format(),g.register_count(),g.register_index(),g.descriptors(),
         g.packet_open(),g.vertex_pending(),g.qwords(),g.tags(),g.packets(),g.writes(),g.ad_writes(),g.reglist_writes(),g.pre_updates(),g.vertices(),g.primitives(),g.pixel_writes(),g.checksum()};
     for(auto x:g.registers())s.push_back(x);
     for(auto x:g.pixels())s.push_back(x);
@@ -42,7 +42,7 @@ bool verify_gif_dma_smoke(const Cpu& c,const GifGs& g,const GifDma& d) {
         && c.pc==base+68 && c.next_pc==base+72 && c.code==brk && !c.fault_address && !c.delay_slot && !c.exception_count && !c.exception.valid
         && !c.cp0.status && !c.cp0.cause && !c.cp0.epc && !c.intc_status() && !c.intc_mask() && !c.GPR.r[0].UD[0] && !c.GPR.r[0].UD[1]
         && c.GPR.r[2].UD[0]==1 && !c.GPR.r[2].UD[1] && c.GPR.r[3].UD[0]==data+256 && !c.GPR.r[4].UD[0] && c.GPR.r[5].UD[0]==4
-        && d.control()==1 && d.status()==4 && d.chcr()==1 && d.madr()==data+256 && !d.qwc() && d.transfers()==1 && d.qwords()==16
+        && d.control()==1 && d.status()==4 && d.chcr()==1 && d.madr()==data+256 && !d.qwc() && !d.tadr() && !d.chains() && !d.tags() && d.transfers()==1 && d.qwords()==16
         && verify_gif_reglist_target(g);
 }
 bool gif_dma_smoke(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* context) {
@@ -61,17 +61,17 @@ bool gif_dma_self_tests(Cpu& c,Emit emit,void* context) {
     fresh();c.attach_gif_dma({});u64 detached_value=77;
     const bool detached=!c.mapped(GifDma::chcr_address,4) && !c.read(GifDma::chcr_address,4,detached_value) && detached_value==77 && !c.write(GifDma::chcr_address,4,0x101);
     c.attach_gif_dma(d);
-    check("Optional DMA attachment starts with five zero registers and no work",detached && d->control()==0 && !d->status() && !d->chcr() && !d->madr() && !d->qwc() && !d->transfers() && !d->qwords());
+    check("Optional DMA attachment starts with six zero registers and no work",detached && d->control()==0 && !d->status() && !d->chcr() && !d->madr() && !d->qwc() && !d->tadr() && !d->chains() && !d->tags() && !d->transfers() && !d->qwords());
 
-    bool mapping=true;for(u32 alias:{0u,0x80000000u,0xa0000000u})for(u32 a:{GifDma::chcr_address,GifDma::madr_address,GifDma::qwc_address,GifDma::ctrl_address,GifDma::stat_address}){
+    bool mapping=true;for(u32 alias:{0u,0x80000000u,0xa0000000u})for(u32 a:{GifDma::chcr_address,GifDma::madr_address,GifDma::qwc_address,GifDma::tadr_address,GifDma::ctrl_address,GifDma::stat_address}){
         u64 value=99;mapping &= c.mapped(a|alias,4) && c.writable_mapped(a|alias,4) && c.read(a|alias,4,value) && value==0;}
     for(u32 alias:{0u,0x80000000u,0xa0000000u}){fresh();mapping &= c.write(GifDma::madr_address|alias,4,data) && c.write(GifDma::qwc_address|alias,4,16)
         && c.write(GifDma::ctrl_address|alias,4,1) && c.write(GifDma::chcr_address|alias,4,0x101) && verify_gif_reglist_target(*g);}
-    check("Five exact word registers and completed starts share physical/KSEG aliases",mapping);fresh();
+    check("Six exact word registers and completed starts share physical/KSEG aliases",mapping);fresh();
 
-    bool holes=true;for(u32 a:{0x10009ffcu,0x1000a004u,0x1000a030u,0x1000dffcu,0x1000e004u,0x1000e020u,0x3000a000u,0xc000a000u}){
+    bool holes=true;for(u32 a:{0x10009ffcu,0x1000a004u,0x1000a040u,0x1000dffcu,0x1000e004u,0x1000e020u,0x3000a000u,0xc000a000u}){
         u64 v=0xabcdef;auto before=state(*g,*d);holes &= !c.mapped(a,4) && !c.read(a,4,v) && v==0xabcdef && !c.write(a,4,1) && state(*g,*d)==before;}
-    check("Holes, other channels, TADR and fake aliases remain unmapped",holes);
+    check("Holes, other channels, ASR and fake aliases remain unmapped",holes);
 
     bool widths=true;for(unsigned bytes:{0u,1u,2u,8u,16u})for(unsigned off:{0u,1u,2u,3u}){u64 v=77;auto before=state(*g,*d);
         widths &= !c.mapped(GifDma::chcr_address+off,bytes) && !c.writable_mapped(GifDma::chcr_address+off,bytes)
@@ -90,7 +90,7 @@ bool gif_dma_self_tests(Cpu& c,Emit emit,void* context) {
     check("QWC has an explicit 1024-quadword bound with transactional rejects",counts && d->qwc()==1024);
 
     fresh();setup(c,data,16);bool modes=true;for(u32 bad:{0x100u,0x105u,0x109u,0x10du,0x141u,0x181u,0x301u,0xffffffffu}){auto before=state(*g,*d);modes &= !c.write(GifDma::chcr_address,4,bad) && state(*g,*d)==before;}
-    check("Unselected DIR/chain/interleave/tag/stall bits reject before starting",modes);
+    check("Unselected modes/fields and chain resumes with preloaded QWC reject",modes);
 
     c.write(GifDma::ctrl_address,4,0);auto disabled=state(*g,*d);bool gated=!c.write(GifDma::chcr_address,4,0x101) && state(*g,*d)==disabled;
     c.write(GifDma::ctrl_address,4,1);c.write(GifDma::qwc_address,4,0);auto zero=state(*g,*d);
@@ -154,7 +154,8 @@ bool gif_dma_self_tests(Cpu& c,Emit emit,void* context) {
     c.attach_gif_dma({});negative &= !verify_gif_dma_smoke(c,*g,*d);c.attach_gif_dma(d);c.write(GifDma::stat_address,4,4);negative &= !verify_gif_dma_smoke(c,*g,*d);
     fresh();c.run(1000);
     check("Verifier rejects wrong CPU work/readback, missing attachment and cleared completion",negative && verify_gif_dma_smoke(c,*g,*d));
+    const auto chain=gif_chain_tests(c,g,d,emit,context,total);passed+=chain.passed;total+=chain.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"DMA SELFTEST %u/%u %s",passed,total,passed==total ? "PASS":"FAIL");emit(context,summary);
-    return passed==total && total==24;
+    return passed==total && total==40;
 }
 } // namespace vitasx2

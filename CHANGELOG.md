@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.34.0 — 2026-11-11
+
+- Extend the synchronous GIF DMA lab with word TADR and CHCR=105 selected
+  source-chain starts. Support CNT/REF/REFE/NEXT/END, inline/reference data,
+  distinct TADR transitions and last-tag CHCR latch. TTE-off high tag halves
+  do not enter GIF. Normal mode remains available with unchanged smoke output.
+- Bound every chain to 64 DMAtags and 1024 total GIF-data quadwords. Reject
+  cycles, late malformed tags/payloads, unsupported fields/IDs and source
+  spans before committing any part of the current request. Chain QWC=0 tags
+  are valid; preloaded nonzero QWC resumes remain outside scope.
+- LEFT runs an original 16-instruction CNT/REF/NEXT/END guest: four DMAtags,
+  16 GIF quadwords, CHCR=70000005, MADR=00101540, TADR=00101500, QWC=0,
+  STAT=4. Every pixel matches the prior independent oracle, hash 592cff65.
+- Add 16 DMA groups (40 total), --gif-chain-smoke and one CTest case (44).
+  Cover transitions, high tag halves, fields, RAM ends, rollback/retry,
+  tag/data bounds, mixed DMA/SQ transport, lifecycle, CPU slots, public step,
+  budgets and verifier negatives. EE=370, IOP=168, SIF=64, GIF=56 unchanged.
+- VPK 03.40, title HNKVITA02, log test-0.34.0.log. Preserve all prior versions,
+  native images and payloads. No asynchronous DMA, CALL/RET, REFS/MFIFO,
+  DMAC IRQ/TTE/TIE, bus/cache timing, new raster features or game boot added.
+
+Device feedback for 0.33.0: exact 370 EE / 168 IOP / 64 SIF / 56 GIF / 24 DMA
+host matches, all 17 EE ELF/IOP ELF/boot/smoke tests pass. Normal DMA output
+matches host: 17 instructions, 16 quadwords, CHCR=1/MADR=00101100/QWC=0/
+STAT=4, hash 592cff65. Photo confirms rectangle placement and cyan point.
+EE median 4.128 MIPS (242250 us), range 4.126–4.132 (242003–242344 us),
+about +0.31% from 0.32.0. Version 0.34.0 awaits Vita chain testing.
+
+
 ## 0.33.0 — 2026-11-10
 
 - Add optional owned synchronous normal-mode GIF DMA lab, exact word
@@ -26,7 +55,7 @@ matches, all 17 EE ELF/IOP ELF/boot/smoke tests pass. REGLIST matches host:
 102 instructions, 16 quadwords, 6293 pixel writes, hash 592cff65. Supplied
 photo confirms yellow/blue/pink rectangle placement and cyan point. Median
 EE 4.115 MIPS (243000 us), range 4.114–4.118 (242851–243073 us), about
--0.10% from 0.31.0. Version 0.33.0 awaits Vita DMA testing.
+-0.10% from 0.31.0. Version 0.33.0 device/photo results are recorded above.
 
 
 ## 0.32.0 — 2026-11-10

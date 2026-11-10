@@ -1,4 +1,4 @@
-# Selected GIF/GS graphics probe in 0.33.0
+# Selected GIF/GS graphics probe in 0.34.0
 
 This is an original, bounded graphics lab: EE SQ -> selected GIF PACKED/REGLIST registers ->
 selected GS state -> a fixed 64x64 RGBA software target. It is not a full GS,
@@ -76,21 +76,22 @@ checked against an independent coordinate/color reference. FNV-1a over RGBA
 bytes in row order is e806e93d. Test preview is a nearest-neighbor enlargement
 of the actual host framebuffer, not a Vita screenshot.
 
-LEFT on Vita now sends the mixed PACKED/REGLIST probe via GIF_DMA.md,
+LEFT on Vita now sends the mixed PACKED/REGLIST probe via GIF_DMA_CHAIN.md,
 gets the current native display framebuffer
 and copies the target at 4x scale to a 256x256 area. GIF DISPLAY READY means
 the blit was submitted; actual console display still requires device testing.
-In 0.33.0 expect yellow/blue/pink rectangles and one cyan point. The old
+In 0.34.0 expect yellow/blue/pink rectangles and one cyan point. The old
 red/green/blue/yellow A+D and orange/purple/teal/white PACKED images were
 confirmed by supplied Vita photos. REGLIST 0.32.0 is also confirmed;
-the new DMA transport in 0.33.0 awaits device testing.
+normal DMA 0.33.0 is also confirmed. The new chain transport in 0.34.0
+awaits device testing.
 CROSS/CIRCLE/other normal controls replace the demo screen; START exits.
 
 Host: --gif-selftest, --gif-smoke, --gif-ppm FILE. The PPM exports native
 64x64 RGB after the same guest probe, without changing graphics state.
 The newer --gif-packed-smoke/--gif-packed-ppm and --gif-reglist-smoke/--gif-reglist-ppm
 select their respective retained guest probes.
-56 GIF groups are separate from EE=370, IOP=168, SIF=64 and DMA=24; CTest=43.
+56 GIF groups are separate from EE=370, IOP=168, SIF=64 and DMA=40; CTest=44.
 Tests cover all register/packet boundaries, NREG=16, malformed data atomicity,
 SCISSOR/offset/mask/coverage, SQ aliases/lane/slot behavior, ownership/reset,
 public step/budgets 1..32 and independent pixel/verifier negative controls.

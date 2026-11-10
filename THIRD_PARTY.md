@@ -261,3 +261,14 @@ STR clearing and source-2 completion. No upstream DMAC/scheduler/IRQ engine,
 renderer or new dependency is imported. Strict 1..1024-QWC synchronous starts
 and whole-request rejection are lab policy, not hardware DMA timing/atomicity.
 The supplied 0.32.0 device photo/log were inspected, not copied into the repo.
+
+
+## Selected GIF DMA source chains in 0.34.0
+
+Separately written bounded CNT/REF/REFE/NEXT/END routing uses the same pinned
+Dmac.h tag fields and Hw.cpp hwDmacSrcChainWithStack/hwDmacSrcTadrInc rules
+for source/TADR progression; Dmac.cpp informs the CHCR TAG latch. No upstream
+function, scheduler, CALL/RET stack or new dependency is imported. Physical
+RAM-only sources, field rejection, 64-tag/1024-data bounds, synchronous whole-
+request staging, original mixed-chain guest and tests are lab implementation.
+The supplied 0.33.0 device photo/log were inspected, not copied into the repo.

@@ -6,13 +6,18 @@ mode lab profile, not the PS2 DMAC scheduler or a cycle-accurate path 3.
 It does not add a per-instruction poll to the timed EE loop. Previous direct
 SQ graphics probes remain available on the host.
 
+This page describes the normal-mode profile introduced in 0.33.0. Version
+0.34.0 additionally maps TADR and supports the selected source chains in
+GIF_DMA_CHAIN.md; the normal guest and its output remain unchanged.
+
 ## Selected word registers
 
 Only exact 32-bit words and their KSEG0/KSEG1 aliases are mapped. Without an
 attachment they remain unmapped. Reads do not clear flags. Scalar word and
 LWC1/SWC1 bus access follows existing CPU rules; byte/half/double/quad/merge
 accesses reject. MMIO cannot serve as an ELF segment, instruction source or
-DMA source. This does not expose other channels, TADR/ASR or nearby holes.
+DMA source. Other channels, ASR and nearby holes remain outside scope;
+TADR is additionally mapped by the 0.34.0 chain extension.
 
 | Address | Register | Selected behavior |
 |---|---|---|
@@ -68,9 +73,11 @@ This checks transport equivalence, not graphics speed or game compatibility.
 
 LEFT on Vita expects GIF DMA SMOKE PASS and the same yellow/blue/pink/cyan
 picture as 0.32.0. The supplied 0.32.0 device log/photo confirm the direct-SQ
-path; the new 0.33.0 DMA guest still needs physical testing. Host options:
+path; the 0.33.0 normal DMA guest is now confirmed by the supplied log/photo
+(hash 592cff65 and matching counters). Version 0.34.0 LEFT selects the
+chain guest in GIF_DMA_CHAIN.md. Host options:
 --gif-dma-selftest and --gif-dma-smoke. Automatic Vita tests add DMA SELFTEST
-24/24 PASS, separately from EE=370, IOP=168, SIF=64 and GIF=56. CTest=43.
+24/24 PASS in 0.33.0 (40/40 in 0.34.0), separately from EE=370, IOP=168, SIF=64 and GIF=56. CTest=43 in 0.33.0, 44 in 0.34.0.
 
 Tests cover mapping/aliases, absent devices, widths/holes, control/mode/source
 bounds, disabled/zero starts, completion/W1C, repeat, whole-request raster

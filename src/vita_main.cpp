@@ -24,7 +24,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.33.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.34.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -43,7 +43,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.33.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.34.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -56,9 +56,9 @@ void controls() {
     line(nullptr, "DOWN: IOP ELF/stack/IRQ tests and SIF execution (no BIOS needed)");
     line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
     line(nullptr, "RIGHT: static IOP ELF ux0:data/VITASX2/iop.elf");
-    line(nullptr, "LEFT: GIF DMA/REGLIST sprite demo (software 64x64 lab)");
+    line(nullptr, "LEFT: GIF DMA chain/REGLIST sprite demo (software 64x64 lab)");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.33.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.34.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -144,9 +144,9 @@ void run_iop_elf(const char* path) {
     controls();
 }
 void graphics_demo(vitasx2::Cpu& cpu) {
-    heading("EE DMA channel 2 -> GIF REGLIST -> software GS (synchronous lab)");
+    heading("EE DMA source chain -> GIF REGLIST -> software GS (synchronous lab)");
     auto device=std::make_shared<vitasx2::GifGs>();
-    if(!vitasx2::gif_dma_smoke(cpu,device,line,nullptr)){controls();return;}
+    if(!vitasx2::gif_chain_smoke(cpu,device,line,nullptr)){controls();return;}
     SceDisplayFrameBuf frame{};frame.size=sizeof(frame);
     constexpr unsigned scale=4,x0=352,y0=160;
     if(sceDisplayGetFrameBuf(&frame,SCE_DISPLAY_SETBUF_IMMEDIATE)<0 || !frame.base || frame.pixelformat!=0
