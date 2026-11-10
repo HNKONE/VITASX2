@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.13.1 — 2026-11-10
+
+- Move ROM instruction lookup to a separate noinline helper, retaining the
+  RAM-first path. ARMv7 GCC disassembly shows a straight RAM-success path
+  without ROM lookup and a smaller local stack reservation (44 to 40 bytes).
+- Address a suspected contributor to 0.13.0's measured speed regression;
+  restoration of Vita performance remains unverified until device testing.
+- Keep all CPU/memory semantics, 285 self-test groups and thirteen ELF programs.
+  Keep the benchmark loop, warm-up, five runs and controller/yield cadence.
+- Record an alternating native Release A/B run as supplementary evidence,
+  not a prediction of ARM results. Record all samples in the performance JSON.
+- Use log `test-0.13.1.log`, package `01.31`, and the same `HNKVITA02` title ID.
+
+Device feedback for 0.13.0: 285/285 groups and all thirteen ELFs passed on
+PCH-2000 / actual firmware 3.65. Five benchmark runs passed: median 3.782 guest
+MIPS (264385 us), range 3.770–3.827 (261323–265279 us), about 8.9% below 0.12.0's
+4.151 MIPS. ROM/BEV/ERET results were correct. Changes in ARM code layout are
+a candidate explanation; other runtime factors are not ruled out. Version
+0.13.1 awaits device testing.
+
+
 ## 0.13.0 — 2026-11-10
 
 - Add an optional 4 MiB read-only EE ROM with physical, KSEG0 and KSEG1 aliases.
@@ -21,7 +42,7 @@
 Device feedback for 0.12.0: 265/265 groups and all twelve ELFs passed on PCH-2000 /
 actual firmware 3.65. Five benchmark runs passed: median 4.151 guest MIPS
 (240885 us), range 4.149–4.158 (240525–241048 us), about 0.2% above 0.11.0's
-series median. The cause is not established. Version 0.13.0 awaits device testing.
+series median. The cause is not established. Subsequent 0.13.0 device results are above.
 
 
 ## 0.12.0 — 2026-11-09

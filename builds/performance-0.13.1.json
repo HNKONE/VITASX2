@@ -1,0 +1,79 @@
+{
+  "host": "GCC14 Release; alternating processes; five timed runs per process; no simultaneous builds",
+  "median_us": {
+    "before": 5664,
+    "candidate": 5435
+  },
+  "process_medians_us": {
+    "before": [
+      6028,
+      6167,
+      5474,
+      5625,
+      5583,
+      5839,
+      5505,
+      5796,
+      5904,
+      5268,
+      5688,
+      5664,
+      5896,
+      5620,
+      5572
+    ],
+    "candidate": [
+      5555,
+      5722,
+      5934,
+      5215,
+      5787,
+      5234,
+      5435,
+      5478,
+      5350,
+      5131,
+      5333,
+      5151,
+      5559,
+      5498,
+      5227
+    ]
+  },
+  "baseline_commit": "39fa15006b50a62a3c7e99c98cfaade74cb4c027",
+  "candidate_change": "Out-of-line noinline ROM instruction lookup; RAM path first",
+  "device_feedback": {
+    "model": "PCH-2000",
+    "actual_fw": "3.65",
+    "v0.12.0": {
+      "median_us": 240885,
+      "median_guest_mips": 4.151
+    },
+    "v0.13.0": {
+      "selftests": "285/285 PASS",
+      "bundled_elf_passes": 13,
+      "median_us": 264385,
+      "min_us": 261323,
+      "max_us": 265279,
+      "median_guest_mips": 3.782,
+      "range_guest_mips": [
+        3.77,
+        3.827
+      ]
+    }
+  },
+  "arm_inspection": {
+    "compiler": "VitaSDK snapshot 20261015.850.1 / GCC 15.2 / -O3",
+    "before_local_stack_bytes": 44,
+    "candidate_local_stack_bytes": 40,
+    "observation": "RAM-success path does not read rom_ or call rom_instruction; ROM translation is out of line"
+  },
+  "limitations": [
+    "Native x86 timings do not establish Vita performance.",
+    "15 processes per version; alternating order; one warm-up and five timed loops each; process median used.",
+    "No simultaneous builds in this recorded comparison; host scheduling, frequency and ASLR are not controlled.",
+    "No 0.13.1 physical Vita result yet.",
+    "Exact cause of the 0.13.0 device slowdown remains unproven.",
+    "Benchmark executes from RAM only; no ROM throughput claim is made."
+  ]
+}

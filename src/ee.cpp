@@ -515,6 +515,13 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
     return true;
 }
 
+// Keep ROM lookup out of the RAM instruction path. Inlining the two address
+// decoders together changed ARMv7 branch layout in 0.13.0's per-step hot loop.
+[[gnu::noinline]] const u8* Cpu::rom_instruction(u32 address) const {
+    u32 offset;
+    return rom_ && rom_physical(address,4,offset) ? rom_.get()+offset : nullptr;
+}
+
 bool Cpu::step() {
     if (stop != Stop::Running) return false;
     const u32 at = pc;
@@ -528,7 +535,7 @@ bool Cpu::step() {
     u32 fetch_offset;
     const u8* instruction = nullptr;
     if (ram_ && physical(at, 4, fetch_offset)) instruction = ram_.get() + fetch_offset;
-    else if (rom_ && rom_physical(at, 4, fetch_offset)) instruction = rom_.get() + fetch_offset;
+    else instruction = rom_instruction(at);
     if (!instruction) {
         code = 0;
         fail(Stop::AddressError, at, at);

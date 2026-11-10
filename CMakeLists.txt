@@ -7,7 +7,7 @@ if(VITASX2_VITA AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   endif()
   set(CMAKE_TOOLCHAIN_FILE "$ENV{VITASDK}/share/vita.toolchain.cmake" CACHE FILEPATH "Vita toolchain")
 endif()
-project(VITASX2 VERSION 0.13.0 LANGUAGES C CXX)
+project(VITASX2 VERSION 0.13.1 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -56,7 +56,7 @@ if(VITASX2_VITA)
   add_dependencies(vitasx2 smoke_elf)
   vita_create_self(eboot.bin vitasx2)
   vita_create_vpk(VITASX2.vpk HNKVITA02 eboot.bin
-    VERSION 01.30 NAME "VITASX2 EE Lab"
+    VERSION 01.31 NAME "VITASX2 EE Lab"
     FILE "${CMAKE_BINARY_DIR}/smoke.elf" smoke.elf
     FILE "${CMAKE_BINARY_DIR}/extended.elf" extended.elf
     FILE "${CMAKE_BINARY_DIR}/system.elf" system.elf

@@ -1,4 +1,4 @@
-# EE Lab 0.13.0: system subset and boundaries
+# EE Lab 0.13.1: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -54,6 +54,17 @@ loading that ELF. External ELF runs do not install this fixture automatically.
 The fixture contains an original short function, a six-instruction BEV handler
 and deterministic data; it contains no Sony BIOS code. Its reset-vector address
 is exercised as a callable routine, not a PS2 power-on reset sequence.
+
+## Fetch layout in 0.13.1
+
+The RAM instruction path remains first. Only failed RAM translation calls
+`rom_instruction()`, marked `gnu::noinline` so GCC keeps ROM decoding separate
+from the hot loop. ROM decoding, protection, exceptions and budgets retain
+0.13.0 semantics. This targets an observed 8.9% throughput drop in the user's
+0.13.0 Vita series, without changing benchmark instructions or scheduling.
+Disassembly confirms the separation, and native A/B results are recorded in
+`builds/performance-0.13.1.json`. Neither establishes an ARM speedup; a new
+physical-device series is required. Self-tests remain 285 and bundled ELFs 13.
 
 ## CP0 instruction/register subset
 

@@ -101,6 +101,7 @@ public:
 private:
     static bool physical(u32 address, std::size_t count, u32& offset);
     static bool rom_physical(u32 address, std::size_t count, u32& offset);
+    const u8* rom_instruction(u32 address) const;
     const u8* memory(u32 address, std::size_t count, bool writing = false) const;
     u8* memory(u32 address, std::size_t count);
     bool cop0_instruction(u32 instruction_pc);
