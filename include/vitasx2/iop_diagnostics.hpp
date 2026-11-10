@@ -18,5 +18,8 @@ bool verify_iop_interrupt_smoke(const IopCpu& cpu);
 TestStats iop_merge_tests(IopCpu& cpu,Emit emit,void* context,unsigned first_index);
 void prepare_iop_merge_smoke(IopCpu& cpu);
 bool verify_iop_merge_smoke(const IopCpu& cpu);
+TestStats iop_local_tests(IopCpu& cpu,Emit emit,void* context,unsigned first_index);
+void prepare_iop_local_smoke(IopCpu& cpu);
+bool verify_iop_local_smoke(const IopCpu& cpu);
 void report_iop(const IopCpu& cpu,Emit emit,void* context);
 } // namespace vitasx2

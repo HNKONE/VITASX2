@@ -19,6 +19,7 @@ void IopCpu::reset(u32 entry) {
     intc_status_=intc_mask_=intc_control_=0;
     pc=entry;next_pc=entry+4;delay_slot=fault_delay=instruction_in_delay_=false;stop=Stop::Running;
     if(ram_)std::memset(ram_.get(),0,ram_size);
+    std::memset(local_,0,sizeof(local_));
 }
 bool IopCpu::reset_boot() {
     if(!ready() || !has_rom())return false;
@@ -43,9 +44,14 @@ bool IopCpu::rom_physical(u32 address,std::size_t count,u32& offset) {
     offset=address-rom_base;return count<=rom_size-offset;
 }
 bool IopCpu::mapped(u32 address,std::size_t count) const {
-    u32 offset;return ram_ && (physical(address,count,offset) || (rom_ && rom_physical(address,count,offset)));
+    u32 offset;return ram_ && (physical(address,count,offset) || local_physical(address,count,offset) || (rom_ && rom_physical(address,count,offset)));
 }
-bool IopCpu::writable_mapped(u32 address,std::size_t count) const {u32 offset;return ram_ && physical(address,count,offset);}
+bool IopCpu::writable_mapped(u32 address,std::size_t count) const {u32 offset;return ram_ && (physical(address,count,offset) || local_physical(address,count,offset));}
+bool IopCpu::local_physical(u32 address,std::size_t count,u32& offset) {
+    if(address>=0x80000000u && address<0xc0000000u)address &= 0x1fffffffu;
+    if(address<local_base || address>=local_base+local_size)return false;
+    offset=address-local_base;return count<=local_size-offset;
+}
 int IopCpu::intc_register(u32 address) {
     if(address>=0x80000000u && address<0xc0000000u)address &= 0x1fffffffu;
     if(address==intc_stat_address)return 0;
@@ -78,6 +84,7 @@ bool IopCpu::read_memory(u32 address,unsigned bytes,u32& value) const {
     u32 offset;if((bytes!=1 && bytes!=2 && bytes!=4) || !ram_)return false;
     const u8* source=nullptr;
     if(physical(address,bytes,offset))source=ram_.get()+offset;
+    else if(local_physical(address,bytes,offset))source=local_+offset;
     else if(rom_ && rom_physical(address,bytes,offset))source=rom_.get()+offset;
     else return false;
     value=0;for(unsigned i=0;i<bytes;++i)value |= u32(source[i])<<(8*i);return true;
@@ -92,8 +99,11 @@ bool IopCpu::write(u32 address,unsigned bytes,u32 value) {
         refresh_interrupt_line();return true;
     }
     u32 offset;if((bytes!=1 && bytes!=2 && bytes!=4) || !ram_)return false;
-    if(!physical(address,bytes,offset))return sif_ && sif_->write_iop(address,bytes,value);
-    for(unsigned i=0;i<bytes;++i)ram_[offset+i]=u8(value>>(8*i));
+    u8* target=nullptr;
+    if(physical(address,bytes,offset))target=ram_.get()+offset;
+    else if(local_physical(address,bytes,offset))target=local_+offset;
+    else return sif_ && sif_->write_iop(address,bytes,value);
+    for(unsigned i=0;i<bytes;++i)target[i]=u8(value>>(8*i));
     return true;
 }
 void IopCpu::fail(Stop reason,u32 at,u32 address) {

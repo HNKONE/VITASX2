@@ -66,7 +66,7 @@ void report_iop(const IopCpu& c,Emit emit,void* context) {
 }
 bool iop_self_tests(const Cpu& ee,Emit emit,void* context) {
     const auto ee_before=ee_state(ee);IopCpu c;
-    if(!c.ready()){emit(context,"IOP SELFTEST 0/120 FAIL: 2 MiB RAM allocation");return false;}
+    if(!c.ready()){emit(context,"IOP SELFTEST 0/144 FAIL: 2 MiB RAM allocation");return false;}
     unsigned total=0,passed=0;auto check=[&](const char* name,bool ok){
         ++total;if(ok)++passed;char s[180];std::snprintf(s,sizeof(s),"%s IOP %02u %s",ok ? "PASS" : "FAIL",total,name);emit(context,s);
     };
@@ -207,6 +207,8 @@ bool iop_self_tests(const Cpu& ee,Emit emit,void* context) {
     passed+=interrupts.passed;total+=interrupts.total;
     const auto merges=iop_merge_tests(c,emit,context,total);
     passed+=merges.passed;total+=merges.total;
+    const auto local=iop_local_tests(c,emit,context,total);
+    passed+=local.passed;total+=local.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"IOP SELFTEST %u/%u %s",passed,total,passed==total ? "PASS" : "FAIL");emit(context,summary);
     return passed==total;
 }

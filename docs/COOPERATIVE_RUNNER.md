@@ -58,7 +58,8 @@ The old 13/11 polled and 15/22 phased IRQ tests are retained unchanged.
 
 The smoke reports SIF RUNNER POLL PASS, SIF RUNNER IRQ PASS and
 SIF RUNNER SMOKE PASS. Host: --sif-runner-smoke; Vita: end of DOWN suite.
-16 new groups bring SIF to 64 and CTest to 34. Tests cover both starting cores,
+The 16 runner groups keep SIF at 64; after the local-page additions in 0.28.0,
+CTest has 35 cases. Tests cover both starting cores,
 budgets 1..32 with identical final state/counts, public step ordering, zero/
 stopped work, faults at the budget edge, cancellation, delay diagnostics,
 nonterminating guest bounds, queue retention and verifier negative controls.

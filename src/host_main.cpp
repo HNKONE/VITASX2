@@ -46,6 +46,12 @@ int main(int argc, char** argv) {
         if(!std::strcmp(argv[1],"--sif-runner-smoke"))return sif_runner_smoke(cpu,iop,print_line,nullptr) ? 0:1;
         return (!std::strcmp(argv[1],"--sif-irq-smoke") ? sif_irq_smoke(cpu,iop,print_line,nullptr) : sif_smoke(cpu,iop,print_line,nullptr)) ? 0 : 1;
     }
+    if(argc>1 && !std::strcmp(argv[1],"--iop-local-smoke")) {
+        if(argc!=2){std::fputs("Usage: vitasx2_host --iop-local-smoke\n",stderr);return 1;}
+        IopCpu iop;if(!iop.ready())return 1;
+        prepare_iop_local_smoke(iop);iop.run(1000);report_iop(iop,print_line,nullptr);
+        const bool ok=verify_iop_local_smoke(iop);std::puts(ok ? "IOP LOCAL SMOKE PASS" : "IOP LOCAL SMOKE FAIL");return ok ? 0:1;
+    }
     if(argc>1 && !std::strcmp(argv[1],"--iop-merge-smoke")) {
         if(argc!=2){std::fputs("Usage: vitasx2_host --iop-merge-smoke\n",stderr);return 1;}
         IopCpu iop;if(!iop.ready())return 1;

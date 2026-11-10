@@ -1,4 +1,4 @@
-# Independent IOP lab in 0.27.0
+# Independent IOP lab in 0.28.0
 
 IopCpu is a new, separately written 32-bit processor subset with its own RAM.
 It can optionally share word SIF registers and an EE-to-IOP SBUS signal; the CPUs
@@ -12,7 +12,7 @@ EE class, 370 EE groups, benchmark and 17 ELF programs retain their behavior.
 There are 32 unsigned 32-bit GPRs, separate 32-bit HI/LO, PC/next-PC, a pending
 branch-slot flag, an instruction count and diagnostic stop/fault records. r0 is
 zero before/after instruction execution. Reset clears this state and its own
-2 MiB RAM and selects lab entry 0x00010000. This is a test reset, not the real
+2 MiB RAM plus the selected 4 KiB local page, and selects lab entry 0x00010000. This is a test reset, not the real
 IOP reset vector/status sequence. The selected CP0 state and last-event snapshot
 are also cleared; exception mode returns to diagnostic stop and PRId reads 0x1f.
 An installed ROM survives this reset. The separate `reset_boot()` requires ROM
@@ -25,6 +25,7 @@ This is a selected CPU reset profile, without device reset or cache behavior.
 | `00000000–007fffff` | Four mirrors of the same 2 MiB RAM |
 | `80000000–807fffff` | KSEG0 views of those four mirrors |
 | `a0000000–a07fffff` | KSEG1 views of those four mirrors |
+| `1f800000–1f800fff`, `9f800000–9f800fff`, `bf800000–bf800fff` | Shared views of one 4 KiB local page |
 | `1fc00000–1fffffff` | Installed 4 MiB read-only ROM |
 | `9fc00000–9fffffff`, `bfc00000–bfffffff` | The same ROM through KSEG0/KSEG1 |
 | Other addresses | Explicit address-error stop |
@@ -182,7 +183,7 @@ synthetic-source profile.
 ## Checks and controls
 
 EE keeps `SELFTEST 370/370 PASS`. Automatic/CROSS tests additionally expect the
-separate `IOP SELFTEST 120/120 PASS`. The first 24 groups cover RAM reset/mirrors/bounds,
+separate `IOP SELFTEST 144/144 PASS`. The first 24 groups cover RAM reset/mirrors/bounds,
 ALU aliases, shift counts 0–255, multiply/divide edges, HI/LO, loads/stores,
 branch/link/slot rules, zero-register faults, unsupported encodings, budgets,
 mirror fetch, EE isolation and verifier negative controls. Another 24 groups cover CP0, all 64 RFE stack values, exceptions, precise
@@ -192,8 +193,8 @@ reset profiles, ROM handlers, budgets 1..48 and boot-verifier negative controls.
 Another 24 groups cover INTC word rules, all low-half STAT/MASK commands,
 CTRL read effects, IRQ gates, precise slots, handlers, bounded retriggering,
 step/budget equivalence and verifier negative controls.
-The new 24 merge groups bring IOP to 120 groups. The SIF suite has
-64 separate groups; total CTest cases are 34, including shared
+The 24 merge and 24 local-page groups bring IOP to 144 groups. The SIF suite has
+64 separate groups; total CTest cases are 35, including shared
 mailbox/IRQ exchanges and ROM file I/O.
 
 Press DOWN for the original compiled-in IOP smoke, with no BIOS or external file.
@@ -259,7 +260,7 @@ fetch path never resolves SIF, so mailbox data cannot execute as instructions.
 The attachment survives IOP reset. The bus has a separate explicit reset. Version 0.25.0 adds selected SIF CTRL
 and one queued SBUS signal into IOP source 1. DMA remains unsupported; unrelated
 IOP devices stay unmapped.
-DOWN also runs the shared EE/IOP SIF smoke after the five IOP-only smokes.
+DOWN also runs the shared EE/IOP SIF smoke after the six IOP-only smokes.
 
 In 0.25.0 IOP step admits a pending SIF SBUS notification before checking IRQ
 and fetching an instruction. Zero budgets/stopped CPUs leave it queued. CTRL
@@ -278,8 +279,8 @@ register are captured before destination writes, including rs=rt. r0 loads
 still validate/read the backing; r0 stores supply zero bytes. These operations
 accept any byte offset and do not raise an alignment exception.
 
-Loads support RAM mirrors and installed read-only ROM through their existing
-physical/KSEG aliases. Stores preflight a full writable RAM word. MMIO is
+Loads support RAM mirrors, the selected local page and installed read-only ROM through their existing
+physical/KSEG aliases. Stores preflight a full writable main/local RAM word. MMIO is
 excluded before reading: merging cannot consume I_CTRL, acknowledge I_STAT,
 modify SIF command flags or synthesize an interrupt. This restriction is a lab
 boundary; it does not claim upstream device behavior for partial operations.
@@ -297,7 +298,7 @@ the same results, including operations executed in a branch delay slot.
 every 8-bit lane value, RAM/ROM aliases and edges, signed immediates/wrap, r0,
 repeated registers, pairs in either order, partial completion, MMIO isolation,
 delay slots, zero/stopped work, budgets 1..24 and verifier negative controls.
-The 370 EE and 64 SIF groups remain separate. CTest now has 34 cases.
+The 370 EE and 64 SIF groups remain separate. CTest now has 35 cases.
 
 DOWN and --iop-merge-smoke run an original 18-instruction unaligned copy.
 Expected IOP MERGE SMOKE PASS, PC=00010044, v0=v1=89abcdef, a0=0,
@@ -325,3 +326,24 @@ instructions, IOP work=25, one event, EPC=00010020, fault PC=0001002c.
 IOP-first may enter before a delay slot; live Cause.BD is retained while IP2
 clears. No CPU exception semantics were changed for the runner.
 See COOPERATIVE_RUNNER.md. This is work scheduling, not PS2 clock accuracy.
+
+
+## Local memory page in 0.28.0
+
+The 4 KiB page at 1f800000..1f800fff is now independently backed, with the
+existing strict physical/KSEG0/KSEG1 alias rules. Host 1/2/4-byte access, guest
+scalar/merge operations and the selected interpreter fetch path use it. Spans
+must fit the page; no mirror or fall-through into other hardware pages occurs.
+Local access never reads consuming INTC ports or SIF commands. CPU reset clears
+it; ROM installation/clear preserves it; successful boot reset clears it and
+absent-ROM rejection preserves it. This remains a lab reset policy.
+
+24 added groups cover all byte values and aliases, bounds/oversized spans,
+endianness, scalar signs/r0/repeated registers, alignment EPC/BD, byte-merge
+oracle and both pair orders, partial completion at page edges, RAM/ROM/bus
+isolation, reset/ROM ownership, fetch boundaries, a local stack guest function,
+IRQ handler stack saves, work budgets and verifier negatives. Total IOP=144.
+
+DOWN/--iop-local-smoke expect IOP LOCAL SMOKE PASS: 16 instructions,
+fault PC=00010028, v0=12345679, a0=1234, SP=1f800ff0, RA=00010020.
+See IOP_LOCAL_PAGE.md for the selected upstream source path and limitations.

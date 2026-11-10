@@ -12,6 +12,8 @@ struct IopCp0State {
 class IopCpu {
 public:
     static constexpr u32 ram_size=2u*1024u*1024u,window_size=8u*1024u*1024u;
+    // Selected page-0 backing from the pinned PCSX2 IOP hardware window.
+    static constexpr u32 local_base=0x1f800000,local_size=0x1000;
     static constexpr u32 lab_entry=0x00010000;
     static constexpr u32 rom_base=0x1fc00000,rom_size=4u*1024u*1024u,boot_entry=0xbfc00000;
     static constexpr u32 status_bev=1u<<22, prid=0x1f;
@@ -52,6 +54,7 @@ public:
 private:
     static bool physical(u32 address,std::size_t count,u32& offset);
     static bool rom_physical(u32 address,std::size_t count,u32& offset);
+    static bool local_physical(u32 address,std::size_t count,u32& offset);
     static int intc_register(u32 address);
     bool read_memory(u32 address,unsigned bytes,u32& value) const;
     void refresh_interrupt_line();
@@ -62,5 +65,6 @@ private:
     std::unique_ptr<u8[]> rom_;
     u32 intc_status_=0,intc_mask_=0,intc_control_=0;
     std::shared_ptr<SifRegisters> sif_;
+    u8 local_[local_size]{};
 };
 } // namespace vitasx2

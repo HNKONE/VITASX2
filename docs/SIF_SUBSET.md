@@ -1,4 +1,4 @@
-# Shared SIF mailbox and SBUS control in 0.27.0
+# Shared SIF mailbox and SBUS control in 0.28.0
 
 This is the first optional bus shared by the EE and IOP lab cores. The same
 SifRegisters object owns command/flag words, selected CTRL state and a queued
@@ -107,13 +107,13 @@ per core, confirming progress through real guest polling loops. Its counts
 depend on that test ordering and are not a hardware timing reference.
 
 Automatic/CROSS tests expect SIF SELFTEST 64/64 PASS, separately from EE's 370
-and IOP's 120 groups. Groups cover ports/aliases, boundaries, widths, all 65536
+and IOP's 144 groups. Groups cover ports/aliases, boundaries, widths, all 65536
 low-word flag commands, lifetimes/reset, CPU loads/stores, faults, slots,
 zero work and chunks 1..16, interleaving and verifier negative controls.
 The 24 additional CTRL/SBUS groups cover reads/writes, grouped bits, atomic
 rejection, queue ownership, all IRQ gates, RAM/ROM handlers, delay slots, repeated
-requests, budgets 0..32 and verifier negatives. CTest has 34 cases. DOWN appends
-SIF SMOKE PASS and SIF IRQ SMOKE PASS after the five IOP smokes.
+requests, budgets 0..32 and verifier negatives. CTest has 35 cases. DOWN appends
+SIF SMOKE PASS and SIF IRQ SMOKE PASS after the six IOP smokes.
 
 ```sh
 build-host/vitasx2_host --sif-selftest

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.28.0 — 2026-11-10
+
+- Add separately backed selected IOP local page 1f800000..1f800fff (4 KiB),
+  with strict physical/KSEG0/KSEG1 aliases. The selection follows pinned
+  PCSX2's page-0 default read/write path, not its entire hardware window.
+- Support existing host/scalar/merge operations and selected interpreter
+  fetch from this backing. Preserve scalar alignment EPC/BD, byte routing,
+  strict page spans and first-half completion if a merge pair crosses out.
+- CPU/boot reset clears the page; ROM installation/clear preserves it.
+  Failed boot reset or ROM validation leaves bytes unchanged. No neighboring
+  MMIO ports are opened or consumed by a local access.
+- Add 24 IOP groups (144 total), including all byte values/aliases, endianness,
+  boundaries, reset/ROM/bus isolation, scalar/merge rules, local fetch,
+  guarded guest stack, IRQ handler saves and budget/verifier checks.
+- DOWN/--iop-local-smoke adds a guest call with stack in the page: 16
+  instructions, v0=12345679, a0=1234, SP=1f800ff0, RA=00010020.
+- EE remains 370, SIF 64; CTest has 35 cases. Package 02.80, title ID
+  HNKVITA02, log test-0.28.0.log. Previous branches/packages retained.
+- No cache model, hardware load delay, new device controller, DMA, BIOS/game
+  boot or cycle accuracy is claimed for this selected memory profile.
+
+Device feedback for 0.27.0: exact 370 EE / 120 IOP / 64 SIF host matches;
+all 17 ELFs, boot and smokes passed. Full joint runner output matches host.
+EE median 4.134 MIPS (241908 us), range 4.127–4.138 (241686–242301 us),
+about +0.04% from 0.26.0: no demonstrated material speed change.
+Version 0.28.0 awaits Vita testing.
+
 ## 0.27.0 — 2026-11-10
 
 - Add CooperativeRunner: bounded alternating EE/IOP step attempts, persistent
@@ -24,7 +51,7 @@ Device feedback for 0.26.0: exact 370 EE / 120 IOP / 48 SIF host matches;
 all 17 ELFs, boot and smokes passed. Merge smoke 18 instructions, v0=89abcdef.
 EE median 4.132 MIPS (241998 us), range 4.130–4.137 (241718–242142 us),
 about +0.07% from 0.25.0: no demonstrated material speed change.
-Version 0.27.0 awaits Vita testing.
+Version 0.27.0 device results are recorded above.
 
 ## 0.26.0 — 2026-11-10
 

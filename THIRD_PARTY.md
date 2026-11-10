@@ -194,3 +194,14 @@ the upstream device bus and hardware load-delay timing are not imported.
 CooperativeRunner, its bounded alternating-turn policy, joint guest wait loop
 and tests are original lab code. No PCSX2 clock/event scheduler is imported.
 The existing selected CPU/SIF behavior and attribution remain unchanged.
+
+
+## Selected IOP local memory page in 0.28.0
+
+A separately written 4 KiB backing selects only 1f800000..1f800fff and strict
+KSEG aliases. The source reference is pinned PCSX2 IopMem.cpp: the default
+psxHu8/16/32 read/write branch within t==0x1f80, excluding specialized pages
+1/3/8. R3000AInterpreter.cpp fetches through iopMemRead32. No new upstream
+functions are imported or extracted. This selection does not imply all 64 KiB
+of hardware ports or a complete hardware scratchpad/cache model. Local CPU
+reset lifecycle, strict bounds, guest program and tests are separate lab code.
