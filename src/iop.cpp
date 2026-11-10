@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/iop.hpp"
+#include "vitasx2/sif.hpp"
 #include <cstring>
 #include <new>
 
@@ -61,7 +62,10 @@ bool IopCpu::request_intc(unsigned bit) {
 }
 bool IopCpu::read(u32 address,unsigned bytes,u32& value) const {
     const int reg=intc_register(address);
-    if(reg<0)return read_memory(address,bytes,value);
+    if(reg<0) {
+        if(read_memory(address,bytes,value))return true;
+        return sif_ && sif_->read_iop(address,bytes,value);
+    }
     if(!ready() || bytes!=4)return false;
     value=reg==0 ? intc_status_ : reg==1 ? intc_mask_ : intc_control_;return true;
 }
@@ -87,7 +91,8 @@ bool IopCpu::write(u32 address,unsigned bytes,u32 value) {
         else intc_control_=value;
         refresh_interrupt_line();return true;
     }
-    u32 offset;if((bytes!=1 && bytes!=2 && bytes!=4) || !ram_ || !physical(address,bytes,offset))return false;
+    u32 offset;if((bytes!=1 && bytes!=2 && bytes!=4) || !ram_)return false;
+    if(!physical(address,bytes,offset))return sif_ && sif_->write_iop(address,bytes,value);
     for(unsigned i=0;i<bytes;++i)ram_[offset+i]=u8(value>>(8*i));
     return true;
 }

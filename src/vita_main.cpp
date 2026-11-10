@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/diagnostics.hpp"
 #include "vitasx2/iop_diagnostics.hpp"
+#include "vitasx2/sif_diagnostics.hpp"
 #include "vitasx2/elf.hpp"
 #include "vitasx2/rom.hpp"
 #include "debugScreen.h"
@@ -21,7 +22,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.23.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.24.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -40,7 +41,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.23.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.24.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -50,10 +51,10 @@ void controls() {
     line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: seventeen bundled ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
     line(nullptr, "L: built-in boot ROM (no BIOS file needed)");
-    line(nullptr, "DOWN: IOP CPU, exception, boot ROM and IRQ smoke (no BIOS needed)");
+    line(nullptr, "DOWN: IOP tests and EE/IOP SIF mailbox exchange (no BIOS needed)");
     line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.23.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.24.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -194,12 +195,13 @@ int main() {
     sceIoMkdir("ux0:data/VITASX2", 0777);
     log_file = std::fopen(log_path, "w");
     vitasx2::Cpu cpu;
-    heading("Automatic CPU self-test");
+    heading("Automatic CPU/SIF self-test");
     device_info();
     line(nullptr, "Running tests. Individual PASS lines are saved in the log.");
     const bool passed = vitasx2::self_tests(cpu, test_line, nullptr);
     const bool iop_passed = vitasx2::iop_self_tests(cpu, test_line, nullptr);
-    if (!passed || !iop_passed) line(nullptr, "A test failed. Keep the log and report it before continuing.");
+    const bool sif_passed = vitasx2::sif_self_tests(cpu, test_line, nullptr);
+    if (!passed || !iop_passed || !sif_passed) line(nullptr, "A test failed. Keep the log and report it before continuing.");
     controls();
     unsigned previous = 0;
     for (;;) {
@@ -210,10 +212,11 @@ int main() {
         if (pressed & SCE_CTRL_START) break;
         if (!cpu.ready()) { sceKernelDelayThread(16000); continue; }
         if (pressed & SCE_CTRL_CROSS) {
-            heading("EE and independent IOP CPU self-tests");
+            heading("EE, IOP and shared SIF self-tests");
             line(nullptr, "Running tests. Individual PASS lines are saved in the log.");
             vitasx2::self_tests(cpu, test_line, nullptr);
-            vitasx2::iop_self_tests(cpu, test_line, nullptr); controls();
+            vitasx2::iop_self_tests(cpu, test_line, nullptr);
+            vitasx2::sif_self_tests(cpu, test_line, nullptr); controls();
         } else if (pressed & SCE_CTRL_CIRCLE) {
             benchmark_suite(cpu); controls();
         } else if (pressed & SCE_CTRL_TRIANGLE) bundled_suite(cpu);
@@ -221,7 +224,7 @@ int main() {
         else if (pressed & SCE_CTRL_LTRIGGER) boot_suite(cpu);
         else if (pressed & SCE_CTRL_UP) rom_probe(cpu);
         else if (pressed & SCE_CTRL_DOWN) {
-            heading("Independent IOP CPU: RAM, exceptions, boot ROM and IRQ");
+            heading("IOP smoke programs and EE/IOP SIF mailbox exchange");
             vitasx2::IopCpu iop;
             if(!iop.ready())line(nullptr,"IOP SMOKE FAIL: 2 MiB RAM allocation");
             else {
@@ -238,6 +241,7 @@ int main() {
                 } else {line(nullptr,"IOP BOOT ROM FAIL: file setup");line(nullptr,error.c_str());}
                 vitasx2::prepare_iop_interrupt_smoke(iop);iop.run(10000);vitasx2::report_iop(iop,line,nullptr);
                 line(nullptr,vitasx2::verify_iop_interrupt_smoke(iop) ? "IOP IRQ SMOKE PASS" : "IOP IRQ SMOKE FAIL");
+                vitasx2::sif_smoke(cpu,iop,line,nullptr);
             }
             controls();
         }

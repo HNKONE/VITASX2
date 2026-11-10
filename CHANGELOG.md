@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.24.0 — 2026-11-10
+
+- Connect EE and IOP through an optional shared-owned four-word SIF register
+  block: EE 1000f200/10/20/30 and IOP 1d000000/10/20/30, with KSEG aliases.
+  MSCOM carries the EE command; SMCOM the IOP response. EE sets MSFLG and
+  clears SMFLG; IOP clears MSFLG and sets SMFLG. Only exact words are selected.
+- Preserve separate CPU RAM and reset behavior; CPU resets retain the shared
+  attachment and bus contents. An explicit bus reset clears the four words.
+  Host ownership is safe after one CPU detaches. No CTRL, DMA/FIFO, IRQ or RPC.
+- Route SIF only through data-access fallback paths; instruction fetch remains
+  RAM/ROM only. Reject partial/merge/wide accesses before flag effects. Keep
+  EE hot fields at their prior offsets and place the bus owner in cold state.
+- Add an original guest command/reply/acknowledgement smoke: EE 13 instructions,
+  IOP 11, both v0=12345679. Fixed host phases do not claim a cycle scheduler.
+- Add separate SIF SELFTEST 24/24, including full low-half flag corpora, aliases,
+  lifetimes/reset, CPU loads/stores, faults, delay slots, budgets and negative
+  verifier controls. EE remains 370 and IOP 96; CTest now has 31 cases.
+- Automatic/CROSS tests add SIF; DOWN adds the shared exchange after IOP smokes.
+  Host adds --sif-selftest / --sif-smoke. Test attachments are restored before
+  the EE benchmark. Package 02.40, log test-0.24.0.log, title ID HNKVITA02.
+
+Device feedback for 0.23.0: all 370/370 EE groups, 96/96 IOP groups, 17 ELFs,
+EE boot ROM and four IOP smokes passed. EE median 4.131 guest MIPS (242068 us),
+range 4.125–4.134 (241910–242417 us), about 0.10% below 0.22.0. No material
+speed change demonstrated. Version 0.24.0 awaits Vita testing.
+
 ## 0.23.0 — 2026-11-10
 
 - Add exact 32-bit IOP INTC STAT/MASK/CTRL at 1f801070/74/78 with KSEG aliases.
@@ -25,7 +51,7 @@
 Device feedback for 0.22.0: all 370/370 EE groups, 72/72 IOP groups, 17 ELFs,
 EE boot ROM and three IOP smokes passed. EE median 4.135 guest MIPS (241832 us),
 range 4.129–4.136 (241755–242164 us), about 0.15% above 0.21.0. No material
-speed change demonstrated. Version 0.23.0 awaits Vita testing.
+speed change demonstrated. Device testing for 0.23.0 is recorded above.
 
 ## 0.22.0 — 2026-11-10
 

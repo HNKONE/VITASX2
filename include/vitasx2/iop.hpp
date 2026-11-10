@@ -33,6 +33,8 @@ public:
     bool bus_read(u32 address,unsigned bytes,u32& value);
     bool write(u32 address,unsigned bytes,u32 value);
     bool request_intc(unsigned bit);
+    void attach_sif(const std::shared_ptr<SifRegisters>& bridge){sif_=bridge;}
+    std::shared_ptr<SifRegisters> sif() const {return sif_;}
     u32 intc_status() const {return intc_status_;}
     u32 intc_mask() const {return intc_mask_;}
     u32 intc_control() const {return intc_control_;}
@@ -59,5 +61,6 @@ private:
     std::unique_ptr<u8[]> ram_;
     std::unique_ptr<u8[]> rom_;
     u32 intc_status_=0,intc_mask_=0,intc_control_=0;
+    std::shared_ptr<SifRegisters> sif_;
 };
 } // namespace vitasx2

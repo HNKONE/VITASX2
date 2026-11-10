@@ -6,6 +6,7 @@
 #include <memory>
 
 namespace vitasx2 {
+class SifRegisters;
 using u8 = std::uint8_t;
 using u16 = std::uint16_t;
 using u32 = std::uint32_t;
@@ -87,6 +88,9 @@ public:
     bool intc_pending() const { return (intc_status_ & intc_mask_) != 0; }
     // Synthetic raw latch input; no live peripheral source routing is modeled.
     bool request_intc(unsigned bit);
+    // Shared mailbox attachment survives CPU resets; bus reset is explicit.
+    void attach_sif(const std::shared_ptr<SifRegisters>& bridge){sif_=bridge;}
+    std::shared_ptr<SifRegisters> sif() const {return sif_;}
     bool step();
     Stop run(u64 budget);
 
@@ -136,5 +140,7 @@ private:
     // Rare CP0 state follows scratchpad so hot CPU/RAM offsets stay unchanged.
     u32 cp0_config_ = 0x440;
     u32 intc_status_ = 0, intc_mask_ = 0;
+    // Optional bus ownership follows rare state, preserving hot CPU offsets.
+    std::shared_ptr<SifRegisters> sif_;
 };
 } // namespace vitasx2

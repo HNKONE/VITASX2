@@ -153,3 +153,15 @@ handlers are original. Pure AND acknowledgement does not reproduce the upstream
 all-ones peripheral compatibility latch. Cause.IP2 and IEc/IM2 gates are selected
 explicitly; instruction-boundary delivery does not import the event scheduler
 or claim hardware latency. No new upstream function or dependency is imported.
+
+## Shared SIF word subset in 0.24.0
+
+The original SifRegisters implementation uses the same pinned PCSX2 revision:
+Hw.h for EE addresses, HwWrite.cpp for selected MSCOM/flag writes, and
+IopMem.cpp for the IOP main SIF word view, ignored IOP MSCOM writes, SMCOM
+assignment and complementary flag operations. Only four exact words and their
+KSEG aliases are selected; broad upstream address mirrors, subword/wide access,
+CTRL, DMA/FIFO, SBUS IRQ, BIOS/IRX and HLE/RPC are not imported. EE SMCOM stores
+are explicitly unsupported in this lab rather than adopting generic upstream
+hardware-array writes. All code, handshake programs and tests are separately
+written; no new upstream function or dependency is copied.

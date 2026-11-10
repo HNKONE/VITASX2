@@ -7,7 +7,7 @@ if(VITASX2_VITA AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   endif()
   set(CMAKE_TOOLCHAIN_FILE "$ENV{VITASDK}/share/vita.toolchain.cmake" CACHE FILEPATH "Vita toolchain")
 endif()
-project(VITASX2 VERSION 0.23.0 LANGUAGES C CXX)
+project(VITASX2 VERSION 0.24.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -35,7 +35,7 @@ target_include_directories(softfloat PUBLIC ${SF_ROOT}/source/include PRIVATE ${
 target_compile_definitions(softfloat PRIVATE INLINE_LEVEL=5)
 set_property(TARGET softfloat PROPERTY C_STANDARD 99)
 add_dependencies(softfloat verify_upstream)
-add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/rom.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp src/fpu_unit_tests.cpp src/fpu_accumulate_tests.cpp src/mmi_horizontal_tests.cpp src/mmi_word_mac_tests.cpp src/rom_tests.cpp src/boot_tests.cpp src/cp0_control_tests.cpp src/intc_tests.cpp src/interrupt_tests.cpp src/intc_lane_tests.cpp src/iop.cpp src/iop_tests.cpp src/iop_exception_tests.cpp src/iop_rom_tests.cpp src/iop_interrupt_tests.cpp)
+add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/rom.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp src/fpu_unit_tests.cpp src/fpu_accumulate_tests.cpp src/mmi_horizontal_tests.cpp src/mmi_word_mac_tests.cpp src/rom_tests.cpp src/boot_tests.cpp src/cp0_control_tests.cpp src/intc_tests.cpp src/interrupt_tests.cpp src/intc_lane_tests.cpp src/iop.cpp src/iop_tests.cpp src/iop_exception_tests.cpp src/iop_rom_tests.cpp src/iop_interrupt_tests.cpp src/sif.cpp src/sif_tests.cpp)
 target_link_libraries(ee_core PRIVATE softfloat)
 add_dependencies(ee_core verify_upstream)
 target_include_directories(ee_core PUBLIC include PRIVATE third_party/pcsx2)
@@ -70,7 +70,7 @@ if(VITASX2_VITA)
   add_dependencies(vitasx2 smoke_elf boot_rom_file iop_boot_rom_file)
   vita_create_self(eboot.bin vitasx2)
   vita_create_vpk(VITASX2.vpk HNKVITA02 eboot.bin
-    VERSION 02.30 NAME "VITASX2 EE Lab"
+    VERSION 02.40 NAME "VITASX2 EE Lab"
     FILE "${CMAKE_BINARY_DIR}/boot.rom" boot.rom
     FILE "${CMAKE_BINARY_DIR}/iop_boot.rom" iop_boot.rom
     FILE "${CMAKE_BINARY_DIR}/smoke.elf" smoke.elf
@@ -118,6 +118,8 @@ else()
   add_test(NAME ee_selftest COMMAND vitasx2_host --selftest)
   add_test(NAME benchmark COMMAND vitasx2_host --benchmark)
   add_test(NAME iop_selftest COMMAND vitasx2_host --iop-selftest)
+  add_test(NAME sif_selftest COMMAND vitasx2_host --sif-selftest)
+  add_test(NAME sif_smoke COMMAND vitasx2_host --sif-smoke)
   add_test(NAME iop_smoke COMMAND vitasx2_host --iop-smoke)
   add_test(NAME iop_system_smoke COMMAND vitasx2_host --iop-system-smoke)
   add_test(NAME iop_interrupt_smoke COMMAND vitasx2_host --iop-interrupt-smoke)

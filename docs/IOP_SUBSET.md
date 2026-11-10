@@ -1,7 +1,8 @@
-# Independent IOP lab in 0.23.0
+# Independent IOP lab in 0.24.0
 
 IopCpu is a new, separately written 32-bit processor subset with its own RAM.
-It is **not connected to EE execution or the PS2 device bus**. It does not boot
+It can optionally share four word SIF registers with EE in 0.24.0; the CPUs
+are still run separately without an event scheduler. It does not boot
 an IOP BIOS, load IRX modules or implement a complete R3000A system. The existing
 EE class, 370 EE groups, benchmark and 17 ELF programs retain their behavior.
 
@@ -105,7 +106,7 @@ the delay tests explicitly skip both to verify that the original target is disca
 BREAK remains a diagnostic completion convention, even in vector mode; real
 breakpoint exceptions are not supported. Unmapped ROM/MMIO and unknown forms
 stop explicitly without fabricating CP0 exceptions. COP2, LWL/LWR/SWL/SWR,
-Other IRQ lines, caches, privilege enforcement, device timing, DMA, SIF, GTE, HLE/IRX hooks
+Other IRQ lines, caches, privilege enforcement, device timing, DMA, SIF CTRL/RPC, GTE, HLE/IRX hooks
 and EE scheduling are not implemented. Host mutation is not thread-safe.
 
 ## Read-only ROM and boot fixture
@@ -187,7 +188,8 @@ reset profiles, ROM handlers, budgets 1..48 and boot-verifier negative controls.
 Another 24 groups cover INTC word rules, all low-half STAT/MASK commands,
 CTRL read effects, IRQ gates, precise slots, handlers, bounded retriggering,
 step/budget equivalence and verifier negative controls.
-Total CTest cases: 29, including separate IOP ROM file I/O/CLI tests.
+IOP remains at 96 groups. The separate SIF suite adds 24 bridge groups;
+total CTest cases are now 31, including SIF self-test/exchange and ROM file I/O.
 
 Press DOWN for the original compiled-in IOP smoke, with no BIOS or external file.
 It sums 1–100, stores 5050 in IOP RAM at 0x300, reads it through byte/half/word
@@ -245,3 +247,10 @@ AND/assignment semantics, and `IopIrq.cpp` latching. `R3000A.cpp` informs the
 controller-enabled/pending test, vectors and KU/IE stack. The lab explicitly
 models one IP2 line with IEc/IM2 gates and instruction-boundary timing, rather
 than importing the upstream scheduler or compatibility side effects.
+
+In 0.24.0 an optional shared SifRegisters attachment connects the selected four
+word mailbox/flag registers to EE; see SIF_SUBSET.md. The IOP backing-memory
+fetch path never resolves SIF, so mailbox data cannot execute as instructions.
+The attachment survives IOP reset. The bus has a separate explicit reset and
+no automatic IRQ/CTRL/DMA behavior; unrelated IOP devices remain unmapped.
+DOWN also runs the shared EE/IOP SIF smoke after the four IOP-only smokes.
