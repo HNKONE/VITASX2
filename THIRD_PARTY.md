@@ -83,6 +83,10 @@ BIOS, game images, keys or game assets are included.
 data, a callable function and a small BEV/ERET handler. It contains no Sony
 firmware. ROM mapping is separately implemented, informed by pinned PCSX2
 `Memory.cpp` (same revision above); no additional PCSX2 functions are imported.
+`src/boot_tests.cpp` supplies another original synthetic ROM: a reset-state probe,
+guest ROM-to-RAM copy loop and ErrorEPC/ERET handoff. Selected PC/Status/FCR31
+start values and the Config reset constant follow pinned R5900.cpp/COP0.cpp;
+this separately written profile is not a full PS2 reset or a Sony BIOS image.
 `tools/make_fpu_vectors.py` creates original arithmetic vectors using exact
 rational calculations, independently of the software floating-point backend.
 `tools/make_fpu_unit_vectors.py` uses exact quotients and squared-midpoint

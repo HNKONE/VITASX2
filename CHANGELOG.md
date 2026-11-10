@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.14.0 — 2026-11-10
+
+- Add an explicit limited ROM start profile: PC=0xbfc00000, Status=0x70400004,
+  FCR31=0x01000001, zeroed CPU/RAM/scratchpad and retained ROM. Require an
+  installed image and preserve state on rejected boot-reset requests.
+- Add read-only MFC0 Config=0x440 in both profiles; Config writes remain
+  unsupported. Existing ELF reset semantics and RAM fetch optimization remain.
+- Add an original synthetic boot ROM that probes reset values, copies four
+  instructions into initially empty RAM, and returns via ErrorEPC/ERET.
+  Check 46 instructions, 20 scratchpad bytes, 16 RAM bytes and final CPU state.
+- Add L-button / host --boot-smoke diagnostics and 13 groups (298 total),
+  covering reset/lifetime, Config, budgets, ERL rejection and negative controls.
+- Keep thirteen ELF programs unchanged. No external BIOS loader, full hardware
+  reset, device emulation or game compatibility is added.
+- Use log test-0.14.0.log, package 01.40 and title ID HNKVITA02.
+
+Device feedback for 0.13.1: 285/285 groups and all thirteen ELFs passed on
+PCH-2000 / actual firmware 3.65. All five benchmark runs passed: median 4.191
+guest MIPS (238580 us), range 4.190–4.195 (238388–238661 us), 10.8% above 0.13.0
+and about 1% above 0.12.0. Speed recovered in this series; code layout need not
+be the only runtime factor. Version 0.14.0 awaits device testing.
+
 ## 0.13.1 — 2026-11-10
 
 - Move ROM instruction lookup to a separate noinline helper, retaining the
@@ -17,8 +39,8 @@ Device feedback for 0.13.0: 285/285 groups and all thirteen ELFs passed on
 PCH-2000 / actual firmware 3.65. Five benchmark runs passed: median 3.782 guest
 MIPS (264385 us), range 3.770–3.827 (261323–265279 us), about 8.9% below 0.12.0's
 4.151 MIPS. ROM/BEV/ERET results were correct. Changes in ARM code layout are
-a candidate explanation; other runtime factors are not ruled out. Version
-0.13.1 awaits device testing.
+a candidate explanation; other runtime factors are not ruled out.
+Subsequent 0.13.1 device results are above.
 
 
 ## 0.13.0 — 2026-11-10

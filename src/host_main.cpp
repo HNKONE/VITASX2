@@ -57,6 +57,14 @@ int main(int argc, char** argv) {
         std::fputs("Usage: vitasx2_host --smoke-check|--extended-check|--system-check|--packed-check|--accumulator-check|--cop1-check|--convert-check|--arithmetic-check|--divide-unit-check|--composed-check|--horizontal-check|--word-mac-check|--rom-vector-check|--vectors FILE\n", stderr); return 1;
     }
     if (benchmark) return benchmark_series(cpu);
+    if (!std::strcmp(argv[1], "--boot-smoke")) {
+        if (argc!=2 || !prepare_boot_test(cpu)) {
+            std::fputs("Boot fixture setup failed; usage: vitasx2_host --boot-smoke\n",stderr); return 1;
+        }
+        std::printf("BOOT ROM entry=%08x Status=%08x FCR31=%08x (limited reset profile)\n",cpu.pc,cpu.cp0.status,cpu.fcr31);
+        cpu.run(1000000);report_cpu(cpu,print_line,nullptr);
+        const bool ok=verify_boot_test(cpu);std::puts(ok ? "BOOT ROM PASS" : "BOOT ROM FAIL");return ok ? 0 : 1;
+    }
     {
         std::string error;
         if (!load_elf_file(cpu, path_option ? argv[2] : argv[1], error)) {

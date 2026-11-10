@@ -95,6 +95,15 @@ void Cpu::reset(u32 entry) {
     stop = Stop::Running;
 }
 
+bool Cpu::reset_boot() {
+    if (!ready() || !has_rom()) return false;
+    reset(boot_entry);
+    cp0.status = 0x70400004;
+    fcr31 = 0x01000001;
+    exception_mode = ExceptionMode::Vector;
+    return true;
+}
+
 bool Cpu::physical(u32 address, std::size_t count, u32& offset) {
     // Only main RAM and the unmapped KSEG0/KSEG1 aliases. No blanket masking
     // of MMIO/TLB addresses: unsupported devices must fail visibly.
@@ -237,6 +246,7 @@ bool Cpu::cop0_instruction(u32 at) {
         case 13: value = cp0.cause; break;
         case 14: value = cp0.epc; break;
         case 15: value = 0x00002e20; break; // R5900 PRId.
+        case 16: value = 0x00000440; break; // Read-only reset Config; no cache emulation.
         case 30: value = cp0.error_epc; break;
         default: fail(Stop::Unsupported, at); return false;
         }

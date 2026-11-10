@@ -1,4 +1,4 @@
-# EE Lab 0.13.1: system subset and boundaries
+# EE Lab 0.14.0: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -63,8 +63,41 @@ from the hot loop. ROM decoding, protection, exceptions and budgets retain
 0.13.0 semantics. This targets an observed 8.9% throughput drop in the user's
 0.13.0 Vita series, without changing benchmark instructions or scheduling.
 Disassembly confirms the separation, and native A/B results are recorded in
-`builds/performance-0.13.1.json`. Neither establishes an ARM speedup; a new
-physical-device series is required. Self-tests remain 285 and bundled ELFs 13.
+`builds/performance-0.13.1.json`. The subsequent 0.13.1 Vita series passed 285
+groups and 13 ELFs, with median
+4.191 guest MIPS (238580 us), versus 3.782 in 0.13.0. This establishes recovery
+in that series without proving that code layout was the only runtime factor.
+
+## Selected ROM start profile in 0.14.0
+
+`reset_boot()` requires allocated RAM and an installed ROM; otherwise it returns
+false without mutation. It clears RAM, scratchpad and CPU execution state using
+the lab reset, retains the ROM and selects PC=0xbfc00000, next PC=0xbfc00004,
+Status=0x70400004, FCR31=0x01000001 and vector exception mode. These selected
+constants follow pinned PCSX2 `cpuReset()`. This does not implement a complete
+PS2 power-on reset or reset any IOP/VU/device state. The ELF reset keeps its
+existing zero Status/FCR31 and diagnostic stop mode.
+
+MFC0 Config (register 16, selector 0) now reads the fixed reset value 0x440 in
+both modes, with the usual signed-word transfer and preserved upper 64 bits.
+MTC0 Config remains unsupported: no cache/configuration machinery is modeled.
+CFC1 control index 0 still uses the pinned interpreter's existing 0x2e00 constant;
+the lab does not add a separate writable FCR0.
+
+`prepare_boot_test()` constructs an original synthetic ROM and applies this
+profile. Its first instructions save Status/Config/FCR31 to scratchpad; a guest
+loop copies four instruction words from ROM to initially empty RAM. It writes
+ErrorEPC and executes ERET, clearing ERL and entering that RAM program. The exact
+result is 46 executed instructions, BREAK at 0x0010000c, v0=0x2468,
+a0/Status=0x70400000, FCR31=0x01000001, ErrorEPC=0x00100000, no exception,
+20 checked scratchpad bytes and 16 checked RAM bytes. No RAM code is preloaded.
+
+The L button and host `--boot-smoke` run this fixture. Thirteen new groups bring
+the total to 298, covering reset state/lifetime, Config read/write rejection,
+single-step/zero budgets, ERL's unsupported exception path and verifier negative
+controls. This adds neither an external BIOS-file loader nor PS2 BIOS boot.
+Exception dispatch while ERL is set remains explicitly unsupported; only the
+existing ERET ErrorEPC return is exercised. The thirteen ELF programs are unchanged.
 
 ## CP0 instruction/register subset
 
@@ -78,10 +111,11 @@ and preserves its upper 64 bits. MTC0 uses the GPR's lower 32 bits.
 | Cause | 13 | Current Cause | Unsupported |
 | EPC | 14 | Current EPC | Store value |
 | PRId | 15 | Constant `0x00002e20` | Unsupported |
+| Config | 16 | Constant reset value `0x00000440` | Unsupported |
 | ErrorEPC | 30 | Current ErrorEPC | Store value |
 
 Other registers, nonzero transfer selector/reserved bits, TLB operations, Count,
-Compare, Config, performance counters and interrupts are unimplemented.
+Compare, Config writes, performance counters and interrupts are unimplemented.
 Status stores do not provide complete privilege, memory-mode, interrupt or
 coprocessor-enable enforcement. ELF lab reset uses Status=0, not PS2 power-on state.
 
@@ -123,7 +157,7 @@ The implementation was checked against the following files at pinned PCSX2
 revision `8253ca6ca3508347b09bae31112be734214127b6`:
 
 - [COP0.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/COP0.cpp): MFC0 Status mask, PRId access and ERET return behavior.
-- [R5900.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.cpp): reset identity, exception state and vector addresses.
+- [R5900.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.cpp): selected boot reset constants, exception state and vector addresses.
 - [Memory.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Memory.cpp): RAM, scratchpad and ROM alias map.
 
 These references guide a limited standalone implementation. They do not establish

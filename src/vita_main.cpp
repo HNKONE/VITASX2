@@ -19,7 +19,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.13.1.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.14.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -38,7 +38,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.13.1 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.14.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -47,8 +47,9 @@ void controls() {
     line(nullptr, "");
     line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: thirteen bundled ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
+    line(nullptr, "L: built-in boot ROM (no BIOS file needed)");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.13.1.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.14.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -145,6 +146,17 @@ void bundled_suite(vitasx2::Cpu& cpu) {
     }
     controls();
 }
+void boot_suite(vitasx2::Cpu& cpu) {
+    heading("Built-in boot ROM: reset -> RAM copy -> ERET. SELECT cancels.");
+    if (!vitasx2::prepare_boot_test(cpu)) {
+        line(nullptr,"BOOT ROM FAIL: fixture setup"); controls(); return;
+    }
+    char text[160];
+    std::snprintf(text,sizeof(text),"Entry=%08x Status=%08x FCR31=%08x (limited reset profile)",cpu.pc,cpu.cp0.status,cpu.fcr31);
+    line(nullptr,text);run(cpu,false);
+    line(nullptr,vitasx2::verify_boot_test(cpu) ? "BOOT ROM PASS" : "BOOT ROM FAIL / CANCELLED");
+    controls();
+}
 void device_info() {
     char text[160];
     SceKernelSystemSwVersion fw{};
@@ -188,6 +200,7 @@ int main() {
             benchmark_suite(cpu); controls();
         } else if (pressed & SCE_CTRL_TRIANGLE) bundled_suite(cpu);
         else if (pressed & SCE_CTRL_SQUARE) run_elf(cpu, "ux0:data/VITASX2/test.elf");
+        else if (pressed & SCE_CTRL_LTRIGGER) boot_suite(cpu);
         else if (pressed & SCE_CTRL_RTRIGGER) {
             external_vectors = !external_vectors;
             heading("External ELF exception mode changed"); controls();

@@ -176,6 +176,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += word_mac.passed; total += word_mac.total;
     const auto rom = rom_tests(c, emit, context, total);
     passed += rom.passed; total += rom.total;
+    const auto boot = boot_tests(c, emit, context, total);
+    passed += boot.passed; total += boot.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);

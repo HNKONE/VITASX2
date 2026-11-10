@@ -17,6 +17,9 @@ TestStats fpu_accumulate_tests(Cpu& cpu, Emit emit, void* context, unsigned firs
 TestStats mmi_horizontal_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
 TestStats mmi_word_mac_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
 TestStats rom_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
+TestStats boot_tests(Cpu& cpu, Emit emit, void* context, unsigned first_index);
+bool prepare_boot_test(Cpu& cpu);
+bool verify_boot_test(const Cpu& cpu);
 bool install_test_rom(Cpu& cpu);
 enum class BundledProgram { Smoke, Extended, System, Packed, Accumulator, Cop1, Convert, Arithmetic, DivideUnit, Composed, Horizontal, WordMac, RomVector };
 bool configure_bundled(Cpu& cpu, BundledProgram program);

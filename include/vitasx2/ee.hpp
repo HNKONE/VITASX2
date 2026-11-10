@@ -58,6 +58,7 @@ public:
     static constexpr u32 scratch_size = 16u * 1024u;
     static constexpr u32 rom_base = 0x1fc00000;
     static constexpr u32 rom_size = 4u * 1024u * 1024u;
+    static constexpr u32 boot_entry = 0xbfc00000;
     static constexpr u32 status_exl = 1u << 1;
     static constexpr u32 status_erl = 1u << 2;
     static constexpr u32 status_bev = 1u << 22;
@@ -65,6 +66,8 @@ public:
     Cpu();
     bool ready() const { return static_cast<bool>(ram_); }
     void reset(u32 entry = 0x00100000);
+    // Selected reset-vector profile; requires an installed ROM. Not a full PS2 reset.
+    bool reset_boot();
     bool read(u32 address, unsigned bytes, u64& value) const;
     bool write(u32 address, unsigned bytes, u64 value);
     bool copy_to_ram(u32 address, const u8* bytes, std::size_t count);

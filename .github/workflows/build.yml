@@ -22,7 +22,7 @@ jobs:
         run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Debug -DVITASX2_SANITIZERS=ON
       - name: Build
         run: cmake --build build-host --parallel 2
-      - name: Test EE operations, benchmark and ELF
+      - name: Test EE operations, boot ROM, benchmark and ELF
         run: ctest --test-dir build-host --output-on-failure
 
   vita:
