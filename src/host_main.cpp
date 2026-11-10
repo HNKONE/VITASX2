@@ -2,6 +2,7 @@
 #include "vitasx2/diagnostics.hpp"
 #include "vitasx2/elf.hpp"
 #include "vitasx2/rom.hpp"
+#include "vitasx2/iop_diagnostics.hpp"
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -37,6 +38,13 @@ int main(int argc, char** argv) {
     using namespace vitasx2;
     Cpu cpu;
     if (!cpu.ready()) { std::fputs("EE RAM allocation failed\n", stderr); return 1; }
+    if(argc>1 && (!std::strcmp(argv[1],"--iop-selftest") || !std::strcmp(argv[1],"--iop-smoke"))) {
+        if(argc!=2){std::fputs("Usage: vitasx2_host --iop-selftest|--iop-smoke\n",stderr);return 1;}
+        if(!std::strcmp(argv[1],"--iop-selftest"))return iop_self_tests(cpu,print_line,nullptr) ? 0 : 1;
+        IopCpu iop;if(!iop.ready()){std::fputs("IOP RAM allocation failed\n",stderr);return 1;}
+        prepare_iop_smoke(iop);iop.run(10000);report_iop(iop,print_line,nullptr);
+        const bool ok=verify_iop_smoke(iop);std::puts(ok ? "IOP SMOKE PASS" : "IOP SMOKE FAIL");return ok ? 0 : 1;
+    }
     if (argc < 2 || !std::strcmp(argv[1], "--selftest")) return self_tests(cpu, print_line, nullptr) ? 0 : 1;
     const bool benchmark = !std::strcmp(argv[1], "--benchmark");
     const bool smoke = !std::strcmp(argv[1], "--smoke-check");

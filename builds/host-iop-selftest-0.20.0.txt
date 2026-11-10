@@ -1,0 +1,25 @@
+PASS IOP 01 Independent 32-bit CPU and zeroed 2 MiB lab reset
+PASS IOP 02 8 MiB windows mirror four 2 MiB banks; fake aliases and spans reject
+PASS IOP 03 Host memory is little-endian and rejects invalid widths transactionally
+PASS IOP 04 ADDIU wrap, LUI, sign-extended comparisons and unsigned logical immediates
+PASS IOP 05 Eight register ALU forms, repeated destinations and immutable r0
+PASS IOP 06 Six shifts, every count 0..255 and explicit arithmetic sign fill
+PASS IOP 07 MULT/MULTU retain full 64-bit products in separate 32-bit HI/LO
+PASS IOP 08 DIV/DIVU negative remainders, zero divisors and INT_MIN/-1
+PASS IOP 09 HI/LO move forms and zero destination
+PASS IOP 10 Five loads use selected immediate visibility and correct 32-bit signs
+PASS IOP 11 SB/SH/SW modify only selected bytes and preserve guards
+PASS IOP 12 BEQ/BNE taken and untaken paths both execute their delay slot
+PASS IOP 13 Signed branches and REGIMM links, including untaken link forms
+PASS IOP 14 J/JAL/JR/JALR link addresses and pre-write target when rd=rs
+PASS IOP 15 Data/fetch alignment stops before effects, including zero destinations
+PASS IOP 16 Unimplemented MMIO/ROM and out-of-window accesses never read zero or alias RAM
+PASS IOP 17 Malformed/reserved, trapping arithmetic and coprocessor forms reject before writes
+PASS IOP 18 Branch in delay slot stops without a nested link or target
+PASS IOP 19 Zero/single-step budgets span delay slots and stopped CPUs stay stopped
+PASS IOP 20 Instruction fetch works through every RAM mirror and across a bank wrap
+PASS IOP 21 IOP RAM/register operations leave the existing EE state untouched
+PASS IOP 22 Original IOP smoke: 409 instructions, sum=5050 and RAM loads/stores
+PASS IOP 23 IOP smoke verifier rejects wrong count, PC, stop, register and memory
+PASS IOP 24 IOP smoke stays identical across 409 one-instruction budgets
+IOP SELFTEST 24/24 PASS

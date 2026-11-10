@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/diagnostics.hpp"
+#include "vitasx2/iop_diagnostics.hpp"
 #include "vitasx2/elf.hpp"
 #include "vitasx2/rom.hpp"
 #include "debugScreen.h"
@@ -20,7 +21,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.19.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.20.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -39,7 +40,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.19.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.20.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -49,9 +50,10 @@ void controls() {
     line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: seventeen bundled ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
     line(nullptr, "L: built-in boot ROM (no BIOS file needed)");
+    line(nullptr, "DOWN: independent IOP CPU smoke (no BIOS file needed)");
     line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.19.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.20.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -196,7 +198,8 @@ int main() {
     device_info();
     line(nullptr, "Running tests. Individual PASS lines are saved in the log.");
     const bool passed = vitasx2::self_tests(cpu, test_line, nullptr);
-    if (!passed) line(nullptr, "A test failed. Keep the log and report it before continuing.");
+    const bool iop_passed = vitasx2::iop_self_tests(cpu, test_line, nullptr);
+    if (!passed || !iop_passed) line(nullptr, "A test failed. Keep the log and report it before continuing.");
     controls();
     unsigned previous = 0;
     for (;;) {
@@ -207,15 +210,26 @@ int main() {
         if (pressed & SCE_CTRL_START) break;
         if (!cpu.ready()) { sceKernelDelayThread(16000); continue; }
         if (pressed & SCE_CTRL_CROSS) {
-            heading("CPU/CP0/scratchpad self-test");
+            heading("EE and independent IOP CPU self-tests");
             line(nullptr, "Running tests. Individual PASS lines are saved in the log.");
-            vitasx2::self_tests(cpu, test_line, nullptr); controls();
+            vitasx2::self_tests(cpu, test_line, nullptr);
+            vitasx2::iop_self_tests(cpu, test_line, nullptr); controls();
         } else if (pressed & SCE_CTRL_CIRCLE) {
             benchmark_suite(cpu); controls();
         } else if (pressed & SCE_CTRL_TRIANGLE) bundled_suite(cpu);
         else if (pressed & SCE_CTRL_SQUARE) run_elf(cpu, "ux0:data/VITASX2/test.elf");
         else if (pressed & SCE_CTRL_LTRIGGER) boot_suite(cpu);
         else if (pressed & SCE_CTRL_UP) rom_probe(cpu);
+        else if (pressed & SCE_CTRL_DOWN) {
+            heading("Independent IOP CPU: RAM-only original smoke program");
+            vitasx2::IopCpu iop;
+            if(!iop.ready())line(nullptr,"IOP SMOKE FAIL: 2 MiB RAM allocation");
+            else {
+                vitasx2::prepare_iop_smoke(iop);iop.run(10000);vitasx2::report_iop(iop,line,nullptr);
+                line(nullptr,vitasx2::verify_iop_smoke(iop) ? "IOP SMOKE PASS" : "IOP SMOKE FAIL");
+            }
+            controls();
+        }
         else if (pressed & SCE_CTRL_RTRIGGER) {
             external_vectors = !external_vectors;
             heading("External ELF exception mode changed"); controls();

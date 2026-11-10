@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.20.0 — 2026-11-10
+
+- Add an independent RAM-only IopCpu with 32-bit GPR/HI/LO and its own 2 MiB
+  allocation, mirrored through physical/KSEG0/KSEG1 8 MiB windows. Reject unknown
+  memory, alignment errors and cross-backing-bank host spans explicitly.
+- Add 50 selected instruction forms: nontrapping ALU/immediates, shifts,
+  multiply/divide, HI/LO transfers, branches/links with delay slots and aligned
+  scalar memory. Loads use selected immediate visibility, not hardware load
+  latency. Trapping arithmetic, CP0/COP2, merge memory and unknown forms reject.
+- Add 24 separately reported IOP groups, including shift counts, division edges,
+  mirrors, canonical encodings, budgets, delay/link aliasing, memory guards,
+  EE isolation and smoke-verifier negative controls. EE stays at 370 groups.
+- Add an original 409-instruction IOP smoke (sum 5050 and RAM transfers), DOWN
+  on Vita and host --iop-smoke / --iop-selftest. Automatic/CROSS tests run both
+  suites with separate totals. CTest now runs 24 cases.
+- Preserve EE execution code, benchmark setup/scheduling, all 17 ELF bytes and
+  the original 46-instruction boot ROM. IOP is not connected to the EE bus,
+  ROM probe, interrupt logic or event scheduler; no IOP BIOS/IRX boot is added.
+- Use log test-0.20.0.log, package 02.00 and title ID HNKVITA02. The separate
+  2 MiB IOP allocation is scoped to its tests/smoke, not EE benchmark runs.
+
+Device feedback for 0.19.0: 370/370 groups, all seventeen ELFs and file-backed
+BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
+passed: median 4.128 guest MIPS (242271 us), range 4.126–4.131
+(242064–242385 us), about 0.2% above 0.18.2. No new slowdown in this series.
+Version 0.20.0 awaits device testing of the independent IOP and EE regression suite.
+
 ## 0.19.0 — 2026-11-10
 
 - Add naturally aligned 8/16-bit INTC accesses alongside existing 32-bit words.
@@ -25,7 +52,7 @@ Device feedback for 0.18.2: 354/354 groups, all sixteen ELFs and file-backed
 BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
 passed: median 4.118 guest MIPS (242811 us), range 4.114–4.122
 (242573–243052 us), 7.1% above 0.18.1 and about 1.6% below 0.17.0.
-Much of the loss recovered in this series. Version 0.19.0 awaits device testing.
+Much of the loss recovered in this series. Subsequent 0.19.0 device results are above.
 
 ## 0.18.2 — 2026-11-10
 

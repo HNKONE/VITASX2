@@ -1,4 +1,4 @@
-# EE Lab 0.19.0: MMI and accumulator operations
+# EE Lab 0.20.0: MMI and accumulator operations
 
 The lab implements 99 selected functions from PCSX2's MMI.cpp: 27 logical,
 pack/unpack, permutation and HI/LO moves, the 40 operations below, and 27
@@ -177,7 +177,8 @@ register groups, reaching 328; 0.18.0 adds 18 INTC delivery groups for 346.
 Version 0.18.1 retains that total and changes only IRQ code placement. Version
 0.18.2 adds eight execution-loop differential groups, reaching 354; 0.19.0 adds
 16 INTC scalar-lane/differential groups for a current total of 370.
-No MMI semantics change in these releases. The Python big-integer
+Version 0.20.0 retains 370 EE groups and adds a separately reported 24-group
+independent IOP suite. No MMI semantics change in these releases. The Python big-integer
 reference generator supplies 944 input sets, each with PMADDW outputs for
 both correction policies and PMSUBW outputs. Both instructions run all vectors
 with separate, aliased and zero destinations. Directed checks cover discarded

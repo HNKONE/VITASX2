@@ -1,4 +1,4 @@
-# EE Lab 0.19.0: system subset and boundaries
+# EE Lab 0.20.0: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -342,6 +342,13 @@ and new tests. There are now 370 groups, 17 bundled ELFs and 22 CTest cases.
 The inactive-line execution loop, IRQ entry policy, all 16 prior ELF bytes and
 the original 46-instruction boot ROM remain unchanged.
 
+## Independent IOP in 0.20.0
+
+[IOP_SUBSET.md](IOP_SUBSET.md) documents a separate RAM-only IopCpu with
+24 groups and an original 409-instruction smoke test. It does not participate
+in EE instruction execution, interrupts, ROM probes or scheduling. EE retains
+370 groups and all 17 ELF bytes; CTest now runs 24 cases in total.
+
 ## Exception modes
 
 The default mode stops and records an exception event, as in the previous release.
@@ -385,5 +392,5 @@ revision `8253ca6ca3508347b09bae31112be734214127b6`:
 - [Memory.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Memory.cpp): RAM, scratchpad and ROM alias map.
 
 These references guide a limited standalone implementation. They do not establish
-complete hardware accuracy or game compatibility. The lab lacks IOP/VUs, running devices,
+complete hardware accuracy or game compatibility. The EE lab lacks an integrated IOP/VU system and running devices,
 DMA, graphics, audio, TLB, caches, privilege checks, other CPU interrupt sources, timing and JIT.
