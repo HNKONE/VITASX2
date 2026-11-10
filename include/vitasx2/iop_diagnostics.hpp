@@ -12,5 +12,8 @@ TestStats iop_exception_tests(IopCpu& cpu,Emit emit,void* context,unsigned first
 TestStats iop_rom_tests(IopCpu& cpu,Emit emit,void* context,unsigned first_index);
 bool prepare_iop_boot_smoke(IopCpu& cpu);
 bool verify_iop_boot_smoke(const IopCpu& cpu);
+TestStats iop_interrupt_tests(IopCpu& cpu,Emit emit,void* context,unsigned first_index);
+void prepare_iop_interrupt_smoke(IopCpu& cpu);
+bool verify_iop_interrupt_smoke(const IopCpu& cpu);
 void report_iop(const IopCpu& cpu,Emit emit,void* context);
 } // namespace vitasx2

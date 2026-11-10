@@ -8,13 +8,15 @@ struct IopCp0State {
 };
 
 // Independent IOP lab with RAM, read-only ROM and selected CP0/exception operations.
-// No IRQ, BIOS, devices, cache behavior or EE scheduling yet.
+// Selected INTC/IRQ support; no BIOS, peripheral timing, caches or EE scheduling.
 class IopCpu {
 public:
     static constexpr u32 ram_size=2u*1024u*1024u,window_size=8u*1024u*1024u;
     static constexpr u32 lab_entry=0x00010000;
     static constexpr u32 rom_base=0x1fc00000,rom_size=4u*1024u*1024u,boot_entry=0xbfc00000;
     static constexpr u32 status_bev=1u<<22, prid=0x1f;
+    static constexpr u32 intc_stat_address=0x1f801070,intc_mask_address=0x1f801074,intc_control_address=0x1f801078;
+    static constexpr u32 cause_ip2=1u<<10;
     IopCpu();
     bool ready() const {return bool(ram_);}
     void reset(u32 entry=lab_entry);
@@ -26,8 +28,15 @@ public:
     bool has_rom() const {return bool(rom_);}
     bool mapped(u32 address,std::size_t count) const;
     bool writable_mapped(u32 address,std::size_t count) const;
+    // Non-consuming host inspection. bus_read applies device read side effects.
     bool read(u32 address,unsigned bytes,u32& value) const;
+    bool bus_read(u32 address,unsigned bytes,u32& value);
     bool write(u32 address,unsigned bytes,u32 value);
+    bool request_intc(unsigned bit);
+    u32 intc_status() const {return intc_status_;}
+    u32 intc_mask() const {return intc_mask_;}
+    u32 intc_control() const {return intc_control_;}
+    bool intc_pending() const {return intc_control_!=0 && (intc_status_&intc_mask_)!=0;}
     bool step();
     Stop run(u64 budget);
     u32 r[32]{},hi=0,lo=0,pc=lab_entry,next_pc=lab_entry+4,code=0,fault_pc=0,fault_address=0;
@@ -41,10 +50,14 @@ public:
 private:
     static bool physical(u32 address,std::size_t count,u32& offset);
     static bool rom_physical(u32 address,std::size_t count,u32& offset);
+    static int intc_register(u32 address);
+    bool read_memory(u32 address,unsigned bytes,u32& value) const;
+    void refresh_interrupt_line();
     void fail(Stop reason,u32 at,u32 address=0);
     void raise(unsigned exception_code,u32 at,u32 address=0,Stop reason=Stop::Exception);
     bool instruction_in_delay_=false;
     std::unique_ptr<u8[]> ram_;
     std::unique_ptr<u8[]> rom_;
+    u32 intc_status_=0,intc_mask_=0,intc_control_=0;
 };
 } // namespace vitasx2

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.23.0 — 2026-11-10
+
+- Add exact 32-bit IOP INTC STAT/MASK/CTRL at 1f801070/74/78 with KSEG aliases.
+  STAT acknowledges by AND; MASK/CTRL assign full words; a guest CTRL read
+  returns the value and clears it, including LW to r0. Host inspection is
+  non-consuming; guest loads use bus_read. MMIO cannot be instruction-fetched.
+- Add synthetic raw latching and live Cause.IP2. Pending requires nonzero
+  CTRL and STAT/MASK overlap; IEc/IM2 gate delivery at instruction boundaries.
+  Entry counts no instruction, preserves precise EPC/BD and uses existing
+  RAM/BEV vectors and KU/IE stack. A pending level retriggers after RFE.
+- Add 24 INTC/IRQ groups (96 IOP groups total), including full low-half
+  command corpora, gates, read effects, slots, handlers, budgets and verifier
+  negatives. EE retains 370 groups. CTest now runs 29 cases.
+- Add original 16-instruction IOP IRQ smoke, DOWN after previous IOP tests
+  and host --iop-interrupt-smoke: v0=3579, one acknowledged IRQ and JR/RFE
+  return. Live Cause becomes zero; the immutable event retains IP2=400.
+- Use package 02.30 and test-0.23.0.log, preserving title ID HNKVITA02 and
+  versioned VPKs. Each new release is developed in a separate branch.
+- Preserve EE execution/benchmark code, all 17 ELF payloads and both ROM
+  generators. Peripheral routing, subword INTC, software IRQ dispatch, device
+  timing, DMA/SIF and EE synchronization remain outside this selected profile.
+
+Device feedback for 0.22.0: all 370/370 EE groups, 72/72 IOP groups, 17 ELFs,
+EE boot ROM and three IOP smokes passed. EE median 4.135 guest MIPS (241832 us),
+range 4.129–4.136 (241755–242164 us), about 0.15% above 0.21.0. No material
+speed change demonstrated. Version 0.23.0 awaits Vita testing.
+
 ## 0.22.0 — 2026-11-10
 
 - Add an owned, exact-size 4 MiB IOP ROM with physical/KSEG0/KSEG1 aliases,
@@ -22,7 +49,7 @@
 Device feedback for 0.21.0: 370/370 EE groups, 48/48 IOP groups, all 17 ELFs,
 BOOT ROM and both IOP smokes passed. EE median 4.129 guest MIPS (242194 us),
 range 4.125–4.135 (241833–242424 us), about 0.05% below 0.20.0. No material
-speed change demonstrated. Version 0.22.0 awaits Vita testing.
+speed change demonstrated. Device testing for 0.22.0 is recorded above.
 
 ## 0.21.0 — 2026-11-10
 

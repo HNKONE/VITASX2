@@ -117,7 +117,7 @@ the explicit signed-word accumulator profile, with independent modular reduction
 The source and changes in this prototype were prepared with AI assistance.
 No contribution or automated issue/PR has been submitted to the PCSX2 project.
 
-## Independent IOP subset in 0.20.0 / 0.21.0 / 0.22.0
+## Independent IOP subset in 0.20.0 / 0.21.0 / 0.22.0 / 0.23.0
 
 `src/iop.cpp` and its tests are separately written GPL-3.0-or-later code,
 informed by PCSX2 revision `8253ca6ca3508347b09bae31112be734214127b6`:
@@ -129,8 +129,9 @@ memory stops, a RAM-only entry and immediate load visibility. Version 0.21.0
 adds selected CP0 transfers and RFE from R3000AOpcodeTables.cpp rules, exception
 vectors and the KU/IE stack informed by R3000A.cpp. Checked arithmetic, alignment
 exceptions, precise EPC/BD and event snapshots are separately implemented; no
-new upstream function is mechanically imported. It still omits IRQ delivery,
-privilege/cache behavior, IRX/HLE hooks, scheduling and pipeline latencies. Its BREAK completion marker is a lab convention, not a PS2 handler.
+new upstream function is mechanically imported. The lab omits privilege/cache
+behavior, IRX/HLE hooks, scheduling and pipeline latencies. Its BREAK completion
+marker is a lab convention, not a PS2 handler.
 The IOP smoke program is original code compiled into the app; it contains no
 Sony firmware, SDK or game data. No new third-party dependency is introduced.
 
@@ -142,3 +143,13 @@ The exact-size file loader is shared with the existing EE loader. The original
 `tools/make_iop_boot_rom.py` / `src/iop_rom_tests.cpp` fixture is a ROM-to-RAM
 copy and BEV SYSCALL/JR/RFE program, with no Sony BIOS or proprietary data.
 No additional upstream function or third-party dependency is introduced.
+
+Version 0.23.0 adds selected 32-bit IOP INTC registers and one raw IRQ line,
+informed by the same pinned revision: IopHw.h (addresses),
+ps2/Iop/IopHwRead.cpp (I_CTRL read/clear), ps2/Iop/IopHwWrite.cpp (word
+AND/assignment rules), IopIrq.cpp (latching), and R3000A.cpp (pending tests,
+exception vectors and KU/IE stack). The implementation and synthetic RAM/ROM
+handlers are original. Pure AND acknowledgement does not reproduce the upstream
+all-ones peripheral compatibility latch. Cause.IP2 and IEc/IM2 gates are selected
+explicitly; instruction-boundary delivery does not import the event scheduler
+or claim hardware latency. No new upstream function or dependency is imported.

@@ -15,6 +15,7 @@ IopCpu::IopCpu():ram_(new(std::nothrow) u8[ram_size]){reset();}
 void IopCpu::reset(u32 entry) {
     std::memset(r,0,sizeof(r));hi=lo=code=fault_pc=fault_address=0;instructions=0;
     cp0={};exception={};exception_count=0;exception_mode=ExceptionMode::Stop;
+    intc_status_=intc_mask_=intc_control_=0;
     pc=entry;next_pc=entry+4;delay_slot=fault_delay=instruction_in_delay_=false;stop=Stop::Running;
     if(ram_)std::memset(ram_.get(),0,ram_size);
 }
@@ -44,7 +45,32 @@ bool IopCpu::mapped(u32 address,std::size_t count) const {
     u32 offset;return ram_ && (physical(address,count,offset) || (rom_ && rom_physical(address,count,offset)));
 }
 bool IopCpu::writable_mapped(u32 address,std::size_t count) const {u32 offset;return ram_ && physical(address,count,offset);}
+int IopCpu::intc_register(u32 address) {
+    if(address>=0x80000000u && address<0xc0000000u)address &= 0x1fffffffu;
+    if(address==intc_stat_address)return 0;
+    if(address==intc_mask_address)return 1;
+    if(address==intc_control_address)return 2;
+    return -1;
+}
+void IopCpu::refresh_interrupt_line() {
+    cp0.cause=(cp0.cause&~cause_ip2)|(intc_pending() ? cause_ip2 : 0);
+}
+bool IopCpu::request_intc(unsigned bit) {
+    if(bit>=32)return false;
+    intc_status_|=u32(1)<<bit;refresh_interrupt_line();return true;
+}
 bool IopCpu::read(u32 address,unsigned bytes,u32& value) const {
+    const int reg=intc_register(address);
+    if(reg<0)return read_memory(address,bytes,value);
+    if(!ready() || bytes!=4)return false;
+    value=reg==0 ? intc_status_ : reg==1 ? intc_mask_ : intc_control_;return true;
+}
+bool IopCpu::bus_read(u32 address,unsigned bytes,u32& value) {
+    if(!read(address,bytes,value))return false;
+    if(intc_register(address)==2){intc_control_=0;refresh_interrupt_line();}
+    return true;
+}
+bool IopCpu::read_memory(u32 address,unsigned bytes,u32& value) const {
     u32 offset;if((bytes!=1 && bytes!=2 && bytes!=4) || !ram_)return false;
     const u8* source=nullptr;
     if(physical(address,bytes,offset))source=ram_.get()+offset;
@@ -53,6 +79,14 @@ bool IopCpu::read(u32 address,unsigned bytes,u32& value) const {
     value=0;for(unsigned i=0;i<bytes;++i)value |= u32(source[i])<<(8*i);return true;
 }
 bool IopCpu::write(u32 address,unsigned bytes,u32 value) {
+    const int reg=intc_register(address);
+    if(reg>=0) {
+        if(!ready() || bytes!=4)return false;
+        if(reg==0)intc_status_&=value; // IOP uses AND acknowledgement, unlike EE W1C.
+        else if(reg==1)intc_mask_=value;
+        else intc_control_=value;
+        refresh_interrupt_line();return true;
+    }
     u32 offset;if((bytes!=1 && bytes!=2 && bytes!=4) || !ram_ || !physical(address,bytes,offset))return false;
     for(unsigned i=0;i<bytes;++i)ram_[offset+i]=u8(value>>(8*i));
     return true;
@@ -77,9 +111,12 @@ void IopCpu::raise(unsigned exception_code,u32 at,u32 address,Stop reason) {
 bool IopCpu::step() {
     if(stop!=Stop::Running)return false;
     r[0]=0;const u32 at=pc;instruction_in_delay_=delay_slot;
+    refresh_interrupt_line();
+    // Selected instruction-boundary profile; no scheduler or peripheral latency.
+    if(intc_pending() && (cp0.status&0x401)==0x401){code=0;raise(0,at);return stop==Stop::Running;}
     if(at&3){code=0;raise(4,at,at,Stop::AddressError);return stop==Stop::Running;}
     // Unknown devices/ROM are a lab boundary, not a fabricated CPU exception.
-    if(!read(at,4,code)){code=0;fail(Stop::AddressError,at,at);return false;}
+    if(!read_memory(at,4,code)){code=0;fail(Stop::AddressError,at,at);return false;}
     const unsigned op=code>>26,rs=(code>>21)&31,rt=(code>>16)&31,rd=(code>>11)&31,sa=(code>>6)&31,fn=code&63;
     const u32 a=r[rs],b=r[rt],im=code&0xffff,sx=(im&0x8000) ? im|0xffff0000u : im;
     const bool branch=op==1 || op==2 || op==3 || (op>=4 && op<=7) || (op==0 && (fn==8 || fn==9));
@@ -173,7 +210,7 @@ bool IopCpu::step() {
             const u32 address=a+sx;u32 value=0;
             if(address&(bytes-1)){raise(store ? 5 : 4,at,address,Stop::AddressError);break;}
             if(store){if(!write(address,bytes,b))fail(Stop::AddressError,at,address);}
-            else if(!read(address,bytes,value))fail(Stop::AddressError,at,address);
+            else if(!bus_read(address,bytes,value))fail(Stop::AddressError,at,address);
             else {
                 if(op==0x20 && (value&0x80))value|=0xffffff00u;
                 if(op==0x21 && (value&0x8000))value|=0xffff0000u;

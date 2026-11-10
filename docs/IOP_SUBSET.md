@@ -1,4 +1,4 @@
-# Independent IOP lab in 0.22.0
+# Independent IOP lab in 0.23.0
 
 IopCpu is a new, separately written 32-bit processor subset with its own RAM.
 It is **not connected to EE execution or the PS2 device bus**. It does not boot
@@ -77,8 +77,8 @@ target. Work budgets preserve pending branch state between calls.
 MFC0 reads indices 8 (BadVAddr), 12 (Status), 13 (Cause), 14 (EPC), and 15
 (constant PRId=0x1f). MTC0 writes only Status and EPC. Other indices, writes
 to Cause/BadVAddr/PRId, CFC0/CTC0 and nonzero transfer low fields reject before
-state writes. Status stores raw bits; privilege checks, cache isolation, IRQ
-mask effects and coprocessor-enable gating are not implemented by this lab.
+state writes. Status stores raw bits. IEc/IM2 now gate the selected INTC line;
+privilege checks, cache isolation and coprocessor-enable gating are not implemented.
 
 SYSCALL (including its software code field) raises ExcCode 8. ADD/ADDI/SUB use
 signed 64-bit intermediates and raise ExcCode 12 on 32-bit overflow without
@@ -105,7 +105,7 @@ the delay tests explicitly skip both to verify that the original target is disca
 BREAK remains a diagnostic completion convention, even in vector mode; real
 breakpoint exceptions are not supported. Unmapped ROM/MMIO and unknown forms
 stop explicitly without fabricating CP0 exceptions. COP2, LWL/LWR/SWL/SWR,
-IRQs, caches, privilege enforcement, device timing, DMA, SIF, GTE, HLE/IRX hooks
+Other IRQ lines, caches, privilege enforcement, device timing, DMA, SIF, GTE, HLE/IRX hooks
 and EE scheduling are not implemented. Host mutation is not thread-safe.
 
 ## Read-only ROM and boot fixture
@@ -132,17 +132,62 @@ Status=00400000, EPC=00010004, one dispatched exception. RAM contents, PC flow,
 copy-loop registers and ROM presence are also checked, including negative controls.
 It contains no Sony firmware and does not establish BIOS compatibility.
 
+## Selected word INTC and IRQ profile
+
+| Register | Physical address | Selected word behavior |
+|---|---|---|
+| I_STAT | 1f801070 | Read latched bits; write `STAT &= value` |
+| I_MASK | 1f801074 | Read/write full 32-bit mask by assignment |
+| I_CTRL | 1f801078 | Write full word; guest read returns it and clears it |
+
+The three registers are also visible through 9f80xxxx / bf80xxxx aliases.
+Only exact aligned 32-bit accesses are implemented. Byte/halfword, merge and
+unsupported widths stop before device effects; misaligned LW/SW retain real
+AdEL/AdES. Register holes and fake aliases do not become RAM. `mapped` and
+`writable_mapped` describe backing memory only, excluding these MMIO registers.
+Instruction fetch always uses backing memory and cannot consume I_CTRL.
+
+Host `read` is a non-consuming inspector, including I_CTRL; `bus_read` applies
+bus side effects and is used by guest loads. A guest LW to r0 still consumes
+I_CTRL. Non-consuming getters expose STAT/MASK/CTRL for reporting and verifiers.
+Lab and boot resets clear all three registers and the raw interrupt line.
+
+`request_intc(bit)` latches a synthetic bit 0..31; repeated requests coalesce,
+and invalid indices reject. CTRL is enabled by any nonzero stored word in this
+selected upstream-style profile. The raw line requires nonzero CTRL and overlap
+between STAT/MASK. It owns Cause.IP2 (bit 10), refreshed on controller changes
+and step boundaries, independently of IEc. I_STAT acknowledgement is pure AND;
+the lab has no peripheral sources that synthesize new requests on acknowledgement.
+
+Delivery additionally requires Status.IEc (bit 0) and IM2 (bit 10). IRQ entry
+precedes instruction fetch, consumes one bounded step attempt, and counts no
+guest instruction. It raises ExcCode=0 at 80000080 or BEV bfc00180, with precise
+EPC/BD and the R3000A KU/IE stack. IEc is cleared on entry. A level left pending
+retriggers after RFE; acknowledging STAT or consuming CTRL deasserts live IP2.
+The immutable event snapshot retains its original Cause after live Cause changes.
+An IRQ before a delay slot records the branch EPC; a conventional return replays
+that branch. Activation in a completed slot delivers at the target without BD.
+
+This is instruction-boundary behavior, not the upstream event scheduler or
+hardware latency. No software IRQ dispatch, real source routing, DMA/SIF, device
+timing or EE synchronization is added. The registers/handlers are separately
+implemented; the pinned PCSX2 all-ones compatibility latch is outside this pure
+synthetic-source profile.
+
 ## Checks and controls
 
 EE keeps `SELFTEST 370/370 PASS`. Automatic/CROSS tests additionally expect the
-separate `IOP SELFTEST 72/72 PASS`. The first 24 groups cover RAM reset/mirrors/bounds,
+separate `IOP SELFTEST 96/96 PASS`. The first 24 groups cover RAM reset/mirrors/bounds,
 ALU aliases, shift counts 0–255, multiply/divide edges, HI/LO, loads/stores,
 branch/link/slot rules, zero-register faults, unsupported encodings, budgets,
 mirror fetch, EE isolation and verifier negative controls. Another 24 groups cover CP0, all 64 RFE stack values, exceptions, precise
 slot handling, nested entry, aliases, work budgets and verifier negative controls.
 A further 24 groups cover ROM aliases, boundaries, protection, ownership,
 reset profiles, ROM handlers, budgets 1..48 and boot-verifier negative controls.
-Total CTest cases: 28, including separate IOP ROM file I/O/CLI tests.
+Another 24 groups cover INTC word rules, all low-half STAT/MASK commands,
+CTRL read effects, IRQ gates, precise slots, handlers, bounded retriggering,
+step/budget equivalence and verifier negative controls.
+Total CTest cases: 29, including separate IOP ROM file I/O/CLI tests.
 
 Press DOWN for the original compiled-in IOP smoke, with no BIOS or external file.
 It sums 1–100, stores 5050 in IOP RAM at 0x300, reads it through byte/half/word
@@ -158,10 +203,18 @@ exception through RAM vector 80000080. It returns through JR/RFE and stops at BR
 Finally DOWN reads `app0:iop_boot.rom` from the VPK and runs the 44-instruction
 boot fixture above. Expect `IOP ROM FILE loaded` followed by `IOP BOOT ROM PASS`.
 
+DOWN then runs `IOP IRQ SMOKE PASS`: 16 instructions, fault PC=00010024,
+v0=00003579, a0/last-event Cause=00000400, live Cause=0 after acknowledgement,
+Status=00000401, EPC=00010020, one event, STAT=0, MASK=4, CTRL=1, no pending IRQ.
+The RAM program enables mask/control/Status; a synthetic request enters a RAM
+handler, clears STAT through guest SW and returns with JR/RFE before the next
+program instruction. The verifier checks controller, CPU and event state.
+
 ```sh
 build-host/vitasx2_host --iop-selftest
 build-host/vitasx2_host --iop-smoke
 build-host/vitasx2_host --iop-system-smoke
+build-host/vitasx2_host --iop-interrupt-smoke
 build-host/vitasx2_host --iop-boot-smoke
 build-host/vitasx2_host --iop-boot-file-check build-host/iop_boot.rom
 ```
@@ -185,3 +238,10 @@ pinned sources as references. The lab additionally checks arithmetic overflow,
 alignment and precise non-slot BD clearing; the selected upstream interpreter
 is not used as an oracle for every hardware exception edge. No new upstream
 function is mechanically imported.
+
+The 0.23.0 INTC design also uses pinned `IopHw.h` addresses,
+`ps2/Iop/IopHwRead.cpp` CTRL read behavior, `ps2/Iop/IopHwWrite.cpp` selected
+AND/assignment semantics, and `IopIrq.cpp` latching. `R3000A.cpp` informs the
+controller-enabled/pending test, vectors and KU/IE stack. The lab explicitly
+models one IP2 line with IEc/IM2 gates and instruction-boundary timing, rather
+than importing the upstream scheduler or compatibility side effects.

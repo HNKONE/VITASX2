@@ -51,6 +51,10 @@ bool verify_iop_smoke(const IopCpu& c) {
         && !c.hi && !c.lo && c.read(0x300,4,value) && value==5050;
 }
 void report_iop(const IopCpu& c,Emit emit,void* context) {
+    if(c.intc_status() || c.intc_mask() || c.intc_control()) {
+        char s[180];std::snprintf(s,sizeof(s),"IOP INTC STAT=%08x MASK=%08x CTRL=%08x pending=%u (instruction-boundary IRQ)",
+            c.intc_status(),c.intc_mask(),c.intc_control(),unsigned(c.intc_pending()));emit(context,s);
+    }
     char s[180];std::snprintf(s,sizeof(s),"IOP %s PC=%08x OP=%08x ADDR=%08x BD=%u",stop_name(c.stop),c.fault_pc,c.code,c.fault_address,unsigned(c.fault_delay));emit(context,s);
     if(c.exception.valid) {
         std::snprintf(s,sizeof(s),"IOP CP0 Status=%08x Cause=%08x EPC=%08x BadVAddr=%08x events=%llu",
@@ -62,7 +66,7 @@ void report_iop(const IopCpu& c,Emit emit,void* context) {
 }
 bool iop_self_tests(const Cpu& ee,Emit emit,void* context) {
     const auto ee_before=ee_state(ee);IopCpu c;
-    if(!c.ready()){emit(context,"IOP SELFTEST 0/72 FAIL: 2 MiB RAM allocation");return false;}
+    if(!c.ready()){emit(context,"IOP SELFTEST 0/96 FAIL: 2 MiB RAM allocation");return false;}
     unsigned total=0,passed=0;auto check=[&](const char* name,bool ok){
         ++total;if(ok)++passed;char s[180];std::snprintf(s,sizeof(s),"%s IOP %02u %s",ok ? "PASS" : "FAIL",total,name);emit(context,s);
     };
@@ -199,6 +203,8 @@ bool iop_self_tests(const Cpu& ee,Emit emit,void* context) {
     passed+=extra.passed;total+=extra.total;
     const auto rom=iop_rom_tests(c,emit,context,total);
     passed+=rom.passed;total+=rom.total;
+    const auto interrupts=iop_interrupt_tests(c,emit,context,total);
+    passed+=interrupts.passed;total+=interrupts.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"IOP SELFTEST %u/%u %s",passed,total,passed==total ? "PASS" : "FAIL");emit(context,summary);
     return passed==total;
 }
