@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.18.1 — 2026-11-10
+
+- Mark the existing out-of-line INTC entry helper as gnu::cold. In the pinned
+  VitaSDK GCC 15.2 build, IRQ-call placement moves away from common decode and
+  normal RAM-success fetch again falls through directly to the instruction load.
+- Preserve the pending-line check, all IRQ/Status/EPC/BD/ERET behavior, object
+  offsets, 40-byte local stack and work budgets. No feature is disabled.
+- Keep 346 groups, 16 byte-identical ELFs, 21 CTest cases and the original
+  46-instruction boot ROM. Keep benchmark instructions and Vita scheduling fixed.
+- Record ARM layout observations and a native alternating A/B comparison in
+  builds/performance-0.18.1.json. Native results do not establish Vita recovery.
+- Use log test-0.18.1.log, package 01.81 and title ID HNKVITA02.
+
+Device feedback for 0.18.0: 346/346 groups, all sixteen ELFs and file-backed
+BOOT ROM passed on PCH-2000 / actual firmware 3.65, including INTC dispatch and
+ERET recovery. All five benchmark runs passed: median 3.865 guest MIPS
+(258759 us), range 3.861–3.869 (258445–259012 us), about 7.7% below 0.17.0.
+The IRQ check and changed ARM block layout are possible contributors, not a
+proven complete explanation. Version 0.18.1 awaits physical performance testing.
+
 ## 0.18.0 — 2026-11-10
 
 - Accept synthetic pending INTC at instruction boundaries using live IE/EIE/IM2
@@ -26,7 +46,7 @@ Device feedback for 0.17.0: 328/328 groups, all fifteen ELFs and file-backed
 BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
 passed: median 4.187 guest MIPS (238831 us), range 4.172–4.192
 (238532–239674 us), about 0.6% below the prior series; cause not established.
-Version 0.18.0 awaits device testing, including the cost of its new boundary check.
+Subsequent 0.18.0 device results are above.
 
 ## 0.17.0 — 2026-11-10
 

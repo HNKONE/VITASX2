@@ -1,4 +1,4 @@
-# EE Lab 0.18.0: system subset and boundaries
+# EE Lab 0.18.1: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -250,7 +250,35 @@ synthetic bit-2 request enters a bundled original handler at 0x80000200. It chec
 23 guest instructions, five scratchpad words, v0=0x2468, Cause/a0=0x400,
 Status=0x10401, EPC=0x00100020, one dispatched event and acknowledged STAT.
 CTest now has 21 cases. The original boot.rom bytes and its 46 instructions stay
-unchanged. Performance of the added no-line check requires physical Vita testing.
+unchanged. The 0.18.0 device feedback passed all checks but showed a 7.7%
+throughput loss; the following revision addresses the observed layout change.
+
+## IRQ code placement in 0.18.1
+
+The user's 0.18.0 Vita result passed 346 groups, all 16 ELFs and file-backed
+BOOT ROM, but benchmark throughput fell from 4.187 to 3.865 guest MIPS (medians
+238831 to 258759 us, about 7.7%). The precise runtime cause remains unproven.
+Inspection of the pinned ARM build also showed that normal RAM-success fetch
+branched over a ROM fallback block inserted before the common decode path.
+
+Marking the already out-of-line `take_intc_interrupt()` as `gnu::cold` makes
+GCC treat its call edge as unlikely (see the [GCC attribute documentation](https://gcc.gnu.org/onlinedocs/gcc/Common-Attributes.html)). In the pinned VitaSDK GCC 15.2 Release build,
+this places the IRQ call block after normal decode and restores contiguous
+RAM-success fetch/decode: the range-failure branch goes to the out-of-line ROM
+fallback, while successful RAM translation falls directly into the instruction
+load. Stack allocation stays 40 bytes; PC/RAM/raw-line offsets stay 744/780/777.
+
+The pending-line byte is still checked before each instruction, and actual IRQ
+entry still runs. No Status gate, exception, delay-slot, budget, reset or register
+semantics change. There are still 346 groups, 16 ELFs and 21 CTest cases. All ELF
+and original boot ROM bytes remain unchanged. Benchmark preparation, warm-up,
+five timed loops and Vita controller/yield intervals also remain unchanged.
+
+`builds/performance-0.18.1.json` records the ARM observations and an alternating
+native A/B comparison (process-median medians 5609 us before, 5608 us after;
+essentially unchanged on that host). Native x86 timing cannot establish Vita recovery, and a
+branch-layout observation does not prove the full cause of the device slowdown.
+Physical 0.18.1 testing is required; compare against both 0.18.0 and 0.17.0.
 
 ## Exception modes
 

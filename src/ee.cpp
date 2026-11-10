@@ -572,8 +572,9 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
 }
 
 // Instruction-boundary lab profile, without the upstream cycle/event scheduler.
-// Keep this cold path out of RAM fetch/decode and check Status without caching it.
-[[gnu::noinline]] bool Cpu::take_intc_interrupt() {
+// Keep IRQ calls unlikely in GCC block placement; retain live Status checks.
+// VitaSDK GCC 15.2 then keeps the common RAM-success path contiguous.
+[[gnu::noinline, gnu::cold]] bool Cpu::take_intc_interrupt() {
     if ((cp0.status & 0x10401u) != 0x10401u || (cp0.status & (status_exl | status_erl))) return false;
     const u32 at = pc;
     ++exception_count;

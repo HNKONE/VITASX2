@@ -1,4 +1,4 @@
-# ROM file diagnostics in 0.18.0
+# ROM file diagnostics in 0.18.1
 
 The loader accepts **exactly 4194304 raw bytes**. It does not identify a Sony
 BIOS, unpack an archive, or establish PS2 boot compatibility. No Sony firmware
