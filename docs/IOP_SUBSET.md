@@ -1,8 +1,9 @@
-# Independent IOP lab in 0.26.0
+# Independent IOP lab in 0.27.0
 
 IopCpu is a new, separately written 32-bit processor subset with its own RAM.
 It can optionally share word SIF registers and an EE-to-IOP SBUS signal; the CPUs
-are still run separately without an event scheduler. It does not boot
+can now alternate through a bounded cooperative runner. Hardware cycle/event
+scheduling is not implemented. It does not boot
 an IOP BIOS, load IRX modules or implement a complete R3000A system. The existing
 EE class, 370 EE groups, benchmark and 17 ELF programs retain their behavior.
 
@@ -192,7 +193,7 @@ Another 24 groups cover INTC word rules, all low-half STAT/MASK commands,
 CTRL read effects, IRQ gates, precise slots, handlers, bounded retriggering,
 step/budget equivalence and verifier negative controls.
 The new 24 merge groups bring IOP to 120 groups. The SIF suite has
-48 separate groups; total CTest cases are 33, including shared
+64 separate groups; total CTest cases are 34, including shared
 mailbox/IRQ exchanges and ROM file I/O.
 
 Press DOWN for the original compiled-in IOP smoke, with no BIOS or external file.
@@ -296,7 +297,7 @@ the same results, including operations executed in a branch delay slot.
 every 8-bit lane value, RAM/ROM aliases and edges, signed immediates/wrap, r0,
 repeated registers, pairs in either order, partial completion, MMIO isolation,
 delay slots, zero/stopped work, budgets 1..24 and verifier negative controls.
-The 370 EE and 48 SIF groups remain separate. CTest now has 33 cases.
+The 370 EE and 64 SIF groups remain separate. CTest now has 34 cases.
 
 DOWN and --iop-merge-smoke run an original 18-instruction unaligned copy.
 Expected IOP MERGE SMOKE PASS, PC=00010044, v0=v1=89abcdef, a0=0,
@@ -307,3 +308,20 @@ both instruction orders, without host copying the result.
 Primary reference: [R3000AOpcodeTables.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R3000AOpcodeTables.cpp),
 psxLWL/psxLWR/psxSWL/psxSWR and opcode table at the pinned revision.
 The implementation is separate; no new upstream functions are extracted.
+
+
+## Cooperative execution in 0.27.0
+
+CooperativeRunner can run EE/IOP in alternating one-attempt turns. IRQ entry
+consumes a work attempt without increasing IOP.instructions. Budget state is
+runnable on the next turn; BREAK is lab completion and is never automatically
+woken. Fault/cancel in either core blocks further execution of both. A queued
+SIF signal still follows the existing IOP step-boundary rules, even if IOP is
+skipped after BREAK. Explicit reset can make that core runnable again.
+
+The joint IRQ fixture waits in a guest loop until the handler replies, then
+sets its interrupted marker and completes. EE-first output: EE=24 and IOP=24
+instructions, IOP work=25, one event, EPC=00010020, fault PC=0001002c.
+IOP-first may enter before a delay slot; live Cause.BD is retained while IP2
+clears. No CPU exception semantics were changed for the runner.
+See COOPERATIVE_RUNNER.md. This is work scheduling, not PS2 clock accuracy.

@@ -81,7 +81,7 @@ bool sif_smoke(Cpu& e,IopCpu& i,Emit emit,void* context) {
 }
 bool sif_self_tests(Cpu& e,Emit emit,void* context) {
     IopCpu i;Restore restore(e,i);
-    if(!e.ready() || !i.ready()){emit(context,"SIF SELFTEST 0/48 FAIL: RAM allocation");return false;}
+    if(!e.ready() || !i.ready()){emit(context,"SIF SELFTEST 0/64 FAIL: RAM allocation");return false;}
     e.reset();i.reset();auto b=std::make_shared<SifRegisters>();e.attach_sif(b);i.attach_sif(b);
     unsigned total=0,passed=0;auto check=[&](const char* name,bool ok){
         ++total;passed+=ok;char line[180];std::snprintf(line,sizeof(line),"%s SIF %02u %s",ok ? "PASS" : "FAIL",total,name);emit(context,line);
@@ -216,7 +216,8 @@ bool sif_self_tests(Cpu& e,Emit emit,void* context) {
     e.GPR.r[2].UD[0]^=1;negative &= !verify_sif_smoke(e,i,*b);e.GPR.r[2].UD[0]^=1;
     check("Exchange verifier rejects wrong counts, PCs, flags, payloads, attachment and results",negative && verify_sif_smoke(e,i,*b));
     const auto control=sif_control_tests(e,i,emit,context,total);passed+=control.passed;total+=control.total;
+    const auto runner=sif_runner_tests(e,i,emit,context,total);passed+=runner.passed;total+=runner.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"SIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS" : "FAIL");emit(context,summary);
-    return passed==total && total==48;
+    return passed==total && total==64;
 }
 } // namespace vitasx2

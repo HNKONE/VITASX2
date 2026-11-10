@@ -187,3 +187,10 @@ psxLWL/psxLWR/psxSWL/psxSWR, at revision
 or mechanically extracted. Original tests use an independent byte-routing
 oracle. RAM/ROM-only transactions and MMIO rejection are explicit lab limits;
 the upstream device bus and hardware load-delay timing are not imported.
+
+
+## Cooperative lab runner in 0.27.0
+
+CooperativeRunner, its bounded alternating-turn policy, joint guest wait loop
+and tests are original lab code. No PCSX2 clock/event scheduler is imported.
+The existing selected CPU/SIF behavior and attribution remain unchanged.

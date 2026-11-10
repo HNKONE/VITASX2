@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.27.0 — 2026-11-10
+
+- Add CooperativeRunner: bounded alternating EE/IOP step attempts, persistent
+  next turn across calls, per-core work counts and immediate completion/fault/
+  cancellation reporting. BREAK cores are skipped; stopped cores never wake
+  automatically. Zero work leaves CPUs, SIF and turn order untouched.
+- Add joint polling and IRQ exchanges without a host phase script. The new
+  IOP IRQ fixture remains in a guest wait loop until its handler replies.
+  Both starting orders complete through real guest accesses; default EE-first
+  polling executes EE=22 / IOP=17, IRQ EE=24 / IOP=24 plus one entry attempt.
+- Add 16 SIF groups (64 total) covering fairness, terminal states, bounded
+  infinite loops, error propagation, queued signals, budgets 1..32 for either
+  starting core, public step equivalence and verifier negative controls.
+  Preserve valid IOP Cause.BD history in the joint IOP-first verifier.
+- DOWN and --sif-runner-smoke add SIF RUNNER SMOKE PASS after the existing
+  smokes. EE remains 370, IOP 120; CTest has 34 cases. VPK 02.70, title ID
+  HNKVITA02, log test-0.27.0.log. Previous branches/packages retained.
+- This is a cooperative work runner without hardware CPU clock ratio,
+  peripheral event timing or cycle accuracy. No DMA or BIOS/game boot added.
+
+Device feedback for 0.26.0: exact 370 EE / 120 IOP / 48 SIF host matches;
+all 17 ELFs, boot and smokes passed. Merge smoke 18 instructions, v0=89abcdef.
+EE median 4.132 MIPS (241998 us), range 4.130–4.137 (241718–242142 us),
+about +0.07% from 0.25.0: no demonstrated material speed change.
+Version 0.27.0 awaits Vita testing.
+
 ## 0.26.0 — 2026-11-10
 
 - Add separately implemented IOP LWL/LWR/SWL/SWR byte merges. Loads accept
@@ -24,7 +50,7 @@ Device feedback for 0.25.0: exact 370 EE / 96 IOP / 48 SIF host matches;
 all 17 ELFs, boot and smokes passed. SBUS exchange EE=15, IOP=22, one IRQ.
 EE median 4.129 MIPS (242178 us), range 4.125–4.134 (241900–242439 us),
 about -0.05% from 0.24.0: no demonstrated material speed change.
-Version 0.26.0 awaits Vita testing.
+Version 0.26.0 device results are recorded above.
 
 ## 0.25.0 — 2026-11-10
 

@@ -1,4 +1,4 @@
-# Shared SIF mailbox and SBUS control in 0.26.0
+# Shared SIF mailbox and SBUS control in 0.27.0
 
 This is the first optional bus shared by the EE and IOP lab cores. The same
 SifRegisters object owns command/flag words, selected CTRL state and a queued
@@ -106,13 +106,13 @@ The independent polling test also starts IOP first and interleaves one step
 per core, confirming progress through real guest polling loops. Its counts
 depend on that test ordering and are not a hardware timing reference.
 
-Automatic/CROSS tests expect SIF SELFTEST 48/48 PASS, separately from EE's 370
+Automatic/CROSS tests expect SIF SELFTEST 64/64 PASS, separately from EE's 370
 and IOP's 120 groups. Groups cover ports/aliases, boundaries, widths, all 65536
 low-word flag commands, lifetimes/reset, CPU loads/stores, faults, slots,
 zero work and chunks 1..16, interleaving and verifier negative controls.
 The 24 additional CTRL/SBUS groups cover reads/writes, grouped bits, atomic
 rejection, queue ownership, all IRQ gates, RAM/ROM handlers, delay slots, repeated
-requests, budgets 0..32 and verifier negatives. CTest has 33 cases. DOWN appends
+requests, budgets 0..32 and verifier negatives. CTest has 34 cases. DOWN appends
 SIF SMOKE PASS and SIF IRQ SMOKE PASS after the five IOP smokes.
 
 ```sh
@@ -155,3 +155,21 @@ mask), HwWrite.cpp (bit 8, SBUS source 1 and PS1 reset boundary), IopMem.cpp (IO
 read mask and grouped control writes), and IopIrq.cpp (INTC latch). Queued
 handoff is separately implemented for this single-threaded lab; it does not
 import the upstream scheduler or claim its exact timing.
+
+
+## Joint execution in 0.27.0
+
+CooperativeRunner now alternates runnable cores without a phase script. The
+original phase smokes remain unchanged. The new joint IRQ IOP program waits
+in a guest BEQ/NOP loop until its handler has produced v0, so either core can
+start. With EE first: polling EE=22 / IOP=17 guest instructions; IRQ EE=24 /
+IOP=24 plus one IRQ-entry attempt. Both exchanges return 12345679 with empty
+flags/queue. Counts are deterministic for this work ordering, not hardware
+timing. The IOP-first IRQ test legitimately enters before a delay slot and
+retains Cause.BD after acknowledgement; the verifier checks that history.
+
+16 additional groups bring SIF to 64. They check work ceilings, fairness,
+completion, fault/cancel propagation, chunk equivalence for both starting cores,
+public step equivalence and queued signals while a peer is stopped.
+DOWN and --sif-runner-smoke append SIF RUNNER POLL PASS, SIF RUNNER IRQ PASS
+and SIF RUNNER SMOKE PASS. See COOPERATIVE_RUNNER.md for execution policy.
