@@ -117,16 +117,26 @@ bool Cpu::physical(u32 address, std::size_t count, u32& offset) {
 }
 
 bool Cpu::mapped(u32 address, std::size_t count) const {
-    return memory(address, count) != nullptr || (count == 4 && intc_register(address) >= 0);
+    int reg;unsigned shift;
+    return memory(address, count) != nullptr || intc_access(address, count, reg, shift);
 }
 
 bool Cpu::writable_mapped(u32 address, std::size_t count) const {
-    return memory(address, count, true) != nullptr || (count == 4 && intc_register(address) >= 0);
+    int reg;unsigned shift;
+    return memory(address, count, true) != nullptr || intc_access(address, count, reg, shift);
 }
 
 int Cpu::intc_register(u32 address) {
     if (address >= 0x80000000u && address < 0xc0000000u) address &= 0x1fffffffu;
     return address == intc_stat_address ? 0 : address == intc_mask_address ? 1 : -1;
+}
+
+bool Cpu::intc_access(u32 address, std::size_t count, int& reg, unsigned& shift) {
+    if ((count != 1 && count != 2 && count != 4) || (address & (count - 1))) return false;
+    reg = intc_register(address & ~u32(3));
+    if (reg < 0) return false;
+    shift = (address & 3) * 8;
+    return true;
 }
 
 bool Cpu::request_intc(unsigned bit) {
@@ -178,9 +188,10 @@ bool Cpu::read(u32 address, unsigned bytes, u64& value) const {
     if (bytes == 0 || bytes > 8) return false;
     const u8* ptr = memory(address, bytes);
     if (!ptr) {
-        const int reg = bytes == 4 ? intc_register(address) : -1;
-        if (reg < 0) return false;
-        value = reg == 0 ? intc_status_ : intc_mask_;
+        int reg;unsigned shift;
+        if (!intc_access(address, bytes, reg, shift)) return false;
+        const u32 lane_mask = bytes == 4 ? ~u32(0) : (u32(1) << (bytes * 8)) - 1;
+        value = ((reg == 0 ? intc_status_ : intc_mask_) >> shift) & lane_mask;
         return true;
     }
     value = 0;
@@ -192,10 +203,14 @@ bool Cpu::write(u32 address, unsigned bytes, u64 value) {
     if (bytes == 0 || bytes > 8) return false;
     u8* ptr = memory(address, bytes);
     if (!ptr) {
-        const int reg = bytes == 4 ? intc_register(address) : -1;
-        if (reg < 0) return false;
-        if (reg == 0) intc_status_ &= ~u32(value);
-        else intc_mask_ ^= u32(value) & 0xffffu;
+        int reg;unsigned shift;
+        if (!intc_access(address, bytes, reg, shift)) return false;
+        const u32 lane_mask = bytes == 4 ? ~u32(0) : (u32(1) << (bytes * 8)) - 1;
+        const u32 command = (u32(value) & lane_mask) << shift;
+        // Subword command writes contain zeroes in all other lanes. They must
+        // not read/modify/write the full STAT (W1C) or MASK (XOR) register.
+        if (reg == 0) intc_status_ &= ~command;
+        else intc_mask_ ^= command & 0xffffu;
         intc_active_ = intc_pending();
         return true;
     }
@@ -550,7 +565,7 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
         if (!write(address, width, op == 0x39 ? fpr[rt] : GPR.r[rt].UD[0])) {
             fail(Stop::AddressError, at, address); return false;
         }
-        // Only aligned word stores can activate the current INTC model. Yield
+        // Only scalar MMIO stores can activate the current INTC model. Yield
         // after such a store so run() polls before the following instruction.
         return !intc_active_;
     }

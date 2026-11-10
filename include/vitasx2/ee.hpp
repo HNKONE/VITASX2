@@ -113,6 +113,7 @@ private:
     static bool physical(u32 address, std::size_t count, u32& offset);
     static bool rom_physical(u32 address, std::size_t count, u32& offset);
     static int intc_register(u32 address);
+    static bool intc_access(u32 address, std::size_t count, int& reg, unsigned& shift);
     const u8* rom_instruction(u32 address) const;
     const u8* memory(u32 address, std::size_t count, bool writing = false) const;
     u8* memory(u32 address, std::size_t count);

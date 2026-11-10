@@ -184,6 +184,8 @@ bool self_tests(Cpu& c, Emit emit, void* context) {
     passed += intc.passed; total += intc.total;
     const auto irq = interrupt_tests(c, emit, context, total);
     passed += irq.passed; total += irq.total;
+    const auto lanes = intc_lane_tests(c, emit, context, total);
+    passed += lanes.passed; total += lanes.total;
     char summary[100];
     std::snprintf(summary, sizeof(summary), "SELFTEST %u/%u %s", passed, total, passed == total ? "PASS" : "FAIL");
     emit(context, summary);
@@ -206,12 +208,20 @@ bool configure_bundled(Cpu& c, BundledProgram program) {
     c.clear_rom();
     if (program == BundledProgram::Intc) { c.request_intc(2); c.request_intc(9); }
     if (program == BundledProgram::Interrupt) c.request_intc(2);
+    if (program == BundledProgram::IntcLanes) for(unsigned bit:{0u,7u,15u,23u,31u})c.request_intc(bit);
     c.exception_mode = program == BundledProgram::System || program == BundledProgram::RomVector || program == BundledProgram::Interrupt ? ExceptionMode::Vector : ExceptionMode::Stop;
     return program != BundledProgram::RomVector || install_test_rom(c);
 }
 
 bool verify_bundled(const Cpu& c, BundledProgram program) {
     if (c.stop != Stop::Break) return false;
+    if (program == BundledProgram::IntcLanes) {
+        const u32 expected[]={0xffffff80,0x80,0xffff8080,0x8080,0x80808080,0x8080,0x201,0x301,0x301,0x300,0,0x300};
+        for(unsigned i=0;i<12;++i){u64 v=0;if(!c.read(Cpu::scratch_base+4*i,4,v) || v!=expected[i])return false;}
+        return c.instructions==40 && c.fault_pc==base+156 && !c.GPR.r[2].UD[0] && c.GPR.r[4].UD[0]==0x300
+            && !c.intc_status() && c.intc_mask()==0x300 && !c.intc_pending() && c.cp0_config()==0x440
+            && !c.cp0.status && !c.cp0.cause && !c.exception_count && !c.exception.valid && !c.fcr31 && !c.fpu_acc;
+    }
     if (program == BundledProgram::Interrupt) {
         const u32 expected[]={base+32,0x400,4,0,4};
         for(unsigned i=0;i<5;++i){u64 value=0;if(!c.read(Cpu::scratch_base+4*i,4,value) || value!=expected[i])return false;}

@@ -331,6 +331,23 @@ INTERRUPT_HANDLER = [
 ]
 assert len(INTERRUPT_WORDS)==15 and len(INTERRUPT_HANDLER)==8
 
+INTC_LANES_WORDS = [
+    # Harness seeds raw STAT=0x80808081; no peripheral source routing.
+    i(15,0,17,0x7000),i(15,0,8,0x1000),i(13,8,8,0xf000),
+    i(0x20,8,9,3),i(0x2b,17,9,0),i(0x24,8,10,3),i(0x2b,17,10,4),
+    i(0x21,8,11,2),i(0x2b,17,11,8),i(0x25,8,12,2),i(0x2b,17,12,12),
+    i(9,0,13,1),i(0x28,8,13,0),i(0x23,8,14,0),i(0x2b,17,14,16),
+    i(9,0,15,0x8080),i(0x29,8,15,2),i(0x23,8,2,0),i(0x2b,17,2,20),
+    i(15,0,16,0x9000),i(13,16,16,0xf010),i(9,0,13,0x201),
+    i(0x29,16,13,0),i(0x25,16,4,0),i(0x2b,17,4,24),
+    i(0x28,16,13,1),i(0x25,16,5,0),i(0x2b,17,5,28),
+    i(0x29,16,15,2),i(0x23,16,6,0),i(0x2b,17,6,32),
+    i(0x28,16,13,0),i(0x25,16,7,0),i(0x2b,17,7,36),
+    i(0x29,8,15,0),i(0x23,8,2,0),i(0x2b,17,2,40),
+    i(0x25,16,4,0),i(0x2b,17,4,44),13,
+]
+assert len(INTC_LANES_WORDS)==40
+
 
 def write_elf(target, words, handler=None, handler_address=0x80000180):
     target = Path(target)
@@ -382,3 +399,5 @@ if __name__ == "__main__":
         write_elf(sys.argv[15], INTC_WORDS)
     if len(sys.argv) > 16:
         write_elf(sys.argv[16], INTERRUPT_WORDS, INTERRUPT_HANDLER, 0x80000200)
+    if len(sys.argv) > 17:
+        write_elf(sys.argv[17], INTC_LANES_WORDS)

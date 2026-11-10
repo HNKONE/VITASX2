@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.19.0 — 2026-11-10
+
+- Add naturally aligned 8/16-bit INTC accesses alongside existing 32-bit words.
+  Reads select little-endian lanes. Writes truncate the source, shift it into
+  the selected lane and issue a zero-filled W1C/XOR command, never a RAM-style
+  read/modify/write. Upper MASK lanes read zero and cannot change low mask bits.
+- Preserve all three aliases, scalar alignment exceptions, zero-register rules,
+  raw latch/IRQ entry policy and transactional RAM/ROM isolation. Merge, 64-bit
+  and quadword INTC accesses remain explicit lab errors.
+- Keep the inactive-line execution loop; SB/SH use its existing scalar-store
+  yield contract when a MASK write activates a request.
+- Add 14 lane groups plus two step/run differential groups (370 total), covering
+  exhaustive byte and halfword commands, signs, aliases, r0/repeated registers,
+  alignment/bounds, source truncation, delayed/annulled stores and CPU delivery.
+- Add intc_lanes.elf: 40 instructions, 48 verified scratchpad bytes, final STAT=0,
+  MASK/a0=0x300, pending=false and v0=0. TRIANGLE runs 17 ELFs; CTest has 22 cases.
+- Preserve all 16 prior ELF bytes and original 46-instruction boot.rom.
+- Use log test-0.19.0.log, package 01.90 and title ID HNKVITA02.
+- Live devices, cycle-accurate scheduling, full PS2 BIOS boot and games remain
+  unimplemented; synthetic raw latch positions are not peripheral source IDs.
+
+Device feedback for 0.18.2: 354/354 groups, all sixteen ELFs and file-backed
+BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
+passed: median 4.118 guest MIPS (242811 us), range 4.114–4.122
+(242573–243052 us), 7.1% above 0.18.1 and about 1.6% below 0.17.0.
+Much of the loss recovered in this series. Version 0.19.0 awaits device testing.
+
 ## 0.18.2 — 2026-11-10
 
 - Split public boundary-aware step() from a noinline instruction decoder.
@@ -25,7 +52,7 @@ BOOT ROM passed on PCH-2000 / actual firmware 3.65. All five benchmark runs
 passed: median 3.845 guest MIPS (260096 us), range 3.843–3.846
 (260010–260223 us), about 0.5% below 0.18.0 and 8.2% below 0.17.0.
 The cold-helper layout change did not recover throughput in this series.
-Version 0.18.2 awaits hardware correctness and performance testing.
+Subsequent 0.18.2 device results are above.
 
 ## 0.18.1 — 2026-11-10
 

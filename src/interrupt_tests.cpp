@@ -61,8 +61,12 @@ void differential_setup(Cpu& c,unsigned scenario,bool diagnostic) {
         restart(c,{imm(0x15,0,0,1),imm(0x2b,1,3,16),imm(0x2b,1,3,16),imm(9,0,2,42),13});c.request_intc(2);break;
     case 6:
         restart(c,{0x42000038,imm(9,0,2,42),13},0x401);pending(c);break;
-    default:
+    case 7:
         restart(c,{imm(4,0,0,-1),0});c.write(mask,4,4);break;
+    case 8:
+        restart(c,{imm(4,0,0,2),imm(0x28,1,3,16),0xffffffffu,imm(9,0,2,42),13});c.request_intc(2);break;
+    default:
+        restart(c,{imm(0x29,1,3,18),imm(0x29,1,3,16),imm(0x2b,17,3,0),13});c.request_intc(2);break;
     }
     c.GPR.r[17].UD[0]=Cpu::scratch_base;c.HI.UD[0]=1;c.HI.UD[1]=2;c.LO.UD[0]=3;c.LO.UD[1]=4;
     for(unsigned i=0;i<8;++i){c.write(Cpu::scratch_base+8*i,8,0x123456789abcdef0ULL+i);c.write(base+0x100+8*i,8,0xfedcba9876543210ULL-i);}
@@ -235,8 +239,10 @@ TestStats interrupt_tests(Cpu& c,Emit emit,void* context,unsigned first_index) {
         "Fast run vs public step: SWC1 activation through KSEG1",
         "Fast run vs public step: likely annulment before activation",
         "Fast run vs public step: pending line, EI, acknowledgement and ERET",
-        "Fast run vs public step: host requests between budget chunks"};
-    for(unsigned scenario=0;scenario<8;++scenario)check(differential_names[scenario],differential(c,scenario));
+        "Fast run vs public step: host requests between budget chunks",
+        "Fast run vs public step: SB MASK activation in a delay slot",
+        "Fast run vs public step: ignored high SH and low SH activation"};
+    for(unsigned scenario=0;scenario<10;++scenario)check(differential_names[scenario],differential(c,scenario));
     clear(c);c.clear_rom();return stats;
 }
 } // namespace vitasx2

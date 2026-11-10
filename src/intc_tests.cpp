@@ -41,7 +41,7 @@ TestStats intc_tests(Cpu& c,Emit emit,void* context,unsigned first_index) {
     bool mapping=true;
     for(u32 a:aliases)for(unsigned off:{0u,16u}) {
         mapping &= c.mapped(a+off,4) && c.writable_mapped(a+off,4) && !c.main_ram_mapped(a+off,4);
-        for(std::size_t width:{std::size_t(0),std::size_t(1),std::size_t(2),std::size_t(8),std::size_t(16),std::numeric_limits<std::size_t>::max()})
+        for(std::size_t width:{std::size_t(0),std::size_t(3),std::size_t(8),std::size_t(16),std::numeric_limits<std::size_t>::max()})
             mapping &= !c.mapped(a+off,width) && !c.writable_mapped(a+off,width);
         for(unsigned delta:{1u,2u,3u,4u,8u,12u})mapping &= !c.mapped(a+off+delta,4);
         seed(c);u64 value=0;mapping &= c.read(a+off,4,value) && value==(off ? 4u : 0x80000004u);
@@ -84,7 +84,7 @@ TestStats intc_tests(Cpu& c,Emit emit,void* context,unsigned first_index) {
     check("Lab and boot reset clear both registers and pending",reset);
 
     seed(c);bool host=true;
-    for(u32 a:aliases)for(unsigned off:{0u,16u})for(unsigned width:{0u,1u,2u,8u,9u}) {
+    for(u32 a:aliases)for(unsigned off:{0u,16u})for(unsigned width:{0u,3u,5u,6u,7u,8u,9u}) {
         u64 value=0x0123456789abcdefULL;
         host &= !c.read(a+off,width,value) && value==0x0123456789abcdefULL && !c.write(a+off,width,~u64(0)) && unchanged(c);
     }
@@ -116,13 +116,13 @@ TestStats intc_tests(Cpu& c,Emit emit,void* context,unsigned first_index) {
     check("SW/SWC1 aliases execute W1C/XOR using low word",stores);
 
     bool widths=true;
-    for(u32 a:aliases)for(unsigned regoff:{0u,16u})for(unsigned op:{0x20u,0x24u,0x21u,0x25u,0x37u,0x28u,0x29u,0x3fu,0x1eu,0x1fu})
+    for(u32 a:aliases)for(unsigned regoff:{0u,16u})for(unsigned op:{0x37u,0x3fu,0x1eu,0x1fu})
         for(unsigned rt:{0u,2u})for(unsigned off=0;off<((op==0x1e || op==0x1f) ? 16u : 1u);++off) {
             seed(c);restart(c,{imm(op,1,rt,int(regoff+off)),13});c.GPR.r[1].UD[0]=a;c.GPR.r[2].UD[0]=0x123456789abcdef0ULL;c.GPR.r[2].UD[1]=~u64(0);
             widths &= c.run(4)==Stop::AddressError && c.instructions==1 && c.fault_pc==base && c.fault_address==a+regoff+off
                 && unchanged(c) && !c.exception.valid && !c.exception_count && c.GPR.r[2].UD[0]==0x123456789abcdef0ULL && c.GPR.r[2].UD[1]==~u64(0);
         }
-    check("Byte/half/double/quad accesses reject without partial effects",widths);
+    check("Double/quad accesses reject without partial effects",widths);
 
     bool merges=true;
     for(u32 a:aliases)for(unsigned regoff:{0u,16u})for(unsigned op:{0x22u,0x26u,0x1au,0x1bu,0x2au,0x2eu,0x2cu,0x2du})for(unsigned off=0;off<8;++off) {

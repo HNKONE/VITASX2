@@ -1,4 +1,4 @@
-# EE Lab 0.18.2: system subset and boundaries
+# EE Lab 0.19.0: system subset and boundaries
 
 This is a diagnostic CPU lab, not a bootable PS2 system. All unknown/unimplemented
 instructions stop explicitly. BREAK remains a lab completion instruction in both
@@ -18,7 +18,7 @@ described in [FPU_SUBSET.md](FPU_SUBSET.md).
 | `0x1fc00000–0x1fffffff` | Optional 4 MiB ROM, read/fetch only |
 | `0x9fc00000–0x9fffffff` | Same ROM, KSEG0 alias |
 | `0xbfc00000–0xbfffffff` | Same ROM, KSEG1 alias |
-| `0x1000f000`, `0x1000f010` | INTC STAT/MASK, exact aligned 32-bit data accesses only |
+| `0x1000f000`, `0x1000f010` | INTC STAT/MASK, naturally aligned 8/16/32-bit data accesses |
 | `0x9000f000`, `0x9000f010`, `0xb000f000`, `0xb000f010` | Same INTC registers via KSEG0/KSEG1 |
 | Other addresses | Explicit unmapped-memory stop |
 
@@ -177,8 +177,9 @@ KSEG0 and KSEG1 aliases share the same state. Both reset profiles clear both
 registers. The state follows scratchpad/Config in the object so the hot CPU/RAM
 field offsets and RAM-first instruction fetch stay unchanged.
 
-Only exact aligned 32-bit data accesses are modeled: LW/LWU/LWC1 and SW/SWC1.
-Byte, halfword, doubleword, quadword and all unaligned merge accesses stop as
+At release 0.17.0 only exact aligned 32-bit data accesses were modeled: LW/LWU/LWC1 and SW/SWC1.
+Version 0.19.0 adds byte/halfword access as described in [INTC_LANES.md](INTC_LANES.md).
+In the original 0.17.0 profile, byte, halfword, doubleword, quadword and all unaligned merge accesses stopped as
 lab address errors before device effects. Scalar alignment exceptions still
 occur first. This deliberately limited bus-width profile does not claim that
 real hardware lacks other access widths. Instruction fetch, ELF entry/PT_LOAD
@@ -291,8 +292,9 @@ live Status, accept at most one IRQ entry, otherwise decode one instruction.
 on its common path. `run()` chooses between public steps while the line is
 active and a direct decoder loop while it is clear.
 
-In this current single-threaded model, an aligned word store to INTC_MASK is
-the only guest operation that can activate a previously clear line. Scalar
+In the 0.18.2 single-threaded model, an aligned word store to INTC_MASK was
+the only guest operation that could activate a previously clear line. Version
+0.19.0 also permits byte/halfword stores; these use the same yield contract. Scalar
 stores return a decoder-yield result whenever the raw line is active after the
 write. The completed store still counts exactly one instruction/work unit and
 r0 is cleared normally. `run()` then checks IRQ eligibility before the next
@@ -306,8 +308,8 @@ raw-active line continues to use live per-step Status checks. Host mutations
 between public calls are observed when the next call starts. The CPU is not
 thread-safe; no live device or asynchronous scheduler currently raises a line
 inside the decoder. Any future device/event integration must yield/invalidate
-the direct loop when it can activate INTC. Existing subword/merge MMIO access
-limits and the synthetic raw-source model remain unchanged.
+the direct loop when it can activate INTC. The synthetic raw-source model remains unchanged. Version 0.19.0 expands scalar
+access widths while retaining merge/64/128-bit rejection.
 
 The decoder's boolean is an internal continuation/yield signal; `step()` still
 returns whether the CPU is Running. Public work budgets, PC/fault records,
@@ -328,6 +330,17 @@ The 16 ELF and original boot ROM bytes remain unchanged; CTest still has 21 case
 code. Native process-median medians were 5398 us before and 5490 us after:
 no native speedup was demonstrated. These do not establish physical Vita throughput; the new VPK needs a
 hardware benchmark against 0.18.1 (3.845) and 0.17.0 (4.187 guest MIPS).
+The subsequent device result passed 354 groups, all 16 ELFs and BOOT ROM:
+median 4.118 guest MIPS (242811 us), range 4.114–4.122 (242573–243052 us).
+That is 7.1% above 0.18.1 and about 1.6% below 0.17.0; much of the loss recovered
+in this series. Exact runtime causation remains unproven.
+
+## INTC scalar lanes in 0.19.0
+
+See [INTC_LANES.md](INTC_LANES.md) for 8/16/32-bit mapping, command semantics
+and new tests. There are now 370 groups, 17 bundled ELFs and 22 CTest cases.
+The inactive-line execution loop, IRQ entry policy, all 16 prior ELF bytes and
+the original 46-instruction boot ROM remain unchanged.
 
 ## Exception modes
 
@@ -367,7 +380,7 @@ revision `8253ca6ca3508347b09bae31112be734214127b6`:
 - [R5900.h](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900.h): Status EIE/EDI/KSU bit positions.
 - [R5900OpcodeTables.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/R5900OpcodeTables.cpp): EI/DI opcode slots.
 - [HwWrite.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/HwWrite.cpp): INTC STAT write-one-to-clear and MASK low-16 XOR rules.
-- [HwRead.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/HwRead.cpp): word register reads.
+- [HwRead.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/HwRead.cpp): word and little-endian byte/halfword register reads.
 - [Hw.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Hw.cpp) and [Hw.h](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Hw.h): raw latch setting and register addresses; the lab omits the IRQ scheduler.
 - [Memory.cpp](https://github.com/PCSX2/pcsx2/blob/8253ca6ca3508347b09bae31112be734214127b6/pcsx2/Memory.cpp): RAM, scratchpad and ROM alias map.
 
