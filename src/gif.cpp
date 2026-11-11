@@ -82,7 +82,29 @@ void GifGs::pixel(int x,int y,u32 rgba) {
     const u64 scissor=regs_[0x40];
     if(x<0 || y<0 || x>=int(width) || y>=int(height) || x<int(scissor&0x7ff) || x>int((scissor>>16)&0x7ff)
         || y<int((scissor>>32)&0x7ff) || y>int((scissor>>48)&0x7ff))return;
-    const u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
+    u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
+    const u64 test=regs_[0x47];
+    if(test&1){
+        const unsigned a=rgba>>24,ref=unsigned((test>>4)&255);
+        bool pass=false;
+        switch((test>>1)&7){
+        case 0:break; // NEVER
+        case 1:pass=true;break; // ALWAYS
+        case 2:pass=a<ref;break;
+        case 3:pass=a<=ref;break;
+        case 4:pass=a==ref;break;
+        case 5:pass=a>=ref;break;
+        case 6:pass=a>ref;break;
+        case 7:pass=a!=ref;break;
+        }
+        // Test the shaded source before RGB blending and FRAME masking.
+        // No depth storage in this lab: KEEP and ZB_ONLY cannot write color.
+        if(!pass){
+            const unsigned fail=unsigned((test>>12)&3);
+            if(fail==0 || fail==2)return;
+            if(fail==3)mask|=0xff000000u; // RGB_ONLY preserves destination alpha.
+        }
+    }
     if(regs_[0]&0x40){
         const u64 alpha=regs_[0x42];
         const unsigned a=unsigned(alpha&3),b=unsigned((alpha>>2)&3),c=unsigned((alpha>>4)&3),d=unsigned((alpha>>6)&3);
@@ -165,7 +187,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
     case 0x42:return !(value&~0x000000ff000000ffULL) && (value&3)!=3 && ((value>>2)&3)!=3 && ((value>>4)&3)!=3 && ((value>>6)&3)!=3;
     case 0x46:return value<=1;
-    case 0x47:return value==0;
+    case 0x47:return !(value&~u64(0x3fff)); // ATE/ATST/AREF/AFAIL only.
     case 0x4c:return u32(value)==0x10000;
     case 5:case 0xd:return !(value>>32) && !(value&0x000f000fULL);
     default:return false;

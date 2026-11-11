@@ -5,7 +5,7 @@
 
 namespace vitasx2 {
 // Bounded PACKED/REGLIST subset and fixed 64x64 untextured context-1 target.
-// Selected RGB alpha blending; no VRAM layout, texture/depth, arbitration or GS IRQ.
+// Selected source-alpha test and RGB blend; no VRAM, texture/depth or GS IRQ.
 class GifGs {
 public:
     static constexpr u32 fifo=0x10006000,width=64,height=64,max_loops=64;

@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.42.0 — 2026-11-11
+
+- Add TEST_1 ATE/ATST/AREF/AFAIL for all supported primitives. Test shaded
+  source alpha before blending/FRAME mask. Implement all eight comparisons;
+  KEEP/ZB_ONLY suppress color, FB_ONLY writes RGBA, RGB_ONLY preserves
+  destination alpha while blending RGB. No depth storage is added.
+- Retain TEST fields with ATE off, preserve pending vertices/colors on state
+  writes, and include the new state in existing REGLIST/DMA transactions.
+  DATE/DATM/depth/reserved bits stay strict. Reset TEST to zero.
+- LEFT runs an original four-band AFAIL/alpha-feedback frame via nested DMA:
+  18 instructions, seven DMA tags/95 quadwords, peak=2/final empty stack;
+  GIF three tags/93 values, 35 vertices/14 primitives, 6017 pixel writes,
+  768 blends, independent full-frame oracle and checksum f94484e8.
+- Add 26 GIF groups (226 total), all 65536 alpha/reference pairs per ATST,
+  all 16384 valid fields, failure modes, masks/blending/IIP, assembly/cache,
+  lifecycle, invalid writes, REGLIST/DMA retry, SQ slots, nested rollback,
+  budgets and negative verifiers. 52/52 CTest cases pass with ASan/UBSan.
+- VPK 04.20, title HNKVITA02, log test-0.42.0.log. VitaSDK release build
+  succeeds without warnings. Physical Vita execution is pending. Prior
+  VPKs/branches/probes remain; no game/BIOS boot, textures or depth added.
+
+Device feedback for 0.41.0: EE 370/370, IOP 168/168, SIF 64/64,
+GIF 200/200, DMA 56/56; all 17 EE ELFs, IOP ELF, boot and smoke checks pass.
+Alpha-blend guest matches: 28 quadwords, 6885 writes, 1892 blends, 713f7b59.
+Photo agrees with the scene. Median EE 4.132 MIPS (242023 us), range
+4.126–4.134 (241907–242353 us). Elapsed median differs from 0.40.0 by
+about -0.014%; this series shows no material speed change. Attachments
+were inspected and summarized, not copied into source or the VPK.
+
+
 ## 0.41.0 — 2026-11-11
 
 - Add selected PRIM ABE RGB blending for every supported primitive, ALPHA_1

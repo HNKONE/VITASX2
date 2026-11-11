@@ -358,3 +358,16 @@ selector/field validation, diagnostics, exact-dyadic/identity tests, original
 nested guest and independent positive-weight image oracle are separately
 written. This does not add full GS pipeline/VRAM accuracy. The supplied
 0.40.0 log/photo were inspected and summarized, not copied into the repository.
+
+
+## Selected source-alpha test in 0.42.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c:
+GS/GSRegs.h TEST fields and GS/Renderers/SW/GSDrawScanline.cpp TestAlpha
+framebuffer masks informed the selected 32-bit alpha test and AFAIL color
+behavior. No upstream renderer/SIMD routine is imported. Scalar comparisons,
+strict field validation, relation-table exhaustive tests, original nested
+packet and coordinate/alpha-feedback image oracle are separately written.
+ZB_ONLY implements only color suppression; there is no depth storage. The
+supplied 0.41.0 log/photo were inspected and summarized, not copied into
+source or the package. Existing licenses and game/GS limitations remain.
