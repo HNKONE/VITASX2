@@ -272,3 +272,14 @@ function, scheduler, CALL/RET stack or new dependency is imported. Physical
 RAM-only sources, field rejection, 64-tag/1024-data bounds, synchronous whole-
 request staging, original mixed-chain guest and tests are lab implementation.
 The supplied 0.33.0 device photo/log were inspected, not copied into the repo.
+
+
+## Selected DMA CALL/RET in 0.35.0
+
+The separately written two-entry ASR stack follows pinned Hw.cpp
+hwDmacSrcChainWithStack CALL/RET transitions: post-data return addresses,
+pop/clear, empty RET termination, and retained outstanding stack on END/REFE.
+Dmac.h defines ASP and tag fields. No upstream function or dependency is
+imported. Transactional overflow rejection, strict ASR/field access, peak-depth
+diagnostics, nested guest and tests are original lab code. Supplied 0.34.0
+photo/log were inspected and are not copied into the repository.

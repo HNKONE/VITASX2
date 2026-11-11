@@ -6,6 +6,9 @@ whole-request staging policy remains: no target or DMA state is committed
 until the entire chain terminates successfully. No asynchronous scheduler,
 DMAC IRQ delivery or new raster behavior is introduced.
 
+Version 0.35.0 adds the two-level CALL/RET stack in GIF_DMA_CALL_RET.md.
+This page retains the original 0.34.0 five-ID profile and guest reference.
+
 ## Registers and wire fields
 
 D2_TADR at 1000a030 is an exact 32-bit word with the existing KSEG MMIO aliases.
@@ -77,7 +80,9 @@ transport equivalence, not a graphics-speed or game-compatibility result.
 
 Vita LEFT expects GIF CHAIN SMOKE PASS and the same yellow/blue/pink rectangles
 and cyan point as 0.33.0. The supplied 0.33.0 log/photo confirm normal DMA;
-the new chain guest needs physical testing. Host --gif-chain-smoke is added;
+the original four-tag chain guest is now confirmed by the supplied 0.34.0
+log/photo (hash 592cff65 and matching registers/counters). Version 0.35.0
+LEFT selects the nested guest in GIF_DMA_CALL_RET.md. Host --gif-chain-smoke is added;
 all four prior graphics smoke commands remain. 16 additional DMA groups bring
 DMA SELFTEST to 40/40; EE=370, IOP=168, SIF=64, GIF=56 and CTest=44.
 Coverage includes all selected transitions, tag halves, aliases/widths,

@@ -11,4 +11,8 @@ TestStats gif_chain_tests(Cpu& cpu,const std::shared_ptr<GifGs>& gs,const std::s
 bool prepare_gif_chain_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& gs,const std::shared_ptr<GifDma>& dma);
 bool verify_gif_chain_smoke(const Cpu& cpu,const GifGs& gs,const GifDma& dma);
 bool gif_chain_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& gs,Emit emit,void* context);
+TestStats gif_callret_tests(Cpu& cpu,const std::shared_ptr<GifGs>& gs,const std::shared_ptr<GifDma>& dma,Emit emit,void* context,unsigned first_index);
+bool prepare_gif_callret_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& gs,const std::shared_ptr<GifDma>& dma);
+bool verify_gif_callret_smoke(const Cpu& cpu,const GifGs& gs,const GifDma& dma);
+bool gif_callret_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& gs,Emit emit,void* context);
 }

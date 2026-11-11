@@ -41,10 +41,11 @@ int main(int argc, char** argv) {
     using namespace vitasx2;
     Cpu cpu;
     if (!cpu.ready()) { std::fputs("EE RAM allocation failed\n", stderr); return 1; }
-    if(argc>1 && (!std::strcmp(argv[1],"--gif-dma-selftest") || !std::strcmp(argv[1],"--gif-dma-smoke") || !std::strcmp(argv[1],"--gif-chain-smoke"))) {
-        if(argc!=2){std::fputs("Usage: vitasx2_host --gif-dma-selftest|--gif-dma-smoke|--gif-chain-smoke\n",stderr);return 1;}
+    if(argc>1 && (!std::strcmp(argv[1],"--gif-dma-selftest") || !std::strcmp(argv[1],"--gif-dma-smoke") || !std::strcmp(argv[1],"--gif-chain-smoke") || !std::strcmp(argv[1],"--gif-callret-smoke"))) {
+        if(argc!=2){std::fputs("Usage: vitasx2_host --gif-dma-selftest|--gif-dma-smoke|--gif-chain-smoke|--gif-callret-smoke\n",stderr);return 1;}
         if(!std::strcmp(argv[1],"--gif-dma-selftest"))return gif_dma_self_tests(cpu,print_line,nullptr) ? 0:1;
         if(!std::strcmp(argv[1],"--gif-chain-smoke"))return gif_chain_smoke(cpu,std::make_shared<GifGs>(),print_line,nullptr) ? 0:1;
+        if(!std::strcmp(argv[1],"--gif-callret-smoke"))return gif_callret_smoke(cpu,std::make_shared<GifGs>(),print_line,nullptr) ? 0:1;
         return gif_dma_smoke(cpu,std::make_shared<GifGs>(),print_line,nullptr) ? 0:1;
     }
     if(argc>1 && (!std::strcmp(argv[1],"--gif-selftest") || !std::strcmp(argv[1],"--gif-smoke") || !std::strcmp(argv[1],"--gif-ppm") || !std::strcmp(argv[1],"--gif-packed-smoke") || !std::strcmp(argv[1],"--gif-packed-ppm") || !std::strcmp(argv[1],"--gif-reglist-smoke") || !std::strcmp(argv[1],"--gif-reglist-ppm"))) {

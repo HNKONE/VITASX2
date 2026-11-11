@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.35.0 — 2026-11-11
+
+- Add selected source-chain CALL/RET, ASR0/ASR1 word registers and CHCR ASP.
+  CALL saves the post-inline-data return and jumps; RET transfers inline data,
+  pops/clears the selected slot or terminates on an empty stack. END/REFE
+  retain outstanding stack entries. Selected starts still begin with ASP=0.
+- Bound nesting to two entries; overflow and late return/tag/data failures
+  reject the whole current request before device effects. Preserve prior
+  64-tag/1024-data bounds and synchronous transaction policy. Track maximum
+  successful depth for diagnostics; reset lifecycle includes stack/history.
+- LEFT runs an original 18-instruction nested guest: seven DMAtags/16 GIF
+  quadwords, peak=2, final ASP=0/ASR0=ASR1=0. Other completion registers and
+  every pixel match the prior reference, hash 592cff65. Add --gif-callret-smoke.
+- Add 16 DMA groups (56 total), one CTest case (45 total). Cover inline returns,
+  early/empty termination, stack readbacks/bus, third-call rollback/retry,
+  malformed return data/destinations, tag limit, lifecycle, CPU slots, public
+  step/budgets and negatives. EE=370, IOP=168, SIF=64, GIF=56 unchanged.
+- VPK 03.50, title HNKVITA02, log test-0.35.0.log. Prior versions/images and
+  payloads retained. No ASP resumes, REFS/MFIFO, TTE/TIE/DMAC IRQ, asynchronous
+  scheduling, bus/cache timing, new raster features or game boot added.
+
+Device feedback for 0.34.0: exact 370 EE / 168 IOP / 64 SIF / 56 GIF / 40 DMA
+host matches; all 17 EE ELF/IOP ELF/boot/smoke tests pass. Four-tag chain
+matches host (16 instructions, 16 quadwords, CHCR=70000005/MADR=00101540/
+TADR=00101500/QWC=0/STAT=4, hash 592cff65). Photo confirms rectangle placement
+and cyan point. EE median 4.133 MIPS (241943 us), range 4.124–4.134
+(241923–242493 us), about +0.13% from 0.33.0. Version 0.35.0 awaits Vita
+nested CALL/RET testing.
+
+
 ## 0.34.0 — 2026-11-11
 
 - Extend the synchronous GIF DMA lab with word TADR and CHCR=105 selected
@@ -26,7 +56,7 @@ host matches, all 17 EE ELF/IOP ELF/boot/smoke tests pass. Normal DMA output
 matches host: 17 instructions, 16 quadwords, CHCR=1/MADR=00101100/QWC=0/
 STAT=4, hash 592cff65. Photo confirms rectangle placement and cyan point.
 EE median 4.128 MIPS (242250 us), range 4.126–4.132 (242003–242344 us),
-about +0.31% from 0.32.0. Version 0.34.0 awaits Vita chain testing.
+about +0.31% from 0.32.0. Version 0.34.0 device/photo results are recorded above.
 
 
 ## 0.33.0 — 2026-11-10

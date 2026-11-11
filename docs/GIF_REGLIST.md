@@ -67,11 +67,11 @@ and an isolated cyan point, using the existing 4x native blit. The reference
 PNG is an enlargement of the actual host target, not a Vita photo. Physical
 display for 0.32.0 was confirmed by the supplied log (hash 592cff65) and
 photo. In 0.33.0 LEFT reuses this packet via GIF_DMA.md; 0.34.0
-uses GIF_DMA_CHAIN.md. Host options:
+uses GIF_DMA_CHAIN.md; 0.35.0 uses GIF_DMA_CALL_RET.md. Host options:
 --gif-reglist-smoke and --gif-reglist-ppm FILE. Old A+D/PACKED commands remain.
 
-In 0.32.0, 16 new groups bring GIF to 56; CTest=41. Current CTest=44
-with 40 separate DMA groups; EE=370, IOP=168, SIF=64. They cover
+In 0.32.0, 16 new groups bring GIF to 56; CTest=41. Current CTest=45
+with 56 separate DMA groups; EE=370, IOP=168, SIF=64. They cover
 half order, odd-NREG cross-loop pairs, final padding, ignored PRE, all NREG
 counts/bounds, malformed headers, first/second-value atomic rejection including
 raster writes, prefix retry, Q, NOP, SQ aliases/slots, public step/budgets

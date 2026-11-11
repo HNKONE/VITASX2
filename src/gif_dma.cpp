@@ -7,13 +7,14 @@ namespace vitasx2 {
 u32 GifDma::physical(u32 a){return a>=0x80000000u && a<0xc0000000u ? a&0x1fffffffu:a;}
 bool GifDma::mapped(u32 a,std::size_t count) {
     if(count!=4)return false;
-    a=physical(a);return a==chcr_address || a==madr_address || a==qwc_address || a==tadr_address || a==ctrl_address || a==stat_address;
+    a=physical(a);return a==chcr_address || a==madr_address || a==qwc_address || a==tadr_address || a==asr0_address || a==asr1_address || a==ctrl_address || a==stat_address;
 }
 bool GifDma::read(u32 a,unsigned bytes,u32& value) const {
     if(!mapped(a,bytes))return false;
     switch(physical(a)) {
     case chcr_address:value=chcr_;break;case madr_address:value=madr_;break;case qwc_address:value=qwc_;break;
     case tadr_address:value=tadr_;break;
+    case asr0_address:value=asr0_;break;case asr1_address:value=asr1_;break;
     case ctrl_address:value=ctrl_;break;case stat_address:value=stat_;break;default:return false;
     }return true;
 }
@@ -24,6 +25,8 @@ bool GifDma::write(u32 a,unsigned bytes,u32 value,Cpu& cpu) {
     case stat_address:if(value&~u32(4))return false;stat_ &= ~value;return true;
     case madr_address:if((value&15) || value>Cpu::ram_size)return false;madr_=value;return true;
     case tadr_address:if((value&15) || value>Cpu::ram_size)return false;tadr_=value;return true;
+    case asr0_address:if((value&15) || value>Cpu::ram_size)return false;asr0_=value;return true;
+    case asr1_address:if((value&15) || value>Cpu::ram_size)return false;asr1_=value;return true;
     case qwc_address:if(value>max_qwc)return false;qwc_=value;return true;
     case chcr_address:break;
     default:return false;
@@ -38,6 +41,7 @@ bool GifDma::write(u32 a,unsigned bytes,u32 value,Cpu& cpu) {
     const auto target=cpu.gif();std::unique_ptr<GifGs> staged(new(std::nothrow) GifGs(*target));
     if(!staged)return false;
     u32 delivered=0,final_madr=madr_,final_tadr=tadr_,final_chcr=1;unsigned read_tags=0;
+    u32 stack[2]={asr0_,asr1_};unsigned depth=0,peak=0;
     auto send=[&](u32 source,u32 count){
         if((source&15) || source>Cpu::ram_size || count>max_qwc-delivered
             || (count && !cpu.main_ram_mapped(source,std::size_t(count)*16)))return false;
@@ -53,21 +57,34 @@ bool GifDma::write(u32 a,unsigned bytes,u32 value,Cpu& cpu) {
             if(!cpu.main_ram_mapped(final_tadr,16))return false;
             u64 tag;if(!cpu.read(final_tadr,8,tag))return false;
             const unsigned id=unsigned((tag>>28)&7);const u32 count=u32(tag&0xffff),addr=u32(tag>>32);
-            // No PCE, IRQ, SPR, CALL/RET stack or REFS stall handling.
+            // No PCE, IRQ, SPR or REFS stall handling. The selected CALL
+            // stack has two entries; overflow rejects the whole request.
             // TTE is off: the high 64 tag bits never enter the GIF stream.
-            if((tag&0x800000008fff0000ULL) || id==4 || id==5 || id==6
-                || (addr&15) || addr>Cpu::ram_size || ((id==1 || id==7) && addr))return false;
+            if((tag&0x800000008fff0000ULL) || id==4 || (id==5 && depth==2)
+                || (addr&15) || addr>Cpu::ram_size || ((id==1 || id==6 || id==7) && addr))return false;
             const u32 inline_data=final_tadr+16;
             if(!send(id==0 || id==3 ? addr:inline_data,count))return false;
-            final_chcr=5 | (u32(tag)&0xffff0000u);++read_tags;
-            if(id==0){final_tadr+=16;ended=true;break;}
-            if(id==7){ended=true;break;} // END retains its tag address.
-            final_tadr=id==1 ? final_madr:id==2 ? addr:inline_data;
+            ++read_tags;
+            switch(id){
+            case 0:final_tadr+=16;ended=true;break;
+            case 1:final_tadr=final_madr;break;
+            case 2:final_tadr=addr;break;
+            case 3:final_tadr=inline_data;break;
+            case 5:stack[depth++]=final_madr;if(depth>peak)peak=depth;final_tadr=addr;break;
+            case 6:
+                if(!depth)ended=true; // Empty RET terminates, retaining TADR.
+                else {--depth;final_tadr=stack[depth];stack[depth]=0;}
+                break;
+            case 7:ended=true;break; // END retains its tag address/stack.
+            default:return false;
+            }
+            final_chcr=5 | (u32(tag)&0xffff0000u) | (depth<<4);
+            if(ended)break;
         }
         if(!ended)return false; // Includes cycles and missing terminators.
     }
     *target=*staged;madr_=final_madr;tadr_=final_tadr;qwords_+=delivered;qwc_=0;chcr_=final_chcr;stat_|=4;++transfers_;
-    if(chain){++chains_;tags_+=read_tags;}
+    if(chain){asr0_=stack[0];asr1_=stack[1];if(peak>peak_depth_)peak_depth_=peak;++chains_;tags_+=read_tags;}
     return true;
 }
 } // namespace vitasx2

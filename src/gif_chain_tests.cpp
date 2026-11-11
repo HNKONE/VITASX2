@@ -14,7 +14,7 @@ void copy(Cpu& c,u32 to,u32 from,unsigned count){for(unsigned n=0;n<count*2;++n)
 bool begin(Cpu& c,u32 at=root){return c.write(GifDma::tadr_address,4,at) && c.write(GifDma::qwc_address,4,0) && c.write(GifDma::ctrl_address,4,1);}
 bool start(Cpu& c){return c.write(GifDma::chcr_address,4,0x105);}
 std::vector<u64> state(const GifGs& g,const GifDma& d){
-    std::vector<u64> v={d.control(),d.status(),d.chcr(),d.madr(),d.qwc(),d.tadr(),d.transfers(),d.qwords(),d.chains(),d.tags(),g.remaining(),g.format(),g.register_count(),g.register_index(),g.descriptors(),
+    std::vector<u64> v={d.control(),d.status(),d.chcr(),d.madr(),d.qwc(),d.tadr(),d.asr0(),d.asr1(),d.stack_depth(),d.peak_depth(),d.transfers(),d.qwords(),d.chains(),d.tags(),g.remaining(),g.format(),g.register_count(),g.register_index(),g.descriptors(),
         g.packet_open(),g.vertex_pending(),g.qwords(),g.tags(),g.packets(),g.writes(),g.ad_writes(),g.reglist_writes(),g.pre_updates(),g.vertices(),g.primitives(),g.pixel_writes(),g.checksum()};
     for(auto x:g.registers())v.push_back(x);
     for(auto x:g.pixels())v.push_back(x);
@@ -44,7 +44,7 @@ bool verify_gif_chain_smoke(const Cpu& c,const GifGs& g,const GifDma& d){
         && !c.cp0.status && !c.cp0.cause && !c.cp0.epc && !c.intc_status() && !c.intc_mask() && !c.GPR.r[0].UD[0] && !c.GPR.r[0].UD[1]
         && c.GPR.r[2].UD[0]==0x70000005 && !c.GPR.r[2].UD[1] && c.GPR.r[3].UD[0]==last+64 && !c.GPR.r[4].UD[0] && c.GPR.r[5].UD[0]==4 && c.GPR.r[6].UD[0]==last
         && d.control()==1 && d.status()==4 && d.chcr()==0x70000005 && d.madr()==last+64 && d.tadr()==last && !d.qwc()
-        && d.transfers()==1 && d.qwords()==16 && d.chains()==1 && d.tags()==4 && verify_gif_reglist_target(g);
+        && d.transfers()==1 && d.qwords()==16 && !d.asr0() && !d.asr1() && !d.stack_depth() && !d.peak_depth() && d.chains()==1 && d.tags()==4 && verify_gif_reglist_target(g);
 }
 bool gif_chain_smoke(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* context){
     struct Restore{Cpu& c;std::shared_ptr<GifGs> g;std::shared_ptr<GifDma> d;~Restore(){c.attach_gif(g);c.attach_gif_dma(d);}} restore{c,c.gif(),c.gif_dma()};
@@ -85,7 +85,7 @@ TestStats gif_chain_tests(Cpu& c,const std::shared_ptr<GifGs>& g,const std::shar
     c.write(GifDma::qwc_address,4,1);auto preloaded=state(*g,*d);modes &= !start(c) && state(*g,*d)==preloaded;c.write(GifDma::qwc_address,4,0);c.write(GifDma::ctrl_address,4,0);auto disabled=state(*g,*d);
     check("Chain rejects ASP/TTE/TIE/TAG writes, nonzero preloaded QWC and disabled DMAE",modes && !start(c) && state(*g,*d)==disabled);
 
-    bool malformed=true;for(u64 bad:{tag(4),tag(5),tag(6),tag(7)|(u64(1)<<16),tag(7)|(u64(1)<<25),tag(7)|(u64(1)<<26),tag(7)|(u64(1)<<27),
+    bool malformed=true;for(u64 bad:{tag(4),tag(5,0,root+1),tag(6,0,16),tag(7)|(u64(1)<<16),tag(7)|(u64(1)<<25),tag(7)|(u64(1)<<26),tag(7)|(u64(1)<<27),
         tag(7)|(u64(1)<<31),tag(7)|(u64(1)<<63),tag(1,0,16),tag(7,0,16),tag(3,1,data+1)}){fresh();put(c,root,bad);begin(c);auto s=state(*g,*d);malformed &= !start(c) && state(*g,*d)==s;}
     check("Unsupported tag IDs, IRQ/PCE/SPR/reserved fields and malformed addresses reject atomically",malformed);
 
@@ -95,7 +95,7 @@ TestStats gif_chain_tests(Cpu& c,const std::shared_ptr<GifGs>& g,const std::shar
     put(c,Cpu::ram_size-16,tag(7));bounds &= begin(c,Cpu::ram_size-16) && start(c) && d->tadr()==Cpu::ram_size-16 && d->madr()==Cpu::ram_size;
     check("Tag/data spans select physical RAM only and handle the final RAM tag without overflow",bounds);
 
-    fresh();put(c,last,tag(5,3));begin(c);auto late=state(*g,*d);bool rollback=!start(c) && state(*g,*d)==late;put(c,last,tag(7,3));
+    fresh();put(c,last,tag(4,3));begin(c);auto late=state(*g,*d);bool rollback=!start(c) && state(*g,*d)==late;put(c,last,tag(7,3));
     check("A late bad tag rolls back earlier sprites; corrected RAM retries the request once",rollback && start(c) && d->transfers()==1 && verify_gif_reglist_target(*g));
 
     fresh();u64 xy=0;c.read(last+48,8,xy);c.write(last+48,8,u64(1)<<32);begin(c);auto bad_payload=state(*g,*d);rollback=!start(c) && state(*g,*d)==bad_payload;c.write(last+48,8,xy);

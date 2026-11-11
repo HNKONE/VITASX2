@@ -8,7 +8,8 @@ SQ graphics probes remain available on the host.
 
 This page describes the normal-mode profile introduced in 0.33.0. Version
 0.34.0 additionally maps TADR and supports the selected source chains in
-GIF_DMA_CHAIN.md; the normal guest and its output remain unchanged.
+GIF_DMA_CHAIN.md; 0.35.0 adds ASR0/ASR1 and CALL/RET in
+GIF_DMA_CALL_RET.md. The normal guest and its output remain unchanged.
 
 ## Selected word registers
 
@@ -77,7 +78,7 @@ path; the 0.33.0 normal DMA guest is now confirmed by the supplied log/photo
 (hash 592cff65 and matching counters). Version 0.34.0 LEFT selects the
 chain guest in GIF_DMA_CHAIN.md. Host options:
 --gif-dma-selftest and --gif-dma-smoke. Automatic Vita tests add DMA SELFTEST
-24/24 PASS in 0.33.0 (40/40 in 0.34.0), separately from EE=370, IOP=168, SIF=64 and GIF=56. CTest=43 in 0.33.0, 44 in 0.34.0.
+24/24 PASS in 0.33.0 (40/40 in 0.34.0), separately from EE=370, IOP=168, SIF=64 and GIF=56. CTest=43 in 0.33.0, 44 in 0.34.0; current 0.35.0 totals are DMA=56 and CTest=45.
 
 Tests cover mapping/aliases, absent devices, widths/holes, control/mode/source
 bounds, disabled/zero starts, completion/W1C, repeat, whole-request raster
