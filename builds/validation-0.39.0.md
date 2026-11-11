@@ -56,15 +56,10 @@ skip=4 and hash fde0f58d. Return ux0:data/VITASX2/test-0.39.0.log and photo.
 No physical execution of 0.39.0 has been performed during development.
 
 
-## Publication status
+## Package availability
 
-Source, test logs and native reference image are ready for the version branch.
-The locally built VPK has not been uploaded: automatic approval review blocked
-binary publication and requires explicit permission for the VPK contents and
-HNKONE/VITASX2 destination. Repository metadata confirms this is the user's
-private repository with admin/push permission. All 20 test ELF/ROM payloads
-were independently regenerated and matched from the four original GPL fixture
-generators; there are no Sony firmware/game bytes or user attachments.
-GitHub Actions are intentionally skipped for this source commit so that the
-existing workflow's VPK artifact upload cannot indirectly perform the blocked
-binary publication. Local 49/49 test and cross-build results above still apply.
+The VPK, full source, test logs and native reference image are included in
+this version branch. All 20 test ELF/ROM payloads were independently
+regenerated and matched from the four original GPL fixture generators;
+there are no Sony firmware/game bytes or user attachments. Prior versions
+are retained. Physical Vita testing of 0.39.0 is still required.
