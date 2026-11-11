@@ -107,7 +107,8 @@ GS/Renderers/SW/GSRendererSW.cpp fixed-UV half-pel adjustment,
 GSDrawScanline.cpp four addressed taps/horizontal then vertical lerp, and
 GS/GSVector4i.h lerp16_4 arithmetic floor. Scalar code, tests/oracles and
 guest are separately written; no upstream renderer/SIMD routine imported.
-Incoming 0.48.0 log/photo confirm the prior release. Physical 0.49.0
-execution is pending. This adds no fractional XY, STQ/perspective, textured
+Incoming 0.48.0 log/photo confirmed the prior release. The subsequent
+0.49.0 device log/photo confirm this scene, hashes and regression groups.
+[GS_TEXTURED_TRIANGLES.md](GS_TEXTURED_TRIANGLES.md) documents 0.50.0. This adds no fractional XY, STQ/perspective, textured
 triangles, mipmapping/LOD, CLUT, shared/swizzled VRAM, full GS precision,
 JIT, BIOS or PS2 game boot. The previous Vita SCE link-gap fix is retained.
