@@ -150,8 +150,8 @@ TestStats gif_textured_triangle_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emi
         prims &= g->registers()[0]==prim;
     }
     check("All textured triangle/list-strip-fan IIP/ABE combinations accept A+D/PACKED/REGLIST/PRE",prims);
-    bool strict=true;for(u64 bad:{u64(0x110),u64(0x111),u64(0x112),u64(0x13),u64(0x103),u64(0x117),u64(0x133),u64(0x193),u64(0x313),u64(0x513),u64(0x11e)}){g->reset();g->push(tag(),0xe);const auto before=state(*g);strict &= !g->push(bad,0) && state(*g)==before && g->push(0x113,0);}
-    check("Textured points/lines, STQ, context-2, fog/AA/FIX and IIP sprites remain rejected before effects",strict);
+    bool strict=true;for(u64 bad:{u64(0x10),u64(0x11),u64(0x12),u64(0x13),u64(0x103),u64(0x117),u64(0x133),u64(0x193),u64(0x313),u64(0x513),u64(0x11e)}){g->reset();g->push(tag(),0xe);const auto before=state(*g);strict &= !g->push(bad,0) && state(*g)==before && g->push(0x113,0);}
+    check("STQ points/lines/triangles, context-2, fog/AA/FIX and IIP sprites reject before effects",strict);
     setup(*g);for(const auto& v:basis_vertices)send(*g,v);
     check("Fixed-UV triangle matches closed-form pixel-center UV/Z with coverage independent of IIP",basis_target(*g) && g->primitives()==1 && !g->pending_vertices());
     bool winding=true;for(bool linear:{false,true})for(bool iip:{false,true}){std::array<unsigned,3> order={0,1,2};do{setup(*g,0x113|(iip ? 8:0),linear,iip ? 0:1);for(unsigned n:order)send(*g,basis_vertices[n]);winding &= basis_target(*g,linear,iip,iip ? 0:1);}while(std::next_permutation(order.begin(),order.end()));}

@@ -90,3 +90,5 @@ mirrored strip, blended fan) and cyan point. Color f9839720, depth
 This remains affine fixed-UV rendering: no STQ/perspective, fractional XY,
 textured points/lines, CLUT, mipmap/LOD, shared/swizzled VRAM, full GS
 precision, JIT, BIOS or PS2 game boot.
+
+Physical 0.50.0 subsequently passed; see [0.51.0 validation](validation-0.51.0.md).

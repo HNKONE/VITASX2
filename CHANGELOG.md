@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.51.0 — 2026-11-11
+
+- Add selected FST/TME points, line lists and line strips. Points sample
+  current raw UV; lines interpolate unsigned 10.4 UV before existing
+  address/filter/TFX/fragment stages. Optional line IIP and point/line ABE.
+  Retain original half-open integer DDA coverage, flat/IIP color and Z.
+  Strip continuation carries UV after ADC, zero-length and off-target
+  segments. Reuse existing latches; no new GS storage or texture formats.
+- LEFT draws nearest/bilinear point grids, six affine lines and a blended
+  bilinear IIP strip, plus cyan point. Original guest: 18 instructions,
+  seven DMA tags/414 quadwords; eight GIF tags/343 values,151 vertices,
+  143 primitives,4489 color/Z writes,120 blends;64 IMAGE payloads,256
+  texels,one upload,392 samples,pending=0. Full independent targets:
+  color 1296f8a9, depth eba5e761, texture bef5cd25.
+- 32 new groups: GIF 492/492, CTest 61/61 ASan/UBSan. Flag/wire matrix,
+  sixteen directions, exhaustive endpoint fractions on both axes,
+  TFX/TCC/filter/IIP, strip/list equivalence and skipped/degenerate/clipped
+  continuation, state/reset, alpha/depth/blend, live IMAGE, transactions,
+  budgets and damaged verifiers. Earlier triangle/sprite scenes unchanged.
+- Incoming physical 0.50.0 passes GIF 460, EE 370, IOP 168, SIF 64,
+  DMA 56, all ELF/boot/smoke probes and three hashes. EE median242189 us
+  (4.129 guest MIPS), +231 us/+0.095%: no material speed change.
+  Physical 0.51.0 execution pending.
+
+
 ## 0.50.0 — 2026-11-11
 
 - Add selected affine FST/TME triangle lists, strips and fans with
@@ -23,7 +48,7 @@
 - Incoming physical 0.49.0 log/photo pass GIF 429, EE 370, IOP 168, SIF 64,
   DMA 56, all ELF/boot/smoke probes and three hashes. Median EE 241958 us
   (4.133 guest MIPS), -334 us/about -0.138% elapsed: no material speed change.
-  Physical 0.50.0 testing remains pending.
+  Physical 0.50.0 subsequently passed; see validation-0.51.0.md.
 
 ## 0.49.0 — 2026-11-11
 

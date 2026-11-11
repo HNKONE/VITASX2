@@ -275,6 +275,8 @@ void GifGs::line(int x,int y,u32 z) {
     const unsigned ax=unsigned(dx<0 ? -dx:dx),ay=unsigned(dy<0 ? -dy:dy);
     const unsigned steps=std::max(ax,ay);
     if(!steps)return;
+    const bool textured=(regs_[0]&0x10)!=0;
+    const unsigned u=unsigned(regs_[3]&0x3fff),v=unsigned((regs_[3]>>16)&0x3fff);
     // Integer lab policy: include the start and exclude the terminal endpoint.
     // Round the nonnegative minor displacement to nearest, ties away from the
     // start. Signed direction is applied afterwards; no host float is used.
@@ -283,18 +285,20 @@ void GifGs::line(int x,int y,u32 z) {
         const int xx=first_x_+(dx<0 ? -1:1)*int((u64(ax)*n+steps/2)/steps);
         const int yy=first_y_+(dy<0 ? -1:1)*int((u64(ay)*n+steps/2)/steps);
         const u32 zz=u32((u64(steps-n)*first_z_+u64(n)*z)/steps);
-        if(!(regs_[0]&8)){pixel(xx,yy,u32(regs_[1]),zz);continue;}
+        const int uu=textured ? int((u64(steps-n)*first_u_+u64(n)*u)/steps):0;
+        const int vv=textured ? int((u64(steps-n)*first_v_+u64(n)*v)/steps):0;
+        if(!(regs_[0]&8)){pixel(xx,yy,u32(regs_[1]),zz,uu,vv);continue;}
         u32 rgba=0;const u32 last=u32(regs_[1]);
         for(unsigned shift=0;shift<32;shift+=8){
             const u64 sum=u64(steps-n)*((first_color_>>shift)&255)+u64(n)*((last>>shift)&255);
             rgba|=u32(sum/steps)<<shift;
         }
-        pixel(xx,yy,rgba,zz);
+        pixel(xx,yy,rgba,zz,uu,vv);
     }
 }
 bool GifGs::valid_register(u8 address,u64 value) {
     switch(address) {
-    case 0:{const u64 base=value&~u64(0x40),flat=base&~u64(8);return base==0x116 || (flat>=0x113 && flat<=0x115) || base<=6 || (base>=9 && base<=13);}
+    case 0:{const u64 base=value&~u64(0x40),flat=base&~u64(8);return base==0x110 || base==0x116 || (flat>=0x111 && flat<=0x115) || base<=6 || (base>=9 && base<=13);}
     case 1:case 0x0f:return true;
     case 3:return !(value&~u64(0x3fff3fff));
     case 6:return (value&~(u64(7)<<34))==(texture_config&~(u64(3)<<35));
@@ -358,13 +362,13 @@ void GifGs::vertex(u64 value,bool skip) {
     const int y=(int((value>>16)&0xffff)-int((regs_[0x18]>>32)&0xffff))/16;
     const u32 z=u32(value>>32);
     ++vertices_;
-    if((regs_[0]&7)==0){if(skip)++skipped_primitives_;else pixel(x,y,u32(regs_[1]),z);++primitives_;}
+    if((regs_[0]&7)==0){if(skip)++skipped_primitives_;else pixel(x,y,u32(regs_[1]),z,int(regs_[3]&0x3fff),int((regs_[3]>>16)&0x3fff));++primitives_;}
     else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);first_z_=z;first_u_=unsigned(regs_[3]&0x3fff);first_v_=unsigned((regs_[3]>>16)&0x3fff);pending_=1;}
     else if((regs_[0]&7)==1 || (regs_[0]&7)==2){
         if(skip)++skipped_primitives_;else line(x,y,z);
         ++primitives_;
         if((regs_[0]&7)==1)pending_=0;
-        else {first_x_=x;first_y_=y;first_color_=u32(regs_[1]);first_z_=z;}
+        else {first_x_=x;first_y_=y;first_color_=u32(regs_[1]);first_z_=z;first_u_=unsigned(regs_[3]&0x3fff);first_v_=unsigned((regs_[3]>>16)&0x3fff);}
     }
     else if((regs_[0]&7)>=3 && (regs_[0]&7)<=5){
         if(pending_==1){second_x_=x;second_y_=y;second_color_=u32(regs_[1]);second_z_=z;second_u_=unsigned(regs_[3]&0x3fff);second_v_=unsigned((regs_[3]>>16)&0x3fff);pending_=2;}

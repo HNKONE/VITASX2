@@ -476,3 +476,16 @@ profile, original guest and closed-form/independent-topology oracles are
 separately written; no upstream renderer or SIMD routine imported.
 Incoming 0.49.0 attachments are summarized, not redistributed. Existing
 licenses remain; this adds no perspective STQ or shared GS VRAM.
+
+
+## Selected textured points and lines in 0.51.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c,
+GS/GSRegs.h PRIM TME/FST/IIP/ABE fields and
+GS/Renderers/SW/GSRendererSW.cpp ConvertVertexBuffer fixed-UV conversion
+informed this extension. Existing documented scalar line coverage and
+texture/fragment equations remain. Current-point UV, affine line UV,
+strip continuation, strict PRIM profile, original guest, literal DDA
+positions and independent surface oracles are separately written. No
+upstream renderer or SIMD routine is imported. Incoming 0.50.0 attachments
+are summarized, not redistributed. No licenses or texture formats change.
