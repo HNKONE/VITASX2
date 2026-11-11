@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.47.0 — 2026-11-11
+
+- Add independent U/V REPEAT, CLAMP, REGION_CLAMP and REGION_REPEAT
+  through CLAMP_1. Fixed 64x64 repeat uses six low coordinate bits;
+  region clamp saturates to an ordered interval; region repeat uses
+  (coordinate AND mask) OR fix. Active region fields must stay within
+  0..63; ignored repeat/clamp fields retain all ten bits. Reserved
+  bits and invalid active regions reject before state changes.
+- LEFT uploads an original 64x32 pattern and draws four U-mode columns
+  with V CLAMP above and V REGION_REPEAT below, plus a cyan point.
+  18 instructions, seven DMA tags/602 quadwords, 11 GIF tags/80 values,
+  512 IMAGE payloads/2048 texels/one upload, 1920 samples, 6017 color/Z
+  writes, no blends. Independent complete-surface oracles: color
+  01a6b925, depth b64de9a1, texture 4599b0c5.
+- Add 27 groups: GIF 376/376, CTest 57/57 with ASan/UBSan. Exhaust
+  every UV 0..1023 for all 16 modes, every 64x64 mask/fix pair and
+  2080 ordered intervals per axis; test strict fields, clipping/state,
+  alpha/TFX, upload visibility, transactions, budgets and damaged oracles.
+  Existing probes, VPKs and the Vita SCE linker gap are retained.
+- Incoming physical 0.46.0 log/photo pass all 349 GIF groups, remaining
+  CPU/IOP/SIF/DMA groups, all ELF/boot/smoke probes and three hashes.
+  EE median 242279 us (4.127 guest MIPS), +8 us: no material change.
+  Physical 0.47.0 testing remains pending.
+
 ## 0.46.0 — 2026-11-11
 
 - Add MODULATE(0), HIGHLIGHT(2), HIGHLIGHT2(3) alongside DECAL(1) in
