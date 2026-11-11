@@ -13,7 +13,7 @@ void GifGs::reset() {
     remaining_=pending_=0;eop_=open_=false;first_x_=first_y_=second_x_=second_y_=0;
     first_color_=second_color_=0;
     nreg_=reg_index_=format_=0;descriptors_=0;ad_writes_=pre_updates_=reglist_writes_=0;
-    qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=0;
+    qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=skipped_primitives_=0;
 }
 bool GifGs::push(u64 low,u64 high) {
     if(!remaining_) {
@@ -25,7 +25,7 @@ bool GifGs::push(u64 low,u64 high) {
         if((low&0x00003fffffff0000ULL) || format>1 || loops>max_loops
             || (!format && ((!pre && prim) || (pre && !valid_register(0,prim)))))return false;
         for(unsigned n=0;n<nreg;++n){const unsigned reg=unsigned((high>>(4*n))&15);
-            if(reg!=0 && reg!=1 && reg!=5 && reg!=0xf && !(format==0 && reg==0xe))return false;}
+            if(reg!=0 && reg!=1 && reg!=5 && reg!=0xd && reg!=0xf && !(format==0 && reg==0xe))return false;}
         if(nreg<16 && (high>>(4*nreg)))return false;
         if(!format && pre && loops){write_register(0,prim);++pre_updates_;}
         nreg_=nreg;reg_index_=0;descriptors_=high;format_=format;
@@ -64,11 +64,11 @@ bool GifGs::write_packed(unsigned descriptor,u64 low,u64 high) {
         // No STQ in this subset: packed Q is 1.0, independent of A+D RGBAQ.
         return write_register(1,(u64(0x3f800000)<<32)|rgba);
     }
-    case 5:
-        // X/Y occupy separate 32-bit lanes. Z and ADC are unsupported here;
-        // reject before touching vertices rather than silently drawing a skip.
-        if((low&~0x0000ffff0000ffffULL) || high)return false;
-        return write_register(5,(low&0xffff)|(((low>>32)&0xffff)<<16));
+    case 5:case 0xd:
+        // Packed ADC is bit 111 (high half bit 47); XYZ3 always suppresses
+        // this kick. Keep all other padding and nonzero Z strict.
+        if((low&~0x0000ffff0000ffffULL) || (high&~(u64(1)<<47)))return false;
+        return write_register(descriptor==0xd || high ? 0xd:5,(low&0xffff)|(((low>>32)&0xffff)<<16));
     case 0xe:return !(high&~u64(0xff)) && write_register(u8(high),low);
     case 0xf:return true;
     default:return false;
@@ -127,7 +127,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
     case 0x47:return value==0;
     case 0x4c:return u32(value)==0x10000;
-    case 5:return !(value>>32) && !(value&0x000f000fULL);
+    case 5:case 0xd:return !(value>>32) && !(value&0x000f000fULL);
     default:return false;
     }
 }
@@ -138,40 +138,46 @@ bool GifGs::write_register(u8 address,u64 value) {
     case 1:break; // Raw RGBA; Q retained, unused without texturing.
     case 0x0f:return true; // Selected NOP.
     case 0x18:case 0x40:case 0x47:case 0x4c:break;
-    case 5: {
-        const int x=(int(value&0xffff)-int(regs_[0x18]&0xffff))/16;
-        const int y=(int((value>>16)&0xffff)-int((regs_[0x18]>>32)&0xffff))/16;
-        ++vertices_;
-        if(regs_[0]==0){pixel(x,y);++primitives_;}
-        else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);pending_=1;}
-        else if((regs_[0]&7)>=3 && (regs_[0]&7)<=5){
-            if(pending_==1){second_x_=x;second_y_=y;second_color_=u32(regs_[1]);pending_=2;}
-            else {
-                triangle(x,y);++primitives_;
-                const unsigned kind=unsigned(regs_[0]&7);
-                if(kind==3)pending_=0;
-                else {
-                    // Strip: retain the latest edge. Fan: retain the hub and
-                    // latest rim vertex. Advance even after zero-area/clipped
-                    // triangles, with colors paired to their positions.
-                    if(kind==4){first_x_=second_x_;first_y_=second_y_;first_color_=second_color_;}
-                    second_x_=x;second_y_=y;second_color_=u32(regs_[1]);
-                }
-            }
-        }
-        else {
-            // Integer, flat untextured sprite; upper edge excluded. Clamp
-            // before loops so even extreme input performs at most 4096 writes.
-            const int x0=std::max(0,std::min(first_x_,x)),x1=std::min(int(width),std::max(first_x_,x));
-            const int y0=std::max(0,std::min(first_y_,y)),y1=std::min(int(height),std::max(first_y_,y));
-            for(int yy=y0;yy<y1;++yy)for(int xx=x0;xx<x1;++xx)pixel(xx,yy);
-            pending_=0;++primitives_;
-        }
-        break;
-    }
+    case 5:case 0xd:
+        vertex(value,address==0xd);
+        // XYZ2/XYZ3 feed the same current coordinate latch. Suppression is
+        // per kick, never a persistent flag in that latch or cached vertices.
+        regs_[5]=value;return true;
     default:return false;
     }
     regs_[address]=value;return true;
+}
+void GifGs::vertex(u64 value,bool skip) {
+    const int x=(int(value&0xffff)-int(regs_[0x18]&0xffff))/16;
+    const int y=(int((value>>16)&0xffff)-int((regs_[0x18]>>32)&0xffff))/16;
+    ++vertices_;
+    if(regs_[0]==0){if(skip)++skipped_primitives_;else pixel(x,y);++primitives_;}
+    else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);pending_=1;}
+    else if((regs_[0]&7)>=3 && (regs_[0]&7)<=5){
+        if(pending_==1){second_x_=x;second_y_=y;second_color_=u32(regs_[1]);pending_=2;}
+        else {
+            if(skip)++skipped_primitives_;else triangle(x,y);
+            ++primitives_;
+            const unsigned kind=unsigned(regs_[0]&7);
+            if(kind==3)pending_=0;
+            else {
+                // Strip: retain the latest edge. Fan: retain the hub and
+                // latest rim vertex. Advance even after zero-area/clipped
+                // triangles, with colors paired to their positions.
+                if(kind==4){first_x_=second_x_;first_y_=second_y_;first_color_=second_color_;}
+                second_x_=x;second_y_=y;second_color_=u32(regs_[1]);
+            }
+        }
+    }
+    else {
+        // Integer, flat untextured sprite; upper edge excluded. Clamp
+        // before loops so even extreme input performs at most 4096 writes.
+        const int x0=std::max(0,std::min(first_x_,x)),x1=std::min(int(width),std::max(first_x_,x));
+        const int y0=std::max(0,std::min(first_y_,y)),y1=std::min(int(height),std::max(first_y_,y));
+        if(skip)++skipped_primitives_;
+        else for(int yy=y0;yy<y1;++yy)for(int xx=x0;xx<x1;++xx)pixel(xx,yy);
+        pending_=0;++primitives_;
+    }
 }
 u32 GifGs::checksum() const {
     u32 hash=2166136261u;

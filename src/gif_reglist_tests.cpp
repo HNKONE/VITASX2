@@ -113,7 +113,7 @@ TestStats gif_reglist_tests(Cpu& c,const std::shared_ptr<GifGs>& d,Emit emit,voi
     check("All NREG counts including zero-as-sixteen consume bounded raw values correctly",counts);
 
     bool headers=true;for(u64 bad:{tag(65,1),tag(1,1,2),tag(1,1,3),tag(1,1)|(u64(1)<<16)}){d->reset();const auto before=device_state(*d);headers &= !d->push(bad,0xf) && device_state(*d)==before;}
-    for(u64 bad_desc:{u64(0xe),u64(2),u64(3),u64(4),u64(6),u64(0xd),u64(0x11)}){d->reset();ad(*d,0,6);ad(*d,5,xy(1,1));const auto before=device_state(*d);
+    for(u64 bad_desc:{u64(0xe),u64(2),u64(3),u64(4),u64(6),u64(0xc),u64(0x11)}){d->reset();ad(*d,0,6);ad(*d,5,xy(1,1));const auto before=device_state(*d);
         headers &= !d->push(tag(1,1,1,true,true,0),bad_desc) && device_state(*d)==before;}
     check("Unsupported REGLIST descriptors/A+D, modes, bounds and reserved header fields reject atomically",headers);
 

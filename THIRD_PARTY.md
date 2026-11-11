@@ -318,3 +318,16 @@ original nested-DMA packet and independent linear-color image oracle are
 separately written. Existing integer raster policy is retained without a
 hardware-accuracy claim. The supplied 0.37.0 photo/log were inspected and
 summarized, not copied into the repository.
+
+
+## Selected draw suppression in 0.39.0
+
+PCSX2 revision 8253ca6ca3508347b09bae31112be734214127b6:
+GS/GSRegs.h GIFPackedXYZ2::ADC/Skip and XYZ3 descriptor/register fields,
+GS/GSState.cpp GIFPackedRegHandlerXYZ2/GIFRegHandlerXYZ2 (adc template,
+shared vertex latch) and VertexKick skip assembly informed this extension.
+No upstream function or dependency is imported. The common vertex helper,
+strict zero-Z/integer-XY profile, canonical diagnostic latch, skip counter,
+transaction tests, original nested packet and direct image oracle are
+separately written. The supplied 0.38.0 log/photo were inspected and
+summarized, not copied into the repository. Raster/VRAM/game limits remain.

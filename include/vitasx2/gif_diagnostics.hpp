@@ -28,4 +28,8 @@ TestStats gif_strip_fan_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit
 bool prepare_gif_strip_fan_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,const std::shared_ptr<GifDma>& dma);
 bool verify_gif_strip_fan_smoke(const Cpu& cpu,const GifGs& device,const GifDma& dma);
 bool gif_strip_fan_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
+TestStats gif_adc_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context,unsigned first_index);
+bool prepare_gif_adc_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,const std::shared_ptr<GifDma>& dma);
+bool verify_gif_adc_smoke(const Cpu& cpu,const GifGs& device,const GifDma& dma);
+bool gif_adc_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
 } // namespace vitasx2

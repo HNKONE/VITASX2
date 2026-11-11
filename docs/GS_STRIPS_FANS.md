@@ -72,4 +72,5 @@ and deliberate wrong-count/attachment/pixel verifier failures. 48 host CTest
 cases pass with ASan/UBSan; leak detection is disabled locally because ptrace
 prevents LeakSanitizer from running. GitHub CI retains its sanitizer defaults.
 The Vita VPK is compiled with the existing pinned SDK; physical testing of
-0.38.0 remains pending. Prior probes and release branches are retained.
+0.38.0 is confirmed by the supplied log/photo (all groups, d68bc60d, panel
+placement). Version 0.39.0 adds draw suppression; see GS_ADC_XYZ3.md. Prior probes and release branches are retained.

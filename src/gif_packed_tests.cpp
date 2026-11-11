@@ -117,9 +117,9 @@ TestStats gif_packed_tests(Cpu& c,const std::shared_ptr<GifGs>& d,Emit emit,void
         && d->registers()[5]==raw_xy(x,y) && d->primitives()==1 && d->pixel_writes()==(x<64 && y<64 ? 1u:0u);}
     check("Packed XYZ2 reads X/Y from separate lanes, clips safely and retains raw GS XY",positions);
 
-    bool xyz_reject=true;for(const Quad v:std::vector<Quad>{{1,0},{u64(1)<<16,0},{u64(1)<<48,0},{0,1},{0,u64(1)<<47},{0,u64(1)<<63}}){
+    bool xyz_reject=true;for(const Quad v:std::vector<Quad>{{1,0},{u64(1)<<16,0},{u64(1)<<48,0},{0,1},{0,u64(1)<<46},{0,u64(1)<<63}}){
         d->reset();d->push(tag(1,1),5);const auto before=device_state(*d);xyz_reject &= !push(*d,v) && device_state(*d)==before && push(*d,xyz(1,1));}
-    check("Subpixel/XYZ padding, nonzero Z and ADC reject before vertex or stream effects",xyz_reject);
+    check("Subpixel/XYZ padding and nonzero Z reject before vertex or stream effects",xyz_reject);
 
     d->reset();ad(*d,0,6);ad(*d,5,raw_xy(1,1));d->push(tag(1,1),0);const auto pending=device_state(*d);
     bool prim=!d->push(7,0) && device_state(*d)==pending && !d->push(0,1) && device_state(*d)==pending && !d->push(u64(1)<<32,0) && device_state(*d)==pending;
@@ -136,9 +136,9 @@ TestStats gif_packed_tests(Cpu& c,const std::shared_ptr<GifGs>& d,Emit emit,void
         c.GPR.r[1].UD[0]=(GifGs::fifo+15)|alias;const auto color=rgba(0x89abcdef);c.GPR.r[2].UD[0]=color[0];c.GPR.r[2].UD[1]=color[1];
         sq &= c.run(4)==Stop::Break && d->registers()[1]==0x3f80000089abcdefULL && d->writes()==1 && !d->ad_writes();}
     d->reset();d->push(tag(1,1),5);const auto waiting=device_state(*d);program(c,{imm(4,0,0,1),imm(0x1f,1,2,0),brk});
-    c.GPR.r[1].UD[0]=GifGs::fifo+7;c.GPR.r[2].UD[1]=u64(1)<<47;
+    c.GPR.r[1].UD[0]=GifGs::fifo+7;c.GPR.r[2].UD[1]=u64(1)<<46;
     sq &= c.run(8)==Stop::AddressError && c.fault_pc==base+4 && c.fault_address==GifGs::fifo+7 && !c.exception_count && device_state(*d)==waiting;
-    check("EE SQ preserves packed lane/alias layout and rejects ADC in a delay slot without effects",sq);
+    check("EE SQ preserves packed lane/alias layout and rejects reserved XYZ bits in a delay slot without effects",sq);
 
     prepare_gif_packed_smoke(c,d);c.run(1000);check("Mixed-tag guest renders the complete independent packed-register reference image",verify_gif_packed_smoke(c,*d));
 

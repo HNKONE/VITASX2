@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.39.0 — 2026-11-11
+
+- Accept packed XYZ2 ADC (bit 111) and XYZ3 (descriptor/register 0x0d)
+  through PACKED, A+D and REGLIST. Suppression applies only to the current
+  completed primitive; coordinates/colors are still consumed and retained.
+  Points, sprites and flat/IIP triangle lists/strips/fans share the kick path.
+- Keep a canonical XYZ coordinate latch at register 5 and a cumulative
+  skipped_primitives diagnostic counter. Prefix skips are not sticky; skipped
+  completion advances lists/edges/rims. Suppressed primitives visit no pixels.
+  Keep zero-Z/integer-XY/reserved-field restrictions and transaction rules.
+- LEFT runs an original 39-quadword nested-DMA guest. One strip draws two
+  separate gradient panels with two bridge triangles skipped; A+D/REGLIST
+  XYZ3 also suppress two gap points. 18 instructions, seven DMAtags, peak=2,
+  empty final stack; GIF eight tags/32 values (12 AD, 16 direct PACKED, 4 RL),
+  13 vertices/10 assembled primitives/four skips/6089 writes, hash fde0f58d.
+  Every framebuffer pixel matches independent direct channel formulas.
+- Add 24 GIF groups (152 total), one CTest case (49 total), ADC smoke/PPM/PNG.
+  Cover all skip paths, nonsticky prefixes, flat/IIP cache advancement, raw
+  RGBA, all reserved XYZ bits, canonical latch, transactions/retry, resets,
+  guest SQ delay slots, nested rollback, step/budgets and negative verifier.
+  Adapt prior ADC/XYZ3 rejection cases to still-unsupported reserved fields.
+- VPK 03.90, title HNKVITA02, log test-0.39.0.log. Prior branches, VPKs and
+  probes retained. Physical Vita testing pending. No texturing, depth/blending,
+  GS subpixel/VRAM/scanout, new DMA timing/IRQ, JIT or game boot added.
+
+Device feedback for 0.38.0: EE 370/370, IOP 168/168, SIF 64/64,
+GIF 128/128, DMA 56/56; all 17 EE ELFs, IOP ELF, boot and smoke checks pass.
+Strip/fan counters and hash d68bc60d match host; photo confirms the two
+smooth gradient rectangles and cyan point. EE median 4.130 MIPS (242118 us),
+range 4.127–4.137 (241712–242330 us), about +0.04% from 0.37.0 by elapsed
+median. This series shows no material speed change.
+
+
 ## 0.38.0 — 2026-11-11
 
 - Add flat/IIP triangle strips and fans (PRIM=4/5/12/13). Strips retain the
@@ -19,7 +52,7 @@
   budgets and negative verification. Retain all older graphics probes.
 - Host Debug ASan/UBSan: 48/48 CTest cases pass (leak detection disabled
   locally because this execution environment uses ptrace). Pinned VitaSDK
-  builds VPK 03.80; title HNKVITA02; log test-0.38.0.log. Device test pending.
+  builds VPK 03.80; title HNKVITA02; log test-0.38.0.log. Device test confirmed above.
   No texture/depth/blending, GS subpixel accuracy, VRAM/scanout, new DMA
   timing/IRQ, JIT or game boot support is claimed.
 

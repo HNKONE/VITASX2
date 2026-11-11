@@ -34,11 +34,13 @@ public:
     u64 descriptors() const {return descriptors_;}
     u64 vertices() const {return vertices_;}
     u64 primitives() const {return primitives_;}
+    u64 skipped_primitives() const {return skipped_primitives_;}
     u64 pixel_writes() const {return pixel_writes_;}
 private:
     static bool valid_register(u8 address,u64 value);
     bool write_register(u8 address,u64 value);
     bool write_packed(unsigned descriptor,u64 low,u64 high);
+    void vertex(u64 value,bool skip);
     void pixel(int x,int y);
     void pixel(int x,int y,u32 rgba);
     void triangle(int x,int y);
@@ -55,5 +57,6 @@ private:
     u64 qwords_=0,tags_=0,packets_=0,writes_=0,vertices_=0,primitives_=0,pixel_writes_=0;
     u64 ad_writes_=0,pre_updates_=0;
     u64 reglist_writes_=0;
+    u64 skipped_primitives_=0;
 };
 } // namespace vitasx2
