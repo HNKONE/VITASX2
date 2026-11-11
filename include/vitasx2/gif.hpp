@@ -5,7 +5,7 @@
 
 namespace vitasx2 {
 // Bounded PACKED/REGLIST/IMAGE subset and fixed 64x64 context-1 targets.
-// Selected affine 10.4-UV sprites/triangles, filtering/TFX, alpha/depth and RGB blend.
+// Selected fixed-UV primitives, affine triangles, filtering/TFX and fragment stages.
 // Color, depth and texture are independent arrays, without shared GS VRAM.
 class GifGs {
 public:
