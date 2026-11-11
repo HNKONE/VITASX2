@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.38.0 — 2026-11-11
+
+- Add flat/IIP triangle strips and fans (PRIM=4/5/12/13). Strips retain the
+  latest edge; fans retain the hub/latest rim. Position/color pairs advance
+  after every triangle, including degenerate and clipped triangles. Existing
+  integer coverage, color rounding, masks and strict field validation remain.
+- Preserve shared vertices across GIF tags/EOP and transaction copies. Explicit
+  PRIM/nonempty PRE/reset restart assembly; failed quadwords/REGLIST pairs and
+  failed DMA requests retain their prior vertex caches for retry.
+- LEFT runs an original 29-quadword nested-DMA strip/fan guest: 18 CPU
+  instructions, seven DMAtags, peak=2/final empty stack; GIF five tags,
+  37 values (10 AD/27 RL), 15 vertices/10 primitives/6089 pixel writes.
+  All 4096 pixels match independent linear formulas, hash d68bc60d.
+- Add 24 GIF groups (128 total) and one CTest case (48 total). Cover wire
+  paths, flat provoking colors, retained RGBA, degenerate meshes, winding,
+  packet/cache lifecycle, rollback/retry, clipping/masks, bounds, guest
+  budgets and negative verification. Retain all older graphics probes.
+- Host Debug ASan/UBSan: 48/48 CTest cases pass (leak detection disabled
+  locally because this execution environment uses ptrace). Pinned VitaSDK
+  builds VPK 03.80; title HNKVITA02; log test-0.38.0.log. Device test pending.
+  No texture/depth/blending, GS subpixel accuracy, VRAM/scanout, new DMA
+  timing/IRQ, JIT or game boot support is claimed.
+
+Device feedback for 0.37.0: 370/370 EE, 168/168 IOP, 64/64 SIF,
+104/104 GIF, 56/56 DMA; all 17 EE ELFs, IOP ELF, boot and smoke checks pass.
+Gouraud counters/hash match host: 23 quadwords, 12 vertices/5125 writes,
+5f02d925. Photo confirms three gradient triangles and one cyan point.
+EE median 4.128 MIPS (242224 us), range 4.128–4.131 (242078–242250 us),
+about -0.03% by elapsed median from 0.36.0. No material speed change shown.
+
+
 ## 0.37.0 — 2026-11-11
 
 - Add triangle IIP (PRIM register 0x0b), captured per-vertex RGBA and integer
@@ -27,7 +58,7 @@ host matches; all 17 EE ELF/IOP ELF/boot/smoke tests pass. Flat triangle guest
 matches host: 20 quadwords, 12 vertices/5125 writes, hash 9d9cc0c5. Photo
 confirms triangle shapes and cyan point. EE median 4.130 MIPS (242154 us),
 range 4.127–4.134 (241886–242282 us), about -0.05% from 0.35.0.
-Version 0.37.0 awaits Vita Gouraud testing.
+Version 0.37.0 device/photo results are recorded above.
 
 
 ## 0.36.0 — 2026-11-11

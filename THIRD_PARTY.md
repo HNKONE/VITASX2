@@ -306,3 +306,15 @@ imported. Closed-form coordinate/color references, nested guest, tests and
 native image are original. This deterministic lab policy does not claim
 hardware GS interpolation/subpixel accuracy. Supplied 0.36.0 photo/log were
 inspected, not copied into the repository.
+
+
+## Selected triangle strips/fans in 0.38.0
+
+PCSX2 revision 8253ca6ca3508347b09bae31112be734214127b6, GS/GSState.cpp
+VertexKick triangle strip/fan index selection and GS/GSRegs.h primitive/IIP
+fields informed the two-entry vertex-cache extension. No upstream function
+or new dependency is imported. Connected-mesh assembly, transaction tests,
+original nested-DMA packet and independent linear-color image oracle are
+separately written. Existing integer raster policy is retained without a
+hardware-accuracy claim. The supplied 0.37.0 photo/log were inspected and
+summarized, not copied into the repository.

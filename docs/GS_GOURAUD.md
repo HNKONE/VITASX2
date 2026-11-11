@@ -61,7 +61,9 @@ The native PNG assets/gif-gouraud-0.37.0.png is a nearest-neighbor enlargement
 of the actual host target, not a Vita photo. LEFT expects GIF GOURAUD SMOKE
 PASS and three triangles with color gradients plus the cyan point. Host adds
 --gif-gouraud-smoke and --gif-gouraud-ppm FILE. Every prior probe is retained.
-The new Gouraud path still needs physical Vita execution/display testing.
+The supplied 0.37.0 Vita log/photo confirm Gouraud execution and display: all
+104 GIF groups pass, counters/hash match, and the three gradients are visible.
+Version 0.38.0 adds strips/fans; see GS_STRIPS_FANS.md.
 
 24 new GIF groups bring GIF to 104/104; DMA=56, EE=370, IOP=168, SIF=64,
 CTest=47. Tests cover wire paths, independent RGB/alpha formulas, six vertex

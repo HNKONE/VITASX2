@@ -65,7 +65,8 @@ The native PNG is a nearest-neighbor enlargement of the actual host target,
 not a Vita photo: assets/gif-triangles-0.36.0.png. LEFT expects GIF TRIANGLE
 SMOKE PASS and yellow/blue/pink triangles with one cyan point. Host options:
 --gif-triangle-smoke and --gif-triangle-ppm FILE. All previous probes remain.
-The 0.36.0 flat path is confirmed; the new 0.37.0 Gouraud path still needs
+The 0.36.0 flat path and 0.37.0 Gouraud path are confirmed by device logs/photos.
+The 0.38.0 strip/fan extension in GS_STRIPS_FANS.md still needs
 physical testing. The flat host command/image remain available.
 
 24 new GIF groups bring GIF to 80/80; EE=370, IOP=168, SIF=64, DMA=56,

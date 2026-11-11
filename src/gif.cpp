@@ -120,7 +120,8 @@ void GifGs::triangle(int x,int y) {
 }
 bool GifGs::valid_register(u8 address,u64 value) {
     switch(address) {
-    case 0:return value==0 || value==3 || value==6 || value==11;
+    case 0:return value==0 || value==3 || value==4 || value==5 || value==6
+        || value==11 || value==12 || value==13;
     case 1:case 0x0f:return true;
     case 0x18:return !(value&~0x0000ffff0000ffffULL) && !(value&0x0000000f0000000fULL);
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
@@ -143,8 +144,21 @@ bool GifGs::write_register(u8 address,u64 value) {
         ++vertices_;
         if(regs_[0]==0){pixel(x,y);++primitives_;}
         else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);pending_=1;}
-        else if((regs_[0]&7)==3 && pending_==1){second_x_=x;second_y_=y;second_color_=u32(regs_[1]);pending_=2;}
-        else if((regs_[0]&7)==3){triangle(x,y);pending_=0;++primitives_;}
+        else if((regs_[0]&7)>=3 && (regs_[0]&7)<=5){
+            if(pending_==1){second_x_=x;second_y_=y;second_color_=u32(regs_[1]);pending_=2;}
+            else {
+                triangle(x,y);++primitives_;
+                const unsigned kind=unsigned(regs_[0]&7);
+                if(kind==3)pending_=0;
+                else {
+                    // Strip: retain the latest edge. Fan: retain the hub and
+                    // latest rim vertex. Advance even after zero-area/clipped
+                    // triangles, with colors paired to their positions.
+                    if(kind==4){first_x_=second_x_;first_y_=second_y_;first_color_=second_color_;}
+                    second_x_=x;second_y_=y;second_color_=u32(regs_[1]);
+                }
+            }
+        }
         else {
             // Integer, flat untextured sprite; upper edge excluded. Clamp
             // before loops so even extreme input performs at most 4096 writes.
