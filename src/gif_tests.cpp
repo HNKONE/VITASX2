@@ -100,7 +100,7 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     bool reject=true;for(u64 bad:{tag(65),tag()|(u64(1)<<16),tag()|(u64(1)<<46)|(u64(7)<<47),tag()|(u64(6)<<47),tag()|(u64(1)<<58),tag()|(u64(2)<<58),tag()|(u64(3)<<58)}) {
         d->reset();const auto before=device_state(*d);reject &= !d->push(bad,0xe) && device_state(*d)==before;
     }
-    for(u64 desc:{u64(2),u64(0xee),u64(3),u64(4)}){d->reset();const auto before=device_state(*d);reject &= !d->push(tag(),desc) && device_state(*d)==before;}
+    for(u64 desc:{u64(2),u64(0xee),u64(6),u64(4)}){d->reset();const auto before=device_state(*d);reject &= !d->push(tag(),desc) && device_state(*d)==before;}
     check("Unsupported modes, PRIM/reserved fields, descriptors and oversized loops reject atomically",reject);
 
     d->reset();bool empty=d->push(tag(0),0xe) && d->packets()==1 && !d->remaining() && !d->writes();
@@ -202,7 +202,8 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     const auto alpha_test=gif_alpha_test_tests(c,d,emit,context,total);passed+=alpha_test.passed;total+=alpha_test.total;
     const auto destination_alpha=gif_destination_alpha_tests(c,d,emit,context,total);passed+=destination_alpha.passed;total+=destination_alpha.total;
     const auto depth=gif_depth_tests(c,d,emit,context,total);passed+=depth.passed;total+=depth.total;
+    const auto texture=gif_texture_tests(c,d,emit,context,total);passed+=texture.passed;total+=texture.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"GIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS":"FAIL");emit(context,summary);
-    return passed==total && total==289;
+    return passed==total && total==325;
 }
 } // namespace vitasx2

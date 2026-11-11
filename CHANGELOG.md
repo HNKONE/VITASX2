@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.45.0 — 2026-11-11
+
+- Add bounded host→local PSMCT32 GIF IMAGE uploads into a separate 64x64
+  texture slot: BITBLTBUF fixed DBP=128/DBW=1, forward TRXPOS, bounded
+  TRXREG and TRXDIR start/cancel. Four little-endian RGBA texels per
+  quadword, final padding ignored, cursor retained across IMAGE packets.
+  Busy reconfiguration and oversized headers reject before effects.
+- Add integer UV through A+D/PACKED/REGLIST and selected PRIM TME/FST
+  sprites with optional ABE. Fixed TEX0 64x64/nearest/DECAL, selectable TCC
+  alpha, CLAMP edges. Pixel-center UV uses the unclipped/reversible rectangle;
+  sampled RGBA feeds existing alpha/depth/blend/mask stages. Add texture
+  upload/sample/checksum diagnostics to existing GS/DMA transactions.
+- LEFT uploads an original 16x16 gradient/checker and a corner texel, then
+  draws two scaled overlapping sprites and a clamp strip: 18 instructions,
+  seven DMA tags/117 quadwords, peak=2/final empty stack. GIF six tags,
+  47 register values, 65 IMAGE payload quadwords, 257 texels/two uploads,
+  2848 samples, 6945 color/depth writes, 1120 blends. Independent color,
+  depth and texture oracles: 081c382d/d4e5dba1/8e71bc68.
+- Add 36 GIF groups (325 total), strict fields, UV wire/padding, upload
+  pitch/bounds/padding/splits/full surface, busy/cancel/retry, nearest
+  scaling/reversals/clamp, TCC/alpha/PABE/FBA/depth, clipping/cache/reset,
+  REGLIST/DMA rollback, SQ slots, complete arrays, budgets and negative
+  verifiers. Older UV-descriptor rejection fixtures now use unsupported
+  descriptors. All 55 CTest cases pass with ASan/UBSan; prior probes retained.
+- VPK 04.50, title HNKVITA02, log test-0.45.0.log. Physical Vita execution
+  pending. No shared/swizzled VRAM, textured triangles/STQ, palettes,
+  mipmapping/bilinear, full GS raster accuracy or PS2 game boot added.
+
+Device feedback for 0.44.0: EE 370/370, IOP 168/168, SIF 64/64,
+GIF 289/289, DMA 56/56 and all ELF/boot/smoke checks pass. Photo agrees
+with depth scene; color dc670102/depth 3a9d5d6d, 7901 color and 8333 Z
+writes. Median 242001 us (4.132 MIPS), range 241914–242229 us
+(4.128–4.134), about +0.0244% elapsed time from 0.43.0. No material speed
+change is demonstrated. User attachments are summarized only.
+
+
 ## 0.44.0 — 2026-11-11
 
 - Add a separate 64x64 PSMZ32 depth target, full-width raw/PACKED XYZ2/XYZ3
