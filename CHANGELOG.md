@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.36.0 — 2026-11-11
+
+- Add selected flat PRIM=3 triangles through A+D/direct PACKED/REGLIST/PRE.
+  Track up to two pending vertices; complete independent three-vertex lists
+  with current third-vertex color. PRIM/reset and transaction rules include
+  the enlarged vertex state; point/sprite behavior remains unchanged.
+- Implement original signed-64-bit integer coverage at pixel centers, winding
+  normalization and top/left-inclusive ties. Bound raster loops to 64x64;
+  apply existing XYOFFSET/SCISSOR/FRAME mask. Degenerate triangles consume
+  vertices without pixels. No hardware GS subpixel/interpolation claim.
+- LEFT sends a new triangle packet through nested CALL/RET: 18 instructions,
+  seven DMAtags/20 GIF quadwords, peak=2/final empty stack. GIF=3 tags,
+  24 values/9 AD/15 RL, 12 vertices/five primitives/5125 pixel writes. All
+  4096 pixels match independent coordinate formulas, hash 9d9cc0c5.
+- Add --gif-triangle-smoke/--gif-triangle-ppm and a native host preview.
+  Add 24 GIF groups (80 total), one CTest case (46 total): winding/side lengths,
+  shared edges, one-pixel ties, color, degeneracy, clipping/masks, assembly,
+  reset/retry, PRE/fields, REGLIST/DMA atomicity, full-frame/budgets/negatives.
+  EE=370, IOP=168, SIF=64, DMA=56 unchanged; old graphics probes retained.
+- VPK 03.60, title HNKVITA02, log test-0.36.0.log. Prior versions/payloads
+  retained. No Gouraud/texturing/depth/blending, strips/fans, GS VRAM/scanout,
+  new DMA timing/IRQ or game boot support added.
+
+Device feedback for 0.35.0: exact 370 EE / 168 IOP / 64 SIF / 56 GIF / 56 DMA
+host matches; all 17 EE ELF/IOP ELF/boot/smoke tests pass. Nested CALL/RET
+matches host: 18 instructions, seven tags/16 quadwords, peak=2/final empty
+stack, hash 592cff65. Photo confirms rectangle placement and cyan point.
+EE median 4.132 MIPS (242042 us), range 4.123–4.137 (241744–242525 us),
+about -0.04% from 0.34.0. Version 0.36.0 awaits Vita triangle testing.
+
+
 ## 0.35.0 — 2026-11-11
 
 - Add selected source-chain CALL/RET, ASR0/ASR1 word registers and CHCR ASP.
@@ -26,8 +57,7 @@ host matches; all 17 EE ELF/IOP ELF/boot/smoke tests pass. Four-tag chain
 matches host (16 instructions, 16 quadwords, CHCR=70000005/MADR=00101540/
 TADR=00101500/QWC=0/STAT=4, hash 592cff65). Photo confirms rectangle placement
 and cyan point. EE median 4.133 MIPS (241943 us), range 4.124–4.134
-(241923–242493 us), about +0.13% from 0.33.0. Version 0.35.0 awaits Vita
-nested CALL/RET testing.
+(241923–242493 us), about +0.13% from 0.33.0. Version 0.35.0 device/photo results are recorded above.
 
 
 ## 0.34.0 — 2026-11-11

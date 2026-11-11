@@ -283,3 +283,15 @@ Dmac.h defines ASP and tag fields. No upstream function or dependency is
 imported. Transactional overflow rejection, strict ASR/field access, peak-depth
 diagnostics, nested guest and tests are original lab code. Supplied 0.34.0
 photo/log were inspected and are not copied into the repository.
+
+
+## Selected flat triangles in 0.36.0
+
+Pinned GS/GSRegs.h defines GS_TRIANGLELIST=3 and the PRIM attribute fields.
+The three-vertex cache, signed-integer pixel-center/top-left lab raster rule,
+clipped bounds and flat third-vertex color implementation are original; no
+upstream rasterizer/renderer/shader function or new dependency is imported.
+The nested DMA packet, coordinate-inequality image oracle and triangle tests
+are separately written. Integer coverage is a lab policy, not hardware GS
+subpixel accuracy. The supplied 0.35.0 photo/log were inspected, not copied
+into the repository. The new native PNG comes from the actual host target.

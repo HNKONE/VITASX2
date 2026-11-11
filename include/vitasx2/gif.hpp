@@ -5,7 +5,7 @@
 
 namespace vitasx2 {
 // Bounded PACKED/REGLIST subset and fixed 64x64 untextured context-1 target.
-// No VRAM layout, texture/depth/blending, path arbitration, DMA or GS IRQ.
+// No VRAM layout, texture/depth/blending, path arbitration or GS IRQ.
 class GifGs {
 public:
     static constexpr u32 fifo=0x10006000,width=64,height=64,max_loops=64;
@@ -19,7 +19,8 @@ public:
     u32 checksum() const;
     unsigned remaining() const {return remaining_;}
     bool packet_open() const {return open_;}
-    bool vertex_pending() const {return vertex_;}
+    bool vertex_pending() const {return pending_!=0;}
+    unsigned pending_vertices() const {return pending_;}
     u64 qwords() const {return qwords_;}
     u64 tags() const {return tags_;}
     u64 packets() const {return packets_;}
@@ -39,14 +40,16 @@ private:
     bool write_register(u8 address,u64 value);
     bool write_packed(unsigned descriptor,u64 low,u64 high);
     void pixel(int x,int y);
+    void triangle(int x,int y);
     std::array<u32,width*height> pixels_{};
     std::array<u64,128> regs_{};
     unsigned remaining_=0;
     unsigned nreg_=0,reg_index_=0;
     unsigned format_=0;
     u64 descriptors_=0;
-    bool eop_=false,open_=false,vertex_=false;
-    int first_x_=0,first_y_=0;
+    bool eop_=false,open_=false;
+    unsigned pending_=0;
+    int first_x_=0,first_y_=0,second_x_=0,second_y_=0;
     u64 qwords_=0,tags_=0,packets_=0,writes_=0,vertices_=0,primitives_=0,pixel_writes_=0;
     u64 ad_writes_=0,pre_updates_=0;
     u64 reglist_writes_=0;

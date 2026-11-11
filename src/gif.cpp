@@ -10,7 +10,7 @@ bool GifGs::port(u32 address) {
 void GifGs::reset() {
     pixels_.fill(0xff000000);regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
     regs_[0x40]=(u64(63)<<16)|(u64(63)<<48);
-    remaining_=0;eop_=open_=vertex_=false;first_x_=first_y_=0;
+    remaining_=pending_=0;eop_=open_=false;first_x_=first_y_=second_x_=second_y_=0;
     nreg_=reg_index_=format_=0;descriptors_=0;ad_writes_=pre_updates_=reglist_writes_=0;
     qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=0;
 }
@@ -22,7 +22,7 @@ bool GifGs::push(u64 low,u64 high) {
         // Keep reserved fields/other modes strict. PRE is applied only after
         // the entire header validates, and never for a zero-loop tag.
         if((low&0x00003fffffff0000ULL) || format>1 || loops>max_loops
-            || (!format && ((!pre && prim) || (pre && prim!=0 && prim!=6))))return false;
+            || (!format && ((!pre && prim) || (pre && prim!=0 && prim!=3 && prim!=6))))return false;
         for(unsigned n=0;n<nreg;++n){const unsigned reg=unsigned((high>>(4*n))&15);
             if(reg!=0 && reg!=1 && reg!=5 && reg!=0xf && !(format==0 && reg==0xe))return false;}
         if(nreg<16 && (high>>(4*nreg)))return false;
@@ -80,9 +80,29 @@ void GifGs::pixel(int x,int y) {
     const u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
     target=(target&mask)|(u32(regs_[1])&~mask);++pixel_writes_;
 }
+void GifGs::triangle(int x,int y) {
+    int ax=first_x_,ay=first_y_,bx=second_x_,by=second_y_,cx=x,cy=y;
+    auto edge=[](int x0,int y0,int x1,int y1,int px,int py)->s64{
+        return s64(x1-x0)*(py-y0)-s64(y1-y0)*(px-x0);
+    };
+    const s64 area=edge(ax,ay,bx,by,cx,cy);
+    if(!area)return;
+    if(area<0){std::swap(bx,cx);std::swap(by,cy);}
+    const int x0=std::max(0,std::min({ax,bx,cx})),x1=std::min(int(width),std::max({ax,bx,cx}));
+    const int y0=std::max(0,std::min({ay,by,cy})),y1=std::min(int(height),std::max({ay,by,cy}));
+    // Integer lab raster policy: pixel centers and a top/left-inclusive
+    // edge rule in screen Y-down coordinates. No GS subpixel accuracy claim.
+    auto top_left=[](int x0,int y0,int x1,int y1){return y1<y0 || (y1==y0 && x1>x0);};
+    const bool ab=top_left(ax,ay,bx,by),bc=top_left(bx,by,cx,cy),ca=top_left(cx,cy,ax,ay);
+    for(int yy=y0;yy<y1;++yy)for(int xx=x0;xx<x1;++xx){
+        const int px=xx*2+1,py=yy*2+1;
+        const s64 e0=edge(ax*2,ay*2,bx*2,by*2,px,py),e1=edge(bx*2,by*2,cx*2,cy*2,px,py),e2=edge(cx*2,cy*2,ax*2,ay*2,px,py);
+        if((e0>0 || (!e0 && ab)) && (e1>0 || (!e1 && bc)) && (e2>0 || (!e2 && ca)))pixel(xx,yy);
+    }
+}
 bool GifGs::valid_register(u8 address,u64 value) {
     switch(address) {
-    case 0:return value==0 || value==6;
+    case 0:return value==0 || value==3 || value==6;
     case 1:case 0x0f:return true;
     case 0x18:return !(value&~0x0000ffff0000ffffULL) && !(value&0x0000000f0000000fULL);
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
@@ -95,7 +115,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
 bool GifGs::write_register(u8 address,u64 value) {
     if(!valid_register(address,value))return false;
     switch(address) {
-    case 0:vertex_=false;break;
+    case 0:pending_=0;break;
     case 1:break; // Raw RGBA; Q retained, unused without texturing.
     case 0x0f:return true; // Selected NOP.
     case 0x18:case 0x40:case 0x47:case 0x4c:break;
@@ -104,14 +124,16 @@ bool GifGs::write_register(u8 address,u64 value) {
         const int y=(int((value>>16)&0xffff)-int((regs_[0x18]>>32)&0xffff))/16;
         ++vertices_;
         if(regs_[0]==0){pixel(x,y);++primitives_;}
-        else if(!vertex_){first_x_=x;first_y_=y;vertex_=true;}
+        else if(!pending_){first_x_=x;first_y_=y;pending_=1;}
+        else if(regs_[0]==3 && pending_==1){second_x_=x;second_y_=y;pending_=2;}
+        else if(regs_[0]==3){triangle(x,y);pending_=0;++primitives_;}
         else {
             // Integer, flat untextured sprite; upper edge excluded. Clamp
             // before loops so even extreme input performs at most 4096 writes.
             const int x0=std::max(0,std::min(first_x_,x)),x1=std::min(int(width),std::max(first_x_,x));
             const int y0=std::max(0,std::min(first_y_,y)),y1=std::min(int(height),std::max(first_y_,y));
             for(int yy=y0;yy<y1;++yy)for(int xx=x0;xx<x1;++xx)pixel(xx,yy);
-            vertex_=false;++primitives_;
+            pending_=0;++primitives_;
         }
         break;
     }

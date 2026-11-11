@@ -4,6 +4,9 @@ The fixed 64x64 point/sprite target is unchanged. REGLIST extends the original
 GIF parser with FLG=1 and two raw 64-bit GS values per incoming EE SQ.
 PACKED setup and prior guest probes remain available.
 
+Version 0.36.0 adds selected integer triangle assembly in GS_TRIANGLES.md;
+GIF total is now 80, DMA remains 56. The original REGLIST probe is retained.
+
 ## Wire format and boundaries
 
 NLOOP<=64 and NREG=1..16 (encoded zero means 16). Descriptors select PRIM=0,
@@ -22,7 +25,7 @@ accepted value; a zero-loop EOP completes immediately.
 
 | Descriptor | Raw 64-bit value in either half |
 |---|---|
-| PRIM 0 | Selected point=0 or sprite=6 only; clears pending vertex |
+| PRIM 0 | Selected point=0, triangle=3 or sprite=6 only; clears pending vertex |
 | RGBAQ 1 | All RGBA/Q bits retained; Q unused by this target |
 | XYZ2 5 | X low 16, Y next 16, integer-aligned 12.4; Z=0 |
 | NOP F | All bits ignored, no GS state change |
@@ -70,7 +73,7 @@ photo. In 0.33.0 LEFT reuses this packet via GIF_DMA.md; 0.34.0
 uses GIF_DMA_CHAIN.md; 0.35.0 uses GIF_DMA_CALL_RET.md. Host options:
 --gif-reglist-smoke and --gif-reglist-ppm FILE. Old A+D/PACKED commands remain.
 
-In 0.32.0, 16 new groups bring GIF to 56; CTest=41. Current CTest=45
+In 0.32.0, 16 new groups bring GIF to 56; CTest=41. Current CTest=46
 with 56 separate DMA groups; EE=370, IOP=168, SIF=64. They cover
 half order, odd-NREG cross-loop pairs, final padding, ignored PRE, all NREG
 counts/bounds, malformed headers, first/second-value atomic rejection including

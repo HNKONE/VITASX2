@@ -26,7 +26,7 @@ u32 reference(unsigned x,unsigned y) {
     return c;
 }
 std::vector<u64> device_state(const GifGs& d) {
-    std::vector<u64> v={d.remaining(),d.format(),d.reglist_writes(),d.register_count(),d.register_index(),d.descriptors(),d.packet_open(),d.vertex_pending(),
+    std::vector<u64> v={d.remaining(),d.format(),d.reglist_writes(),d.register_count(),d.register_index(),d.descriptors(),d.packet_open(),d.vertex_pending(),d.pending_vertices(),
         d.qwords(),d.tags(),d.packets(),d.writes(),d.ad_writes(),d.pre_updates(),d.vertices(),d.primitives(),d.pixel_writes(),d.checksum()};
     for(u64 r:d.registers())v.push_back(r);
     for(u32 p:d.pixels())v.push_back(p);

@@ -21,7 +21,7 @@ u32 reference(unsigned x,unsigned y) {
     return p;
 }
 std::vector<u64> device_state(const GifGs& d) {
-    std::vector<u64> v={d.remaining(),d.format(),d.reglist_writes(),d.register_count(),d.register_index(),d.descriptors(),d.ad_writes(),d.pre_updates(),d.packet_open(),d.vertex_pending(),d.qwords(),d.tags(),d.packets(),d.writes(),d.vertices(),d.primitives(),d.pixel_writes(),d.checksum()};
+    std::vector<u64> v={d.remaining(),d.format(),d.reglist_writes(),d.register_count(),d.register_index(),d.descriptors(),d.ad_writes(),d.pre_updates(),d.packet_open(),d.vertex_pending(),d.pending_vertices(),d.qwords(),d.tags(),d.packets(),d.writes(),d.vertices(),d.primitives(),d.pixel_writes(),d.checksum()};
     for(u64 r:d.registers())v.push_back(r);
     for(u32 p:d.pixels())v.push_back(p);
     return v;
@@ -193,7 +193,8 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     check("Graphics verifier rejects wrong CPU lanes/count, attachment, stream count and image",negative && verify_gif_smoke(c,*d));
     const auto packed=gif_packed_tests(c,d,emit,context,total);passed+=packed.passed;total+=packed.total;
     const auto reglist=gif_reglist_tests(c,d,emit,context,total);passed+=reglist.passed;total+=reglist.total;
+    const auto triangles=gif_triangle_tests(c,d,emit,context,total);passed+=triangles.passed;total+=triangles.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"GIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS":"FAIL");emit(context,summary);
-    return passed==total && total==56;
+    return passed==total && total==80;
 }
 } // namespace vitasx2

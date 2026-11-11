@@ -14,7 +14,7 @@ bool begin(Cpu& c,u32 at=root){return c.write(GifDma::tadr_address,4,at) && c.wr
 bool start(Cpu& c){return c.write(GifDma::chcr_address,4,0x105);}
 std::vector<u64> state(const GifGs& g,const GifDma& d){
     std::vector<u64> v={d.control(),d.status(),d.chcr(),d.madr(),d.qwc(),d.tadr(),d.asr0(),d.asr1(),d.stack_depth(),d.peak_depth(),d.transfers(),d.qwords(),d.chains(),d.tags(),
-        g.remaining(),g.format(),g.register_count(),g.register_index(),g.descriptors(),g.packet_open(),g.vertex_pending(),g.qwords(),g.tags(),g.packets(),g.writes(),g.ad_writes(),g.reglist_writes(),g.pre_updates(),g.vertices(),g.primitives(),g.pixel_writes(),g.checksum()};
+        g.remaining(),g.format(),g.register_count(),g.register_index(),g.descriptors(),g.packet_open(),g.vertex_pending(),g.pending_vertices(),g.qwords(),g.tags(),g.packets(),g.writes(),g.ad_writes(),g.reglist_writes(),g.pre_updates(),g.vertices(),g.primitives(),g.pixel_writes(),g.checksum()};
     for(auto x:g.registers())v.push_back(x);
     for(auto x:g.pixels())v.push_back(x);
     return v;
