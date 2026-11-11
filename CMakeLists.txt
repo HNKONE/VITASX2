@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 option(VITASX2_VITA "Build the PS Vita VPK" OFF)
+option(VITASX2_PREBILD "Build isolated experimental BIOS/ISO frontend" OFF)
 option(VITASX2_SANITIZERS "Enable host address/undefined sanitizers" OFF)
 if(VITASX2_VITA AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   if(NOT DEFINED ENV{VITASDK})
@@ -8,6 +9,21 @@ if(VITASX2_VITA AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   set(CMAKE_TOOLCHAIN_FILE "$ENV{VITASDK}/share/vita.toolchain.cmake" CACHE FILEPATH "Vita toolchain")
 endif()
 project(VITASX2 VERSION 0.52.0 LANGUAGES C CXX)
+if(VITASX2_PREBILD)
+  set(VITASX2_PACKAGE VITASX2-prebild.vpk)
+  set(VITASX2_TITLE_ID HNKVITAPB)
+  set(VITASX2_TITLE "VITASX2 prebild")
+  set(VITASX2_VERSION 00.01)
+  set(VITASX2_MAIN src/prebild_vita.cpp)
+  set(VITASX2_ICON assets/prebild-icon0.png)
+else()
+  set(VITASX2_PACKAGE VITASX2.vpk)
+  set(VITASX2_TITLE_ID HNKVITA02)
+  set(VITASX2_TITLE "VITASX2 EE Lab")
+  set(VITASX2_VERSION 05.20)
+  set(VITASX2_MAIN src/vita_main.cpp)
+  set(VITASX2_ICON assets/icon0.png)
+endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -35,7 +51,7 @@ target_include_directories(softfloat PUBLIC ${SF_ROOT}/source/include PRIVATE ${
 target_compile_definitions(softfloat PRIVATE INLINE_LEVEL=5)
 set_property(TARGET softfloat PROPERTY C_STANDARD 99)
 add_dependencies(softfloat verify_upstream)
-add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/rom.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp src/fpu_unit_tests.cpp src/fpu_accumulate_tests.cpp src/mmi_horizontal_tests.cpp src/mmi_word_mac_tests.cpp src/rom_tests.cpp src/boot_tests.cpp src/cp0_control_tests.cpp src/intc_tests.cpp src/interrupt_tests.cpp src/intc_lane_tests.cpp src/iop.cpp src/iop_tests.cpp src/iop_exception_tests.cpp src/iop_rom_tests.cpp src/iop_interrupt_tests.cpp src/iop_merge_tests.cpp src/iop_local_tests.cpp src/iop_elf.cpp src/iop_elf_tests.cpp src/gif.cpp src/gif_tests.cpp src/gif_packed_tests.cpp src/gif_reglist_tests.cpp src/gif_dma.cpp src/gif_dma_tests.cpp src/gif_chain_tests.cpp src/gif_callret_tests.cpp src/gif_triangle_tests.cpp src/gif_gouraud_tests.cpp src/gif_strip_fan_tests.cpp src/gif_adc_tests.cpp src/gif_line_tests.cpp src/gif_blend_tests.cpp src/gif_alpha_test_tests.cpp src/gif_destination_alpha_tests.cpp src/gif_depth_tests.cpp src/gif_texture_tests.cpp src/gif_tfx_tests.cpp src/gif_address_tests.cpp src/gif_uv_tests.cpp src/gif_filter_tests.cpp src/gif_textured_triangle_tests.cpp src/gif_textured_line_tests.cpp src/gif_size_tests.cpp src/sif.cpp src/sif_tests.cpp src/sif_control_tests.cpp src/runner.cpp src/sif_runner_tests.cpp)
+add_library(ee_core STATIC src/iso.cpp src/prebild.cpp src/ee.cpp src/elf.cpp src/rom.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp src/fpu_unit_tests.cpp src/fpu_accumulate_tests.cpp src/mmi_horizontal_tests.cpp src/mmi_word_mac_tests.cpp src/rom_tests.cpp src/boot_tests.cpp src/cp0_control_tests.cpp src/intc_tests.cpp src/interrupt_tests.cpp src/intc_lane_tests.cpp src/iop.cpp src/iop_tests.cpp src/iop_exception_tests.cpp src/iop_rom_tests.cpp src/iop_interrupt_tests.cpp src/iop_merge_tests.cpp src/iop_local_tests.cpp src/iop_elf.cpp src/iop_elf_tests.cpp src/gif.cpp src/gif_tests.cpp src/gif_packed_tests.cpp src/gif_reglist_tests.cpp src/gif_dma.cpp src/gif_dma_tests.cpp src/gif_chain_tests.cpp src/gif_callret_tests.cpp src/gif_triangle_tests.cpp src/gif_gouraud_tests.cpp src/gif_strip_fan_tests.cpp src/gif_adc_tests.cpp src/gif_line_tests.cpp src/gif_blend_tests.cpp src/gif_alpha_test_tests.cpp src/gif_destination_alpha_tests.cpp src/gif_depth_tests.cpp src/gif_texture_tests.cpp src/gif_tfx_tests.cpp src/gif_address_tests.cpp src/gif_uv_tests.cpp src/gif_filter_tests.cpp src/gif_textured_triangle_tests.cpp src/gif_textured_line_tests.cpp src/gif_size_tests.cpp src/sif.cpp src/sif_tests.cpp src/sif_control_tests.cpp src/runner.cpp src/sif_runner_tests.cpp)
 target_link_libraries(ee_core PRIVATE softfloat)
 add_dependencies(ee_core verify_upstream)
 target_include_directories(ee_core PUBLIC include PRIVATE third_party/pcsx2)
@@ -68,9 +84,14 @@ add_custom_target(iop_elf_file ALL
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_iop_elf.py" --check "${CMAKE_BINARY_DIR}/iop_smoke.elf"
   DEPENDS "${CMAKE_BINARY_DIR}/iop_smoke.elf" VERBATIM)
 
+add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/prebild-demo.iso"
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/make_prebild_demo.py" "${CMAKE_BINARY_DIR}/prebild-demo.iso"
+  DEPENDS tools/make_prebild_demo.py VERBATIM)
+add_custom_target(prebild_demo ALL DEPENDS "${CMAKE_BINARY_DIR}/prebild-demo.iso")
+
 if(VITASX2_VITA)
   include("${VITASDK}/share/vita.cmake" REQUIRED)
-  add_executable(vitasx2 src/vita_main.cpp third_party/vitasdk/debugScreen.c)
+  add_executable(vitasx2 ${VITASX2_MAIN} third_party/vitasdk/debugScreen.c)
   target_include_directories(vitasx2 PRIVATE third_party/vitasdk)
   target_link_libraries(vitasx2 PRIVATE ee_core SceDisplay_stub SceCtrl_stub SceIofilemgr_stub SceKernelModulemgr_stub SceSysmem_stub)
   target_compile_options(vitasx2 PRIVATE -Wall -Wextra)
@@ -78,9 +99,11 @@ if(VITASX2_VITA)
   target_link_options(vitasx2 PRIVATE "LINKER:-T,${CMAKE_SOURCE_DIR}/cmake/vita-sce-gap.ld")
   set_property(TARGET vitasx2 APPEND PROPERTY LINK_DEPENDS "${CMAKE_SOURCE_DIR}/cmake/vita-sce-gap.ld")
   add_dependencies(vitasx2 smoke_elf boot_rom_file iop_boot_rom_file iop_elf_file)
+  add_dependencies(vitasx2 prebild_demo)
   vita_create_self(eboot.bin vitasx2)
-  vita_create_vpk(VITASX2.vpk HNKVITA02 eboot.bin
-    VERSION 05.20 NAME "VITASX2 EE Lab"
+  vita_create_vpk(${VITASX2_PACKAGE} ${VITASX2_TITLE_ID} eboot.bin
+    VERSION ${VITASX2_VERSION} NAME "${VITASX2_TITLE}"
+    FILE "${CMAKE_BINARY_DIR}/prebild-demo.iso" prebild-demo.iso
     FILE "${CMAKE_BINARY_DIR}/boot.rom" boot.rom
     FILE "${CMAKE_BINARY_DIR}/iop_boot.rom" iop_boot.rom
     FILE "${CMAKE_BINARY_DIR}/iop_smoke.elf" iop_smoke.elf
@@ -102,14 +125,19 @@ if(VITASX2_VITA)
     FILE "${CMAKE_BINARY_DIR}/interrupt.elf" interrupt.elf
     FILE "${CMAKE_BINARY_DIR}/intc_lanes.elf" intc_lanes.elf
     FILE third_party/softfloat/COPYING.txt licenses/SoftFloat.txt
+    FILE docs/PREBILD.md prebild-readme.txt
     FILE LICENSE licenses/GPL-3.0.txt
     FILE THIRD_PARTY.md licenses/THIRD_PARTY.md
     FILE third_party/vitasdk/debugScreenFont.c licenses/debugScreenFont.c
-    FILE assets/icon0.png sce_sys/icon0.png
+    FILE ${VITASX2_ICON} sce_sys/icon0.png
     FILE assets/bg.png sce_sys/livearea/contents/bg.png
     FILE assets/startup.png sce_sys/livearea/contents/startup.png
     FILE assets/template.xml sce_sys/livearea/contents/template.xml)
 else()
+  add_executable(vitasx2_prebild_host src/prebild_host.cpp)
+  target_link_libraries(vitasx2_prebild_host PRIVATE ee_core)
+  add_executable(vitasx2_prebild_tests tests/prebild_tests.cpp)
+  target_link_libraries(vitasx2_prebild_tests PRIVATE ee_core)
   add_executable(vitasx2_host src/host_main.cpp)
   target_link_libraries(vitasx2_host PRIVATE ee_core)
   add_executable(vitasx2_rom_file_tests tests/rom_file_tests.cpp)
@@ -120,15 +148,20 @@ else()
   target_link_libraries(vitasx2_iop_elf_file_tests PRIVATE ee_core)
   add_dependencies(vitasx2_host boot_rom_file iop_boot_rom_file iop_elf_file)
   if(VITASX2_SANITIZERS)
-    foreach(target softfloat ee_core vitasx2_host vitasx2_rom_file_tests vitasx2_iop_rom_file_tests vitasx2_iop_elf_file_tests)
+    foreach(target softfloat ee_core vitasx2_prebild_host vitasx2_prebild_tests vitasx2_host vitasx2_rom_file_tests vitasx2_iop_rom_file_tests vitasx2_iop_elf_file_tests)
       target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
     endforeach()
+    target_link_options(vitasx2_prebild_host PRIVATE -fsanitize=address,undefined)
+    target_link_options(vitasx2_prebild_tests PRIVATE -fsanitize=address,undefined)
     target_link_options(vitasx2_host PRIVATE -fsanitize=address,undefined)
     target_link_options(vitasx2_rom_file_tests PRIVATE -fsanitize=address,undefined)
     target_link_options(vitasx2_iop_rom_file_tests PRIVATE -fsanitize=address,undefined)
     target_link_options(vitasx2_iop_elf_file_tests PRIVATE -fsanitize=address,undefined)
   endif()
   enable_testing()
+  add_test(NAME prebild_settings COMMAND vitasx2_prebild_tests)
+  add_test(NAME prebild_iso COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/test_prebild_iso.py"
+    --host "$<TARGET_FILE:vitasx2_prebild_host>" --smoke "${CMAKE_BINARY_DIR}/smoke.elf")
   add_test(NAME ee_selftest COMMAND vitasx2_host --selftest)
   add_test(NAME benchmark COMMAND vitasx2_host --benchmark)
   add_test(NAME iop_elf_smoke COMMAND vitasx2_host --iop-elf-check "${CMAKE_BINARY_DIR}/iop_smoke.elf")

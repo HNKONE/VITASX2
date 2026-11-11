@@ -1,4 +1,4 @@
-name: Build and test EE Lab
+name: Build and test EE Lab and prebild
 
 on:
   push:
@@ -26,6 +26,16 @@ jobs:
         run: ctest --test-dir build-host --output-on-failure
 
   vita:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: lab
+            options: ""
+            package: VITASX2.vpk
+          - variant: prebild
+            options: -DVITASX2_PREBILD=ON
+            package: VITASX2-prebild.vpk
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -43,17 +53,21 @@ jobs:
           printf 'VITASDK=%s\n' "$RUNNER_TEMP/sdk/vitasdk" >> "$GITHUB_ENV"
           printf '%s\n' "$RUNNER_TEMP/sdk/vitasdk/bin" >> "$GITHUB_PATH"
       - name: Configure
-        run: cmake -S . -B build-vita -DVITASX2_VITA=ON -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build-vita -DVITASX2_VITA=ON -DCMAKE_BUILD_TYPE=Release ${{ matrix.options }}
       - name: Build VPK
         run: cmake --build build-vita --parallel 2
+      - name: Verify isolated prebild identity
+        if: matrix.variant == 'prebild'
+        run: python3 tools/verify_prebild_vpk.py build-vita/VITASX2-prebild.vpk
       - name: Package checksums
         working-directory: build-vita
-        run: sha256sum VITASX2.vpk iop_smoke.elf boot.rom smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf composed.elf horizontal.elf word_mac.elf rom_vector.elf control.elf intc.elf interrupt.elf intc_lanes.elf > SHA256SUMS
+        run: sha256sum ${{ matrix.package }} prebild-demo.iso iop_smoke.elf boot.rom smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf composed.elf horizontal.elf word_mac.elf rom_vector.elf control.elf intc.elf interrupt.elf intc_lanes.elf > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: VITASX2-EE-Lab-${{ github.sha }}
+          name: VITASX2-${{ matrix.variant }}-${{ github.sha }}
           path: |
-            build-vita/VITASX2.vpk
+            build-vita/${{ matrix.package }}
+            build-vita/prebild-demo.iso
             build-vita/iop_smoke.elf
             build-vita/boot.rom
             build-vita/smoke.elf

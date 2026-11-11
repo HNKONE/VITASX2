@@ -1,0 +1,27 @@
+[  1%] Built target smoke_elf
+Verified original boot ROM: 4194304 bytes SHA256=655f6847d02b1b6043117c6570684548311c2d2489845cd49125c0fe173fe602
+[  2%] Built target boot_rom_file
+Original IOP boot ROM: 4194304 bytes SHA256=7c95d00326a034140adb71a8037532de9ab15557f6904a57bd1c3711bc724648
+[  3%] Built target iop_boot_rom_file
+[  4%] Generating prebild-demo.iso
+Original IOP ELF: 516 bytes SHA256=2248f62c8180f163d7a7cf8fef16b1f4cd94b0605e91cfe34933f20b6a3060ab
+[  5%] Built target iop_elf_file
+Original homebrew ISO: /workspace/scratch/4cdfd9181e4f/vitasx2-prebild/build-vita-prebild/prebild-demo.iso (65536 bytes)
+[  5%] Built target prebild_demo
+Verified 49 integer + 99 MMI + 8 FPU PCSX2 operations from 8253ca6ca3508347b09bae31112be734214127b6
+Verified 26 SoftFloat files from 07ebd29db0cfb55723a79fbbffe99103ef38e305
+Verified 656 exact-rational vectors for each of ADD/SUB/MUL
+Verified 656 DIV and 788 SQRT exact reference vectors
+Verified 656 exact composed-stage vectors for each MADD/MSUB/RSQRT
+Verified 944 exact integer PMADDW/PMSUBW profile vectors
+[  5%] Built target verify_upstream
+[ 23%] Built target softfloat
+[ 87%] Built target ee_core
+[ 90%] Built target vitasx2
+[ 91%] Converting to Sony ELF vitasx2.velf
+[ 91%] Built target vitasx2-velf
+[ 92%] Creating SELF eboot.bin
+[ 92%] Built target eboot.bin-self
+[ 93%] Generating param.sfo for VITASX2-prebild.vpk
+[ 94%] Building vpk VITASX2-prebild.vpk
+[100%] Built target VITASX2-prebild.vpk-vpk
