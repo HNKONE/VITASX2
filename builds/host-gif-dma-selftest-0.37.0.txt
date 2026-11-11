@@ -1,0 +1,57 @@
+PASS DMA 01 Optional DMA attachment starts with eight zero registers and no work
+PASS DMA 02 Eight exact word registers and completed starts share physical/KSEG aliases
+PASS DMA 03 Holes, other channels, SADR and fake aliases remain unmapped
+PASS DMA 04 Subword/wide and misaligned host accesses reject without effects
+PASS DMA 05 Only selected global DMAE bit is accepted
+PASS DMA 06 MADR selects aligned physical main RAM without scratch/ROM/MMIO/SPR aliases
+PASS DMA 07 QWC has an explicit 1024-quadword bound with transactional rejects
+PASS DMA 08 Unselected modes/fields and chain resumes with preloaded QWC reject
+PASS DMA 09 Disabled and zero-QWC starts reject rather than fake queue/wrap behavior
+PASS DMA 10 Start requires an owned GIF target and preserves the prepared request on failure
+PASS DMA 11 Whole source span validates before reading or committing a prefix
+PASS DMA 12 Guest SW starts normal RAM to GIF and LW observes completed registers
+PASS DMA 13 STAT channel-2 flag is sticky W1C; IRQ mask writes remain unsupported
+PASS DMA 14 A second completed transfer advances totals and reasserts the flag
+PASS DMA 15 Late bad GIF value rolls back the entire request including earlier raster writes
+PASS DMA 16 Packet and half-pair parser state continue across sixteen separate DMA requests
+PASS DMA 17 Final physical RAM quadword transfers with one-past-end final MADR
+PASS DMA 18 Maximum bounded request completes 1024 zero-loop tags without wrap
+PASS DMA 19 DMA reads leave source RAM unchanged; CPU reset retains owned device state
+PASS DMA 20 Explicit DMA reset clears only controller state, retaining GIF pixels
+PASS DMA 21 Merge/LQ/SQ cannot perform hidden DMA word read-modify-write or partial starts
+PASS DMA 22 Failed start in a delay slot is atomic; misaligned SW retains AdES diagnostics
+PASS DMA 23 Normal DMA guest matches public step and budgets 1..20 with zero/stopped preservation
+PASS DMA 24 Verifier rejects wrong CPU work/readback, missing attachment and cleared completion
+PASS DMA 25 Guest CNT/REF/NEXT/END chain matches every pixel and final CHCR/MADR/TADR
+PASS DMA 26 All five selected tag IDs route inline/reference data and advance TADR distinctly
+PASS DMA 27 TTE-off high tag halves are ignored, never forwarded, and tag RAM stays unchanged
+PASS DMA 28 TADR word aliases work while unsupported widths and virtual/unaligned sources reject
+PASS DMA 29 Chain rejects ASP/TTE/TIE/TAG writes, nonzero preloaded QWC and disabled DMAE
+PASS DMA 30 Unsupported tag IDs, IRQ/PCE/SPR/reserved fields and malformed addresses reject atomically
+PASS DMA 31 Tag/data spans select physical RAM only and handle the final RAM tag without overflow
+PASS DMA 32 A late bad tag rolls back earlier sprites; corrected RAM retries the request once
+PASS DMA 33 A final malformed GIF payload rolls back all previous chain tag/data effects
+PASS DMA 34 Cycles/missing terminators stop at 64 tags while an exactly bounded zero-data chain completes
+PASS DMA 35 Aggregate chain payload is capped at 1024 quadwords independently of tag count
+PASS DMA 36 Normal DMA, chain REFE and direct EE SQ can continue the same GIF packet
+PASS DMA 37 W1C/reset preserve GIF ownership and explicitly clear chain counters/TADR only on DMA reset
+PASS DMA 38 Guest chain start in a branch delay slot commits once or fails before all device effects
+PASS DMA 39 Chain replay matches public step/budgets 1..20 and preserves zero/stopped device work
+PASS DMA 40 Independent verifier rejects wrong work, TADR readback, attachment, controller and image
+PASS DMA 41 Nested two-level CALL/RET guest matches image, stack readbacks and peak depth
+PASS DMA 42 CALL saves the address after inline data and RET transfers its inline data before returning
+PASS DMA 43 Early END/REFE retains outstanding ASP/ASR; a later normal start retains ASR but clears ASP
+PASS DMA 44 END inside two calls exposes ASP=2 and both saved return addresses
+PASS DMA 45 Empty-stack RET terminates at its tag after inline data and ignores unused ASR contents
+PASS DMA 46 CALL targets and RET fields keep physical-RAM, alignment, IRQ/PCE/SPR restrictions
+PASS DMA 47 Third nested CALL rejects the entire request including staged pixels/stack and can retry
+PASS DMA 48 Bad RET inline GIF data rolls back prior CALL/REF raster and stack changes
+PASS DMA 49 Saved return destinations are validated when fetched, including a return past RAM end
+PASS DMA 50 ASR word aliases/widths/source values and guest SW/LW use the selected bus rules
+PASS DMA 51 Manual ASP resumes/TTE/TIE and CPU merge/LQ/SQ stack-register accesses remain unsupported
+PASS DMA 52 Repeated nonrecursive calls reuse stack slots but still obey the 64-tag total limit
+PASS DMA 53 Source tags stay unchanged; CPU reset retains stack history and explicit DMA reset clears it
+PASS DMA 54 Nested chain start in a CPU delay slot commits once or rolls back overflow before device effects
+PASS DMA 55 Nested stack replay matches public step/budgets 1..20 with zero/stopped preservation
+PASS DMA 56 Verifier rejects wrong CPU work/ASR readback, missing controller, stack state and image
+DMA SELFTEST 56/56 PASS

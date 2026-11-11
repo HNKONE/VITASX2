@@ -48,15 +48,16 @@ int main(int argc, char** argv) {
         if(!std::strcmp(argv[1],"--gif-callret-smoke"))return gif_callret_smoke(cpu,std::make_shared<GifGs>(),print_line,nullptr) ? 0:1;
         return gif_dma_smoke(cpu,std::make_shared<GifGs>(),print_line,nullptr) ? 0:1;
     }
-    if(argc>1 && (!std::strcmp(argv[1],"--gif-selftest") || !std::strcmp(argv[1],"--gif-smoke") || !std::strcmp(argv[1],"--gif-ppm") || !std::strcmp(argv[1],"--gif-packed-smoke") || !std::strcmp(argv[1],"--gif-packed-ppm") || !std::strcmp(argv[1],"--gif-reglist-smoke") || !std::strcmp(argv[1],"--gif-reglist-ppm") || !std::strcmp(argv[1],"--gif-triangle-smoke") || !std::strcmp(argv[1],"--gif-triangle-ppm"))) {
-        const bool dump=!std::strcmp(argv[1],"--gif-ppm") || !std::strcmp(argv[1],"--gif-packed-ppm") || !std::strcmp(argv[1],"--gif-reglist-ppm") || !std::strcmp(argv[1],"--gif-triangle-ppm");
+    if(argc>1 && (!std::strcmp(argv[1],"--gif-selftest") || !std::strcmp(argv[1],"--gif-smoke") || !std::strcmp(argv[1],"--gif-ppm") || !std::strcmp(argv[1],"--gif-packed-smoke") || !std::strcmp(argv[1],"--gif-packed-ppm") || !std::strcmp(argv[1],"--gif-reglist-smoke") || !std::strcmp(argv[1],"--gif-reglist-ppm") || !std::strcmp(argv[1],"--gif-triangle-smoke") || !std::strcmp(argv[1],"--gif-triangle-ppm") || !std::strcmp(argv[1],"--gif-gouraud-smoke") || !std::strcmp(argv[1],"--gif-gouraud-ppm"))) {
+        const bool dump=!std::strcmp(argv[1],"--gif-ppm") || !std::strcmp(argv[1],"--gif-packed-ppm") || !std::strcmp(argv[1],"--gif-reglist-ppm") || !std::strcmp(argv[1],"--gif-triangle-ppm") || !std::strcmp(argv[1],"--gif-gouraud-ppm");
+        const bool gouraud=!std::strcmp(argv[1],"--gif-gouraud-smoke") || !std::strcmp(argv[1],"--gif-gouraud-ppm");
         const bool triangle=!std::strcmp(argv[1],"--gif-triangle-smoke") || !std::strcmp(argv[1],"--gif-triangle-ppm");
         const bool reglist=!std::strcmp(argv[1],"--gif-reglist-smoke") || !std::strcmp(argv[1],"--gif-reglist-ppm");
         const bool packed=!std::strcmp(argv[1],"--gif-packed-smoke") || !std::strcmp(argv[1],"--gif-packed-ppm");
-        if(argc!=(dump ? 3:2)){std::fputs("Usage: vitasx2_host --gif-selftest|--gif-smoke|--gif-ppm FILE|--gif-packed-smoke|--gif-packed-ppm FILE|--gif-reglist-smoke|--gif-reglist-ppm FILE|--gif-triangle-smoke|--gif-triangle-ppm FILE\n",stderr);return 1;}
+        if(argc!=(dump ? 3:2)){std::fputs("Usage: vitasx2_host --gif-selftest|--gif-smoke|--gif-ppm FILE|--gif-packed-smoke|--gif-packed-ppm FILE|--gif-reglist-smoke|--gif-reglist-ppm FILE|--gif-triangle-smoke|--gif-triangle-ppm FILE|--gif-gouraud-smoke|--gif-gouraud-ppm FILE\n",stderr);return 1;}
         if(!std::strcmp(argv[1],"--gif-selftest"))return gif_self_tests(cpu,print_line,nullptr) ? 0:1;
         auto device=std::make_shared<GifGs>();
-        const bool ok=triangle ? gif_triangle_smoke(cpu,device,print_line,nullptr):reglist ? gif_reglist_smoke(cpu,device,print_line,nullptr):packed ? gif_packed_smoke(cpu,device,print_line,nullptr):gif_smoke(cpu,device,print_line,nullptr);
+        const bool ok=gouraud ? gif_gouraud_smoke(cpu,device,print_line,nullptr):triangle ? gif_triangle_smoke(cpu,device,print_line,nullptr):reglist ? gif_reglist_smoke(cpu,device,print_line,nullptr):packed ? gif_packed_smoke(cpu,device,print_line,nullptr):gif_smoke(cpu,device,print_line,nullptr);
         if(!ok)return 1;
         if(dump){FILE* fp=std::fopen(argv[2],"wb");if(!fp)return 1;
             bool ok=std::fprintf(fp,"P6\n64 64\n255\n")>0;

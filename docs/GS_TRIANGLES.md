@@ -5,6 +5,10 @@ point=0 and sprite=6. The PRIM wire descriptor remains 0; value 3 is a primitive
 selection, not a newly supported GIF descriptor. PACKED PRE and direct/raw
 PRIM paths accept 0/3/6 with the same strict attribute-bit validation.
 
+Version 0.37.0 adds optional IIP shading in GS_GOURAUD.md. This page
+retains the original flat policy and reference; that 0.36.0 guest is now
+confirmed by the supplied log/photo (hash 9d9cc0c5).
+
 ## Assembly and raster policy
 
 Three accepted XYZ2 writes form one triangle. The first two only save vertices;
@@ -61,7 +65,8 @@ The native PNG is a nearest-neighbor enlargement of the actual host target,
 not a Vita photo: assets/gif-triangles-0.36.0.png. LEFT expects GIF TRIANGLE
 SMOKE PASS and yellow/blue/pink triangles with one cyan point. Host options:
 --gif-triangle-smoke and --gif-triangle-ppm FILE. All previous probes remain.
-The new triangle path still needs physical Vita execution/display testing.
+The 0.36.0 flat path is confirmed; the new 0.37.0 Gouraud path still needs
+physical testing. The flat host command/image remain available.
 
 24 new GIF groups bring GIF to 80/80; EE=370, IOP=168, SIF=64, DMA=56,
 CTest=46. Checks include all six vertex permutations and right-triangle

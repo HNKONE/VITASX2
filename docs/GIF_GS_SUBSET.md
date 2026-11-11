@@ -1,4 +1,4 @@
-# Selected GIF/GS graphics probe in 0.36.0
+# Selected GIF/GS graphics probe in 0.37.0
 
 This is an original, bounded graphics lab: EE SQ -> selected GIF PACKED/REGLIST registers ->
 selected GS state -> a fixed 64x64 RGBA software target. It is not a full GS,
@@ -24,7 +24,7 @@ NLOOP uses bits 0..14, EOP bit 15, NREG bits 60..63 (zero means 16).
 FLG=PACKED (0) supports PRIM(0), RGBA(1), XYZ2(5), A+D(E), NOP(F).
 FLG=REGLIST (1) supports raw 64-bit PRIM(0), RGBAQ(1), XYZ2(5), NOP(F),
 two values per quadword; final odd high half is padding. Other modes reject.
-Reserved fields and unused descriptor nibbles must be zero. In PACKED, PRE may apply selected PRIM 0/3/6
+Reserved fields and unused descriptor nibbles must be zero. In PACKED, PRE may apply selected PRIM 0/3/6 or triangle IIP=0x0b
 only after the header validates and only for nonzero NLOOP. Non-PRE PRIM bits
 must remain zero. REGLIST ignores PRE and header PRIM bits. Descriptor index
 advances per accepted register value and wraps at NREG, including between the
@@ -45,7 +45,7 @@ DMA/path arbitration, FIFO fullness/backpressure or hardware transfer timing.
 
 | A+D register | Selected behavior |
 |---|---|
-| PRIM 00 | 0=point, 3=flat triangle list, 6=sprite; other bits reject; clears pending vertices |
+| PRIM 00 | 0=point, 3=triangle list (IIP optional), 6=sprite; other bits reject; clears pending vertices |
 | RGBAQ 01 | Raw RGBA bytes, Q retained but unused |
 | XYZ2 05 | 12.4 XY must be integer-aligned; Z=0; kick point/sprite/triangle vertex |
 | NOP 0f | Accepted without changing drawing state |
@@ -54,15 +54,16 @@ DMA/path arbitration, FIFO fullness/backpressure or hardware transfer timing.
 | TEST_1 47 | Zero only, all tests disabled |
 | FRAME_1 4c | FBP=0, FBW=1, PSMCT32; upper FBMSK preserves destination bits |
 
-Other addresses/fields reject. There are no textures, interpolation, strips/fans,
+Other addresses/fields reject. There are no textures, perspective interpolation, strips/fans,
 alpha/depth/stencil tests, blending or GS IRQ registers. Sprites are integer
 half-open rectangles between two vertices, flat current color at the second
 vertex. Coordinates are clipped to target/scissor before writes. Each drawing
 command performs at most 4096 pixel writes. Pixels store R in bits 0..7,
 G 8..15, B 16..23, A 24..31; alpha is copied raw. This is an explicit lab
 raster policy, without GS subpixel/VRAM layout/dither/scanout accuracy claims.
-Triangles use three vertices and current third-vertex color; their integer
-pixel-center edge policy is detailed in GS_TRIANGLES.md. Reset initializes opaque black, a full-target scissor and the selected frame.
+Triangles use three vertices and current third-vertex color when flat;
+IIP stores per-vertex RGBA and interpolates as described in GS_GOURAUD.md.
+Their integer pixel-center edge policy is detailed in GS_TRIANGLES.md. Reset initializes opaque black, a full-target scissor and the selected frame.
 
 ## Original guest probe and display
 
@@ -77,23 +78,24 @@ checked against an independent coordinate/color reference. FNV-1a over RGBA
 bytes in row order is e806e93d. Test preview is a nearest-neighbor enlargement
 of the actual host framebuffer, not a Vita screenshot.
 
-LEFT on Vita now sends the mixed PACKED/REGLIST probe via GS_TRIANGLES.md,
+LEFT on Vita now sends the mixed PACKED/REGLIST probe via GS_GOURAUD.md,
 gets the current native display framebuffer
 and copies the target at 4x scale to a 256x256 area. GIF DISPLAY READY means
 the blit was submitted; actual console display still requires device testing.
-In 0.36.0 expect yellow/blue/pink triangles and one cyan point. The old
+In 0.37.0 expect three color-gradient triangles and one cyan point. The old
 red/green/blue/yellow A+D and orange/purple/teal/white PACKED images were
 confirmed by supplied Vita photos. REGLIST 0.32.0 is also confirmed;
 normal DMA 0.33.0 is also confirmed. The 0.34.0 four-tag chain is also
 confirmed. The 0.35.0 nested CALL/RET transport is also confirmed;
-new triangles in 0.36.0 await device testing.
+flat triangles in 0.36.0 are also confirmed. New Gouraud triangles in
+0.37.0 await device testing.
 CROSS/CIRCLE/other normal controls replace the demo screen; START exits.
 
 Host: --gif-selftest, --gif-smoke, --gif-ppm FILE. The PPM exports native
 64x64 RGB after the same guest probe, without changing graphics state.
 The newer --gif-packed-smoke/--gif-packed-ppm and --gif-reglist-smoke/--gif-reglist-ppm
 select their respective retained guest probes.
-80 GIF groups are separate from EE=370, IOP=168, SIF=64 and DMA=56; CTest=46.
+104 GIF groups are separate from EE=370, IOP=168, SIF=64 and DMA=56; CTest=47.
 Tests cover all register/packet boundaries, NREG=16, malformed data atomicity,
 SCISSOR/offset/mask/coverage, SQ aliases/lane/slot behavior, ownership/reset,
 public step/budgets 1..32 and independent pixel/verifier negative controls.

@@ -40,6 +40,7 @@ private:
     bool write_register(u8 address,u64 value);
     bool write_packed(unsigned descriptor,u64 low,u64 high);
     void pixel(int x,int y);
+    void pixel(int x,int y,u32 rgba);
     void triangle(int x,int y);
     std::array<u32,width*height> pixels_{};
     std::array<u64,128> regs_{};
@@ -50,6 +51,7 @@ private:
     bool eop_=false,open_=false;
     unsigned pending_=0;
     int first_x_=0,first_y_=0,second_x_=0,second_y_=0;
+    u32 first_color_=0,second_color_=0;
     u64 qwords_=0,tags_=0,packets_=0,writes_=0,vertices_=0,primitives_=0,pixel_writes_=0;
     u64 ad_writes_=0,pre_updates_=0;
     u64 reglist_writes_=0;

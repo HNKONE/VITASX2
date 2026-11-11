@@ -61,7 +61,7 @@ build-host/vitasx2_host --iop-elf path/to/program.elf
 
 24 parser/memory groups bring IOP to 168; 12 native file cases and five CLI
 cases cover filesystem rejection, fixture equality, ownership and a bounded
-infinite guest loop. After the GIF/GS additions CTest has 46 cases; EE=370, SIF=64 and GIF=80
+infinite guest loop. After the GIF/GS additions CTest has 47 cases; EE=370, SIF=64 and GIF=104
 remain separate.
 ASan/UBSan are enabled in host CI. The generator and independent C++ fixture
 are compared byte for byte in the file suite.

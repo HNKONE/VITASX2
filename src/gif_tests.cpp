@@ -194,7 +194,8 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     const auto packed=gif_packed_tests(c,d,emit,context,total);passed+=packed.passed;total+=packed.total;
     const auto reglist=gif_reglist_tests(c,d,emit,context,total);passed+=reglist.passed;total+=reglist.total;
     const auto triangles=gif_triangle_tests(c,d,emit,context,total);passed+=triangles.passed;total+=triangles.total;
+    const auto gouraud=gif_gouraud_tests(c,d,emit,context,total);passed+=gouraud.passed;total+=gouraud.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"GIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS":"FAIL");emit(context,summary);
-    return passed==total && total==80;
+    return passed==total && total==104;
 }
 } // namespace vitasx2

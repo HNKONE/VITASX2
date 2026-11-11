@@ -20,4 +20,8 @@ TestStats gif_triangle_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit 
 bool prepare_gif_triangle_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,const std::shared_ptr<class GifDma>& dma);
 bool verify_gif_triangle_smoke(const Cpu& cpu,const GifGs& device,const class GifDma& dma);
 bool gif_triangle_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
+TestStats gif_gouraud_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context,unsigned first_index);
+bool prepare_gif_gouraud_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,const std::shared_ptr<GifDma>& dma);
+bool verify_gif_gouraud_smoke(const Cpu& cpu,const GifGs& device,const GifDma& dma);
+bool gif_gouraud_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
 } // namespace vitasx2

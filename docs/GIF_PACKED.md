@@ -5,7 +5,8 @@ formats and tag sequencing so the guest can mix direct registers and A+D,
 without turning the graphics lab into a full GS or game renderer.
 
 Version 0.36.0 additionally accepts PRIM/PRE value 3 for the independent
-integer triangle lists in GS_TRIANGLES.md. Original packed wire probes remain.
+integer triangle lists in GS_TRIANGLES.md. Version 0.37.0 also accepts triangle IIP (PRIM value 0x0b) in GS_GOURAUD.md.
+Original packed wire probes remain.
 
 ## Headers and payloads
 
@@ -61,8 +62,8 @@ Old --gif-smoke
 and --gif-ppm retain that first reference (hash e806e93d). New host options:
 --gif-packed-smoke, --gif-packed-ppm FILE. Per-file test outputs are retained.
 
-In 0.31.0, 16 extra groups bring GIF to 40; CTest=40. Current 0.36.0 totals
-are DMA=56, GIF=80, CTest=46, EE=370, IOP=168, SIF=64. PACKED coverage
+In 0.31.0, 16 extra groups bring GIF to 40; CTest=40. Current 0.37.0 totals
+are DMA=56, GIF=104, CTest=47, EE=370, IOP=168, SIF=64. PACKED coverage
 includes mixed cycles, PRE atomicity/zero loops, all RGBA lane bytes, Q,
 reserved fields, XYZ boundaries/ADC rejection, NOP, paused cycles/reset,
 CPU SQ alias/slot behavior, public step/budgets 1..32 and verifier negatives.

@@ -295,3 +295,14 @@ The nested DMA packet, coordinate-inequality image oracle and triangle tests
 are separately written. Integer coverage is a lab policy, not hardware GS
 subpixel accuracy. The supplied 0.35.0 photo/log were inspected, not copied
 into the repository. The new native PNG comes from the actual host target.
+
+
+## Selected Gouraud shading in 0.37.0
+
+Pinned GS/GSRegs.h defines triangle PRIM and IIP bit 3 plus RGBAQ fields.
+The vertex-color cache, integer barycentric RGBA/floor policy and shader
+are separately written; no upstream shader/rasterizer or new dependency is
+imported. Closed-form coordinate/color references, nested guest, tests and
+native image are original. This deterministic lab policy does not claim
+hardware GS interpolation/subpixel accuracy. Supplied 0.36.0 photo/log were
+inspected, not copied into the repository.

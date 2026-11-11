@@ -67,7 +67,7 @@ the prior four-tag chain; the nested guest is now confirmed by the supplied 0.35
 (hash 592cff65, peak=2, final empty stack). Version 0.36.0 LEFT uses
 the new GS_TRIANGLES.md packet through the same nested transport.
 Host --gif-callret-smoke is added; all five earlier graphics smoke commands
-remain. DMA SELFTEST is 56/56, EE=370, IOP=168, SIF=64, GIF=56, CTest=45 in 0.35.0. Current 0.36.0 totals are GIF=80/CTest=46.
+remain. DMA SELFTEST is 56/56, EE=370, IOP=168, SIF=64, GIF=56, CTest=45 in 0.35.0. Current 0.37.0 totals are GIF=104/CTest=47.
 The 16 new groups cover nested/inline returns, early termination, empty RET,
 source/field/ASR bus rules, overflow and late rollback/retry, invalid returns,
 tag limits, lifecycle/source preservation, CPU slots, public step/budgets

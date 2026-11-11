@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.37.0 — 2026-11-11
+
+- Add triangle IIP (PRIM register 0x0b), captured per-vertex RGBA and integer
+  barycentric shading. Winding swaps position/color pairs; each channel uses
+  exact 64-bit weighted sum and floor division at pixel centers. Q is unused;
+  pixel shading does not change GS registers. Flat mode remains separate.
+- Preserve coverage, masks/clipping and 4096-write bound. Pending colors obey
+  PRIM/PRE/reset/retry lifecycle and REGLIST/DMA transaction policy.
+- LEFT sends a new 23-quadword gradient packet through nested CALL/RET:
+  18 instructions/seven DMAtags/peak=2, GIF three tags/30 values (9 AD/21 RL),
+  12 vertices/five primitives/5125 pixel writes. All 4096 pixels match separate
+  coordinate/color formulas, hash 5f02d925. Add Gouraud smoke/PPM and PNG.
+- Add 24 GIF groups (104 total), one CTest case (47 total): wire paths,
+  independent RGB/alpha formulas, permutations/colors, constant equivalence,
+  Q/cache/register preservation, all lane bytes, floor, continuous edges,
+  clipping/masks, lifecycle and transactions, full frame/step/budgets/negatives.
+  Update the old flat rejection case because triangle IIP is now supported.
+  EE=370, IOP=168, SIF=64, DMA=56 unchanged; all prior image probes retained.
+- VPK 03.70, title HNKVITA02, log test-0.37.0.log. Preserve prior releases,
+  images and payloads. No textures/perspective, depth/blending, strips/fans,
+  full GS VRAM/scanout, new DMA timing/IRQ or game boot added.
+
+Device feedback for 0.36.0: exact 370 EE / 168 IOP / 64 SIF / 80 GIF / 56 DMA
+host matches; all 17 EE ELF/IOP ELF/boot/smoke tests pass. Flat triangle guest
+matches host: 20 quadwords, 12 vertices/5125 writes, hash 9d9cc0c5. Photo
+confirms triangle shapes and cyan point. EE median 4.130 MIPS (242154 us),
+range 4.127–4.134 (241886–242282 us), about -0.05% from 0.35.0.
+Version 0.37.0 awaits Vita Gouraud testing.
+
+
 ## 0.36.0 — 2026-11-11
 
 - Add selected flat PRIM=3 triangles through A+D/direct PACKED/REGLIST/PRE.
@@ -28,7 +58,7 @@ host matches; all 17 EE ELF/IOP ELF/boot/smoke tests pass. Nested CALL/RET
 matches host: 18 instructions, seven tags/16 quadwords, peak=2/final empty
 stack, hash 592cff65. Photo confirms rectangle placement and cyan point.
 EE median 4.132 MIPS (242042 us), range 4.123–4.137 (241744–242525 us),
-about -0.04% from 0.34.0. Version 0.36.0 awaits Vita triangle testing.
+about -0.04% from 0.34.0. Version 0.36.0 device/photo results are recorded above.
 
 
 ## 0.35.0 — 2026-11-11
