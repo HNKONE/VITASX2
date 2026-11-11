@@ -98,7 +98,9 @@ c8081bf5d63b1b83b77112632e1113a25b81058c, GS/GSRegs.h CLAMP layout,
 GS/Renderers/SW/GSRendererSW.cpp WMS/WMT setup and GSDrawScanline.cpp
 repeat/clamp operations. The bounded scalar implementation is separately
 written; no upstream renderer/SIMD routine is imported. Incoming 0.46.0
-log/photo confirm the preceding release. Physical 0.47.0 testing is pending.
+log/photo confirmed the preceding release. The subsequent 0.47.0 device
+log/photo confirm this scene, all hashes and regression groups.
+[GS_FRACTIONAL_UV.md](GS_FRACTIONAL_UV.md) documents the 0.48.0 extension.
 This does not add shared/swizzled VRAM, fractional or perspective UV,
 textured triangles, palettes, filtering/mipmaps, full GS raster precision,
 JIT, BIOS or PS2 game boot. The prior Vita SCE link-gap fix remains.

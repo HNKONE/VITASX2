@@ -270,7 +270,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
     switch(address) {
     case 0:{const u64 base=value&~u64(0x40);return base==0x116 || base<=6 || (base>=9 && base<=13);}
     case 1:case 0x0f:return true;
-    case 3:return !(value&~u64(0x3fff3fff)) && !(value&0x000f000fULL);
+    case 3:return !(value&~u64(0x3fff3fff));
     case 6:return (value&~(u64(7)<<34))==(texture_config&~(u64(3)<<35));
     case 8:{
         if(value>>44)return false;
@@ -332,7 +332,7 @@ void GifGs::vertex(u64 value,bool skip) {
     const u32 z=u32(value>>32);
     ++vertices_;
     if((regs_[0]&7)==0){if(skip)++skipped_primitives_;else pixel(x,y,u32(regs_[1]),z);++primitives_;}
-    else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);first_z_=z;first_u_=unsigned(regs_[3]&0x3fff)/16;first_v_=unsigned((regs_[3]>>16)&0x3fff)/16;pending_=1;}
+    else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);first_z_=z;first_u_=unsigned(regs_[3]&0x3fff);first_v_=unsigned((regs_[3]>>16)&0x3fff);pending_=1;}
     else if((regs_[0]&7)==1 || (regs_[0]&7)==2){
         if(skip)++skipped_primitives_;else line(x,y,z);
         ++primitives_;
@@ -356,19 +356,20 @@ void GifGs::vertex(u64 value,bool skip) {
         }
     }
     else {
-        // Integer, flat untextured sprite; upper edge excluded. Clamp
+        // Integer XY, flat sprites; upper edge excluded. Clamp
         // before loops so even extreme input performs at most 4096 writes.
         const int x0=std::max(0,std::min(first_x_,x)),x1=std::min(int(width),std::max(first_x_,x));
         const int y0=std::max(0,std::min(first_y_,y)),y1=std::min(int(height),std::max(first_y_,y));
         if(skip)++skipped_primitives_;
         else for(int yy=y0;yy<y1;++yy)for(int xx=x0;xx<x1;++xx){
             if(!(regs_[0]&0x10)){pixel(xx,yy,u32(regs_[1]),z);continue;}
-            const int u=int(regs_[3]&0x3fff)/16,v=int((regs_[3]>>16)&0x3fff)/16;
-            // Pixel-center affine UV in the original, unclipped rectangle.
+            const int u=int(regs_[3]&0x3fff),v=int((regs_[3]>>16)&0x3fff);
+            // Keep all 10.4 endpoint bits until pixel-center interpolation.
+            // Divide by 16 only with the final floor to a nearest texel.
             // Inside a nonempty sprite, numerator/denominator have equal
             // signs, so integer division floors the nonnegative coordinate.
-            const int uu=int((s64(first_u_)*2*(x-first_x_)+s64(u-int(first_u_))*(2*xx+1-2*first_x_))/(s64(2)*(x-first_x_)));
-            const int vv=int((s64(first_v_)*2*(y-first_y_)+s64(v-int(first_v_))*(2*yy+1-2*first_y_))/(s64(2)*(y-first_y_)));
+            const int uu=int((s64(first_u_)*2*(x-first_x_)+s64(u-int(first_u_))*(2*xx+1-2*first_x_))/(s64(32)*(x-first_x_)));
+            const int vv=int((s64(first_v_)*2*(y-first_y_)+s64(v-int(first_v_))*(2*yy+1-2*first_y_))/(s64(32)*(y-first_y_)));
             pixel(xx,yy,u32(regs_[1]),z,uu,vv);
         }
         pending_=0;++primitives_;
