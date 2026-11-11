@@ -7,15 +7,16 @@ namespace {
 constexpr u64 texture_config=u64(128)|(u64(1)<<14)|(u64(6)<<26)|(u64(6)<<30)|(u64(1)<<35);
 constexpr u64 upload_config=(u64(128)<<32)|(u64(1)<<48);
 unsigned texture_axis(int coordinate,unsigned mode,unsigned minimum,unsigned maximum){
-    // UV remains nonnegative in the selected integer sprite profile.
+    // Bilinear half-texel adjustment can produce a -1 neighbor.
     const unsigned c=unsigned(coordinate);
     switch(mode){
     case 0:return c&63; // REPEAT: fixed TW/TH=6.
-    case 1:return std::min(c,63u); // CLAMP.
-    case 2:return std::clamp(c,minimum,maximum); // REGION_CLAMP.
+    case 1:return unsigned(std::clamp(coordinate,0,63)); // CLAMP.
+    case 2:return unsigned(std::clamp(coordinate,int(minimum),int(maximum))); // REGION_CLAMP.
     default:return (c&minimum)|maximum; // REGION_REPEAT: AND mask / OR fix.
     }
 }
+int floor16(int value){return value>=0 ? value/16:-((-value+15)/16);}
 }
 bool GifGs::port(u32 address) {
     if(address>=0x80000000u && address<0xc0000000u)address &= 0x1fffffffu;
@@ -118,15 +119,33 @@ bool GifGs::write_packed(unsigned descriptor,u64 low,u64 high) {
     default:return false;
     }
 }
+u32 GifGs::sample_texture(int u,int v) const {
+    const u64 clamp=regs_[8];
+    const auto fetch=[&](int x,int y){
+        const unsigned tu=texture_axis(x,unsigned(clamp&3),unsigned((clamp>>4)&1023),unsigned((clamp>>14)&1023));
+        const unsigned tv=texture_axis(y,unsigned((clamp>>2)&3),unsigned((clamp>>24)&1023),unsigned((clamp>>34)&1023));
+        return texture_[tv*width+tu];
+    };
+    if(!regs_[0x14])return fetch(u/16,v/16);
+    // Equal base-level min/mag linear profile. Shift half a texel, select
+    // four independently addressed neighbors, then floor U before V.
+    const int x=floor16(u-8),y=floor16(v-8);
+    const unsigned fu=unsigned(u-8-x*16),fv=unsigned(v-8-y*16);
+    const u32 a=fetch(x,y),b=fetch(x+1,y),c=fetch(x,y+1),d=fetch(x+1,y+1);
+    u32 out=0;
+    for(unsigned shift=0;shift<32;shift+=8){
+        const unsigned top=((16-fu)*((a>>shift)&255)+fu*((b>>shift)&255))/16;
+        const unsigned bottom=((16-fu)*((c>>shift)&255)+fu*((d>>shift)&255))/16;
+        out|=(((16-fv)*top+fv*bottom)/16)<<shift;
+    }
+    return out;
+}
 void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v) {
     const u64 scissor=regs_[0x40];
     if(x<0 || y<0 || x>=int(width) || y>=int(height) || x<int(scissor&0x7ff) || x>int((scissor>>16)&0x7ff)
         || y<int((scissor>>32)&0x7ff) || y>int((scissor>>48)&0x7ff))return;
     if(regs_[0]&0x10){
-        const u64 clamp=regs_[8];
-        const unsigned tu=texture_axis(u,unsigned(clamp&3),unsigned((clamp>>4)&1023),unsigned((clamp>>14)&1023));
-        const unsigned tv=texture_axis(v,unsigned((clamp>>2)&3),unsigned((clamp>>24)&1023),unsigned((clamp>>34)&1023));
-        const u32 texel=texture_[tv*width+tu];
+        const u32 texel=sample_texture(u,v);
         const unsigned tfx=unsigned((regs_[6]>>35)&3),va=rgba>>24,ta=texel>>24;
         const bool tcc=(regs_[6]&(u64(1)<<34))!=0;
         unsigned alpha=va;
@@ -283,7 +302,8 @@ bool GifGs::valid_register(u8 address,u64 value) {
         }
         return true;
     }
-    case 0x14:case 0x3f:return value==0; // Nearest base level; no texture cache.
+    case 0x14:return value==0 || value==0x60; // Equal min/mag nearest or linear; base level only.
+    case 0x3f:return value==0; // No texture cache.
     case 0x18:return !(value&~0x0000ffff0000ffffULL) && !(value&0x0000000f0000000fULL);
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
     case 0x42:return !(value&~0x000000ff000000ffULL) && (value&3)!=3 && ((value>>2)&3)!=3 && ((value>>4)&3)!=3 && ((value>>6)&3)!=3;
@@ -365,11 +385,12 @@ void GifGs::vertex(u64 value,bool skip) {
             if(!(regs_[0]&0x10)){pixel(xx,yy,u32(regs_[1]),z);continue;}
             const int u=int(regs_[3]&0x3fff),v=int((regs_[3]>>16)&0x3fff);
             // Keep all 10.4 endpoint bits until pixel-center interpolation.
-            // Divide by 16 only with the final floor to a nearest texel.
+            // Quantize to 10.4 after interpolation; the sampler then selects
+            // nearest or four-bit bilinear weights. Nearest floors are exact.
             // Inside a nonempty sprite, numerator/denominator have equal
             // signs, so integer division floors the nonnegative coordinate.
-            const int uu=int((s64(first_u_)*2*(x-first_x_)+s64(u-int(first_u_))*(2*xx+1-2*first_x_))/(s64(32)*(x-first_x_)));
-            const int vv=int((s64(first_v_)*2*(y-first_y_)+s64(v-int(first_v_))*(2*yy+1-2*first_y_))/(s64(32)*(y-first_y_)));
+            const int uu=int((s64(first_u_)*2*(x-first_x_)+s64(u-int(first_u_))*(2*xx+1-2*first_x_))/(s64(2)*(x-first_x_)));
+            const int vv=int((s64(first_v_)*2*(y-first_y_)+s64(v-int(first_v_))*(2*yy+1-2*first_y_))/(s64(2)*(y-first_y_)));
             pixel(xx,yy,u32(regs_[1]),z,uu,vv);
         }
         pending_=0;++primitives_;

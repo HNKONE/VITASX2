@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.49.0 — 2026-11-11
+
+- Add selected TEX1_1=0x60 (equal base-level min/mag linear) alongside
+  nearest=0. Preserve 10.4 interpolation, subtract half a texel, address
+  four neighbors independently and floor horizontal before vertical
+  interpolation with four-bit weights for all RGBA channels. Handle
+  negative/upper neighbors through existing repeat/region/clamp modes.
+  Filtered RGBA enters the prior TFX/alpha/depth/blend/mask path.
+- LEFT compares nearest above and bilinear below for four quarter-texel
+  phases, plus a cyan point. 18 instructions, seven DMA tags/147 quadwords,
+  four GIF tags/80 values, 64 IMAGE payloads/256 texels/one upload,
+  1920 logical samples, 6017 color/Z writes, no blends. Independent full
+  color/Z/texture oracles: 5dad651d/b64de9a1/bef5cd25.
+- Add 27 groups: GIF 429/429, CTest 59/59 with ASan/UBSan. Exhaust every
+  65536 byte pair and all 16 weights on each axis (2097152 samples),
+  asymmetric 2D weights, staged-rounding literals, negative/upper edges
+  in all address modes, clipping/reversal/state/reset, TFX/alpha/Z,
+  live uploads, transactions/budgets and damaged verifiers. All prior
+  nearest scenes, exact targets/counts and original fixtures remain.
+- Incoming physical 0.48.0 log/photo pass GIF 402, EE 370, IOP 168,
+  SIF 64, DMA 56, all ELF/boot/smoke probes and three hashes. EE median
+  242292 us (4.127 guest MIPS), -33 us: no material speed change.
+  Physical 0.49.0 execution remains pending.
+
 ## 0.48.0 — 2026-11-11
 
 - Accept complete unsigned 10.4 UV through A+D/PACKED/REGLIST. Cache

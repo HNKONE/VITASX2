@@ -160,7 +160,7 @@ TestStats gif_uv_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* co
     check("Fractional UV keeps original XYOFFSET/scissor mapping and reversed screen directions",clipped);
     bool strict=true;g->reset();ad(*g,0,0x116);ad(*g,3,uv(15,15));for(unsigned reg:{0u,5u,0x14u}){g->push(tag(),0xe);before=state(*g);const u64 bad=reg==0 ? 0x16:reg==5 ? xyz(0,0)|1:1;
         strict &= !g->push(bad,reg) && state(*g)==before && g->push(reg==0 ? 0x116:reg==5 ? xyz(0,0):0,reg);}
-    check("Fractional UV does not enable fractional XY, STQ primitives or non-nearest TEX1",strict);
+    check("Fractional UV retains strict fractional XY, STQ and unsupported TEX1 profile rejection",strict);
     bool alpha=true;for(unsigned a:{15u,16u}){g->reset();upload(*g,0,0,64,64,surface());ad(*g,0,0x156);ad(*g,0x47,1|(5<<1)|(128<<4));ad(*g,0x49,1);ad(*g,0x4a,1);rectangle(*g,0,0,1,1,a,0,a+1,0);const bool pass=a==16;
         alpha &= g->texture_samples()==1 && g->pixel_writes()==unsigned(pass) && g->blended_pixels()==unsigned(pass) && g->pixels()[0]==(pass ? encoded(1,0):0xff000000u);}
     check("Fractional nearest selection determines ATST/PABE alpha before FBA",alpha);
