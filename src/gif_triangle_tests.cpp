@@ -145,8 +145,8 @@ TestStats gif_triangle_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,vo
     vertex(*g,2,2);vertex(*g,10,2);pre &= g->push(tag(1,1,0,true,true,3),5) && !g->pending_vertices() && g->push(u64(2*16)|(u64(2*16)<<32),0) && g->pending_vertices()==1 && g->pre_updates()==1;
     check("PACKED PRE supports triangle mode, clears pending state only on a nonempty tag",pre);
 
-    bool flags=true;for(u64 bad:{u64(1),u64(2),u64(7),u64(3|0x40),u64(3|16),u64(3|0x200)}){fresh();vertex(*g,2,2);vertex(*g,10,2);g->push(tag(),0xe);auto s=state(*g);flags &= !g->push(bad,0) && state(*g)==s;}
-    check("Lines and texture/blend/context bits remain explicitly unsupported",flags);
+    bool flags=true;for(u64 bad:{u64(7),u64(8),u64(14),u64(3|0x40),u64(3|16),u64(3|0x200)}){fresh();vertex(*g,2,2);vertex(*g,10,2);g->push(tag(),0xe);auto s=state(*g);flags &= !g->push(bad,0) && state(*g)==s;}
+    check("Reserved/IIP point/sprite and texture/blend/context bits remain unsupported",flags);
 
     prepare_gif_triangle_smoke(c,g,d);c.run(1000);
     check("Nested DMA guest draws the full independent three-triangle reference image",verify_gif_triangle_smoke(c,*g,*d));

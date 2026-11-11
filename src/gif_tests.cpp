@@ -112,7 +112,7 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     bool retry=!d->push(0,0x100) && device_state(*d)==partial && !d->push(0,0x60) && device_state(*d)==partial;
     check("Bad A+D address/high bits preserve the valid prefix and allow a retry",retry && d->push(0,0xf) && d->writes()==2 && d->packets()==1);
 
-    bool regs=true;for(const auto& pair:std::vector<std::pair<u64,u64>>{{1,0},{7,0},{0x10010,0},{1,0x47},{0,0x4c},{0x20000,0x4c},
+    bool regs=true;for(const auto& pair:std::vector<std::pair<u64,u64>>{{8,0},{7,0},{0x10010,0},{1,0x47},{0,0x4c},{0x20000,0x4c},
         {1,0x18},{u64(1)<<16,0x18},{u64(1)<<11,0x40},{u64(1)<<32,5},{1,5},{0,0x19}}) {
         d->reset();d->push(tag(),0xe);const auto before=device_state(*d);regs &= !d->push(pair.first,pair.second) && device_state(*d)==before;
     }
@@ -197,7 +197,8 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     const auto gouraud=gif_gouraud_tests(c,d,emit,context,total);passed+=gouraud.passed;total+=gouraud.total;
     const auto strips=gif_strip_fan_tests(c,d,emit,context,total);passed+=strips.passed;total+=strips.total;
     const auto adc=gif_adc_tests(c,d,emit,context,total);passed+=adc.passed;total+=adc.total;
+    const auto lines=gif_line_tests(c,d,emit,context,total);passed+=lines.passed;total+=lines.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"GIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS":"FAIL");emit(context,summary);
-    return passed==total && total==152;
+    return passed==total && total==176;
 }
 } // namespace vitasx2

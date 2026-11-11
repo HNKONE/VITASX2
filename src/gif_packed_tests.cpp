@@ -98,7 +98,7 @@ TestStats gif_packed_tests(Cpu& c,const std::shared_ptr<GifGs>& d,Emit emit,void
 
     bool atomic=true;for(u64 bad_desc:{u64(2),u64(0x25)}){d->reset();ad(*d,0,6);ad(*d,5,raw_xy(1,1));const auto before=device_state(*d);
         atomic &= !d->push(tag(1,1,true,true,0),bad_desc) && device_state(*d)==before;}
-    for(unsigned prim:{1u,7u,0x10u,0x200u}){d->reset();const auto before=device_state(*d);atomic &= !d->push(tag(1,1,true,true,prim),0xe) && device_state(*d)==before;}
+    for(unsigned prim:{8u,7u,0x10u,0x200u}){d->reset();const auto before=device_state(*d);atomic &= !d->push(tag(1,1,true,true,prim),0xe) && device_state(*d)==before;}
     check("A bad descriptor or PRE primitive rejects the whole tag before GS or vertex changes",atomic);
 
     bool colors=true;for(unsigned lane=0;lane<4;++lane)for(unsigned byte=0;byte<256;++byte){d->reset();const u32 color=0x807f01ffu^(u32(byte)<<(8*lane));

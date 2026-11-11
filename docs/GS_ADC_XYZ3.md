@@ -91,4 +91,6 @@ rollback/retry, guest SQ in a delay slot, nested failure, zero/stopped work,
 step/budgets 1..20 and deliberate verifier failures.
 
 The pinned VitaSDK builds package 03.90/HNKVITA02. Physical execution of
-0.39.0 is pending; the supplied 0.38.0 log/photo confirm the prior release.
+0.39.0 is confirmed by the supplied log/photo: all groups pass, skip=4,
+6089 writes/fde0f58d, separate gradient panels. The new 0.40.0 line path
+still needs physical testing; see GS_LINES.md.

@@ -331,3 +331,16 @@ strict zero-Z/integer-XY profile, canonical diagnostic latch, skip counter,
 transaction tests, original nested packet and direct image oracle are
 separately written. The supplied 0.38.0 log/photo were inspected and
 summarized, not copied into the repository. Raster/VRAM/game limits remain.
+
+
+## Selected integer lines in 0.40.0
+
+PCSX2 revision 8253ca6ca3508347b09bae31112be734214127b6,
+GS/GSRegs.h primitive/IIP definitions and GS/GSState.cpp VertexKick
+line-list/line-strip index and skip advancement informed the assembly
+extension. No upstream renderer/rasterizer/shader function or dependency is
+imported. The max-axis integer nearest-displacement half-open line policy,
+RGBA floor interpolation, half-cell inequality tests, original guest and
+coordinate-formula image oracle are separately written lab code. This does
+not claim GS diamond-exit/subpixel accuracy. The supplied 0.39.0 log/photo
+were inspected and summarized, not copied into the repository.

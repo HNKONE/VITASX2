@@ -118,10 +118,30 @@ void GifGs::triangle(int x,int y) {
         }
     }
 }
+void GifGs::line(int x,int y) {
+    const int dx=x-first_x_,dy=y-first_y_;
+    const unsigned ax=unsigned(dx<0 ? -dx:dx),ay=unsigned(dy<0 ? -dy:dy);
+    const unsigned steps=std::max(ax,ay);
+    if(!steps)return;
+    // Integer lab policy: include the start and exclude the terminal endpoint.
+    // Round the nonnegative minor displacement to nearest, ties away from the
+    // start. Signed direction is applied afterwards; no host float is used.
+    // Integer XY/offset bounds imply at most 8190 iterations and 64 writes.
+    for(unsigned n=0;n<steps;++n){
+        const int xx=first_x_+(dx<0 ? -1:1)*int((u64(ax)*n+steps/2)/steps);
+        const int yy=first_y_+(dy<0 ? -1:1)*int((u64(ay)*n+steps/2)/steps);
+        if(!(regs_[0]&8)){pixel(xx,yy);continue;}
+        u32 rgba=0;const u32 last=u32(regs_[1]);
+        for(unsigned shift=0;shift<32;shift+=8){
+            const u64 sum=u64(steps-n)*((first_color_>>shift)&255)+u64(n)*((last>>shift)&255);
+            rgba|=u32(sum/steps)<<shift;
+        }
+        pixel(xx,yy,rgba);
+    }
+}
 bool GifGs::valid_register(u8 address,u64 value) {
     switch(address) {
-    case 0:return value==0 || value==3 || value==4 || value==5 || value==6
-        || value==11 || value==12 || value==13;
+    case 0:return value<=6 || (value>=9 && value<=13);
     case 1:case 0x0f:return true;
     case 0x18:return !(value&~0x0000ffff0000ffffULL) && !(value&0x0000000f0000000fULL);
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
@@ -153,6 +173,12 @@ void GifGs::vertex(u64 value,bool skip) {
     ++vertices_;
     if(regs_[0]==0){if(skip)++skipped_primitives_;else pixel(x,y);++primitives_;}
     else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);pending_=1;}
+    else if((regs_[0]&7)==1 || (regs_[0]&7)==2){
+        if(skip)++skipped_primitives_;else line(x,y);
+        ++primitives_;
+        if((regs_[0]&7)==1)pending_=0;
+        else {first_x_=x;first_y_=y;first_color_=u32(regs_[1]);}
+    }
     else if((regs_[0]&7)>=3 && (regs_[0]&7)<=5){
         if(pending_==1){second_x_=x;second_y_=y;second_color_=u32(regs_[1]);pending_=2;}
         else {

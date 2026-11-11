@@ -44,6 +44,7 @@ private:
     void pixel(int x,int y);
     void pixel(int x,int y,u32 rgba);
     void triangle(int x,int y);
+    void line(int x,int y);
     std::array<u32,width*height> pixels_{};
     std::array<u64,128> regs_{};
     unsigned remaining_=0;

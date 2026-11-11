@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.40.0 — 2026-11-11
+
+- Add flat/IIP line lists and strips, PRIM=1/2/9/10. Lists consume pairs;
+  strips retain the newest endpoint/RGBA. ADC/XYZ3 suppress the current
+  completion while advancing assembly. Zero-length lines assemble without
+  pixels and still update retained color. PRIM/PRE/reset/retry remain strict.
+- Use an original integer lab raster rule: max-axis steps, nearest integer
+  minor displacement with half ties away from start, start included/end
+  excluded. Floor RGBA interpolation uses the original step parameter.
+  XYOFFSET/SCISSOR/FRAME mask apply; at most 8190 iterations/64 writes per
+  line under the selected coordinate bounds. No GS hardware accuracy claim.
+- LEFT: original nested guest sends 34 quadwords via seven DMAtags in 18
+  instructions, peak=2/final empty stack. Gradient frame, two flat crossing
+  lines, zigzag with one skipped bridge and cyan point; eight GIF tags,
+  37 values (13 AD/1 direct PACKED/23 RL), 18 vertices/13 primitives,
+  skip=1/4361 pixel writes. All 4096 words match independent coordinate
+  formulas, hash 334d53b5. Add line smoke/PPM and native PNG.
+- Add 24 GIF groups (176 total), one CTest case (50 total). Cover wire paths,
+  pair/strip assembly, endpoints, 1089 octant vectors with independent
+  half-cell inequalities, tie vectors, degeneracy, all RGBA byte lanes,
+  gradient directions, clipping/masks/bounds, skip paths, lifecycle, failed
+  REGLIST/DMA retry, guest SQ slots, 64-loop strip, nested rollback,
+  step/budgets and verifier negatives. Adapt three prior rejection groups
+  to still-unsupported PRIM/flags; all older graphics probes retained.
+- VPK 04.00, title HNKVITA02, log test-0.40.0.log. Physical Vita testing
+  pending. No texturing, depth/blending, GS subpixel/VRAM/scanout, new DMA
+  timing/IRQ, JIT or game boot support added.
+
+Device feedback for 0.39.0: EE 370/370, IOP 168/168, SIF 64/64,
+GIF 152/152, DMA 56/56; all 17 EE ELFs, IOP ELF, boot and smoke checks pass.
+ADC/XYZ3 guest matches host: skip=4, 39 quadwords/6089 pixel writes,
+hash fde0f58d. Photo confirms both separate gradient panels and cyan point.
+EE median 4.126 MIPS (242358 us), range 4.123–4.129 (242170–242535 us),
+about -0.10% from 0.38.0 by elapsed median; no material speed change shown.
+
+
 ## 0.39.0 — 2026-11-11
 
 - Accept packed XYZ2 ADC (bit 111) and XYZ3 (descriptor/register 0x0d)
@@ -22,7 +58,7 @@
   guest SQ delay slots, nested rollback, step/budgets and negative verifier.
   Adapt prior ADC/XYZ3 rejection cases to still-unsupported reserved fields.
 - VPK 03.90, title HNKVITA02, log test-0.39.0.log. Prior branches, VPKs and
-  probes retained. Physical Vita testing pending. No texturing, depth/blending,
+  probes retained. Physical Vita testing confirmed above. No texturing, depth/blending,
   GS subpixel/VRAM/scanout, new DMA timing/IRQ, JIT or game boot added.
 
 Device feedback for 0.38.0: EE 370/370, IOP 168/168, SIF 64/64,
