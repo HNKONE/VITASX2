@@ -98,7 +98,7 @@ TestStats gif_chain_tests(Cpu& c,const std::shared_ptr<GifGs>& g,const std::shar
     fresh();put(c,last,tag(4,3));begin(c);auto late=state(*g,*d);bool rollback=!start(c) && state(*g,*d)==late;put(c,last,tag(7,3));
     check("A late bad tag rolls back earlier sprites; corrected RAM retries the request once",rollback && start(c) && d->transfers()==1 && verify_gif_reglist_target(*g));
 
-    fresh();u64 xy=0;c.read(last+48,8,xy);c.write(last+48,8,u64(1)<<32);begin(c);auto bad_payload=state(*g,*d);rollback=!start(c) && state(*g,*d)==bad_payload;c.write(last+48,8,xy);
+    fresh();u64 xy=0;c.read(last+48,8,xy);c.write(last+48,8,u64(1));begin(c);auto bad_payload=state(*g,*d);rollback=!start(c) && state(*g,*d)==bad_payload;c.write(last+48,8,xy);
     check("A final malformed GIF payload rolls back all previous chain tag/data effects",rollback && start(c) && verify_gif_reglist_target(*g));
 
     fresh();put(c,root,tag(2,0,root));begin(c);auto cycle=state(*g,*d);bool limited=!start(c) && state(*g,*d)==cycle;

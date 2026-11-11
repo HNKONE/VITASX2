@@ -122,13 +122,13 @@ TestStats gif_adc_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* c
     bool empty=true;for(unsigned prim:{0u,3u,4u,5u,6u,11u,12u,13u}){g->reset();ad(*g,0,prim);unsigned count=prim==0 ? 1:prim==6 ? 2:3;for(unsigned n=0;n<count;++n)kick(*g,100,100,n+1==count ? 3:4);empty &= g->primitives()==1 && g->skipped_primitives()==1 && !g->pixel_writes();}
     check("Explicit skip counts completed off-target/degenerate primitives without raster work",empty);
 
-    bool bits=true;for(unsigned desc:{5u,13u})for(unsigned half=0;half<2;++half)for(unsigned bit=0;bit<64;++bit){const bool legal=half==0 ? ((bit>=4 && bit<16)||(bit>=36 && bit<48)):bit==47;if(legal)continue;
+    bool bits=true;for(unsigned desc:{5u,13u})for(unsigned half=0;half<2;++half)for(unsigned bit=0;bit<64;++bit){const bool legal=half==0 ? ((bit>=4 && bit<16)||(bit>=36 && bit<48)):(bit<32 || bit==47);if(legal)continue;
         g->reset();g->push(tag(),desc);const auto before=state(*g);Quad bad={0,adc};bad[half]|=u64(1)<<bit;bits &= !push(*g,bad) && state(*g)==before;}
     check("Every unsupported packed XYZ bit still rejects even when drawing is suppressed",bits);
 
-    bool raw=true;for(unsigned wire:{0u,2u})for(u64 bad:{u64(1),u64(1)<<16,u64(1)<<32,adc}){g->reset();g->push(tag(1,1,wire==0 ? 0:1),wire==0 ? 0xe:0xd);const auto before=state(*g);raw &= !g->push(bad,wire==0 ? 0xd:0) && state(*g)==before;}
+    bool raw=true;for(unsigned wire:{0u,2u})for(u64 bad:{u64(1),u64(1)<<16,u64(1)<<17,u64(1)<<1}){g->reset();g->push(tag(1,1,wire==0 ? 0:1),wire==0 ? 0xe:0xd);const auto before=state(*g);raw &= !g->push(bad,wire==0 ? 0xd:0) && state(*g)==before;}
     for(unsigned x:{0u,63u,64u,4095u})for(unsigned y:{0u,63u,64u,4095u}){g->reset();raw &= kick(*g,x,y,0) && g->registers()[5]==xy(x,y) && !g->pixel_writes();}
-    check("Raw XYZ3 keeps integer XY/zero-Z bounds; packed ADC is not a raw register bit",raw);
+    check("Raw XYZ3 keeps integer XY bounds; packed ADC is not a raw register bit",raw);
 
     g->reset();ad(*g,0,12);kick(*g,0,0,0);kick(*g,8,0,2);bool packets=g->pending_vertices()==2 && !g->packet_open();kick(*g,0,8,3);packets &= g->skipped_primitives()==1 && !g->packet_open();kick(*g,8,8);
     check("EOP and mixed wire paths preserve skipped strip prefixes across tags",packets && g->pixel_writes()==36 && g->pending_vertices()==2);
@@ -161,7 +161,7 @@ TestStats gif_adc_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* c
 
     prepare_gif_adc_smoke(c,g,d);c.run(1000);check("Nested ADC/XYZ3 guest matches every analytic pixel and all four skipped primitives",verify_gif_adc_smoke(c,*g,*d));
 
-    prepare_gif_adc_smoke(c,g,d);c.write(last+48,8,u64(1)<<32);c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);const auto before=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==before;c.write(last+48,8,xy(58,60));
+    prepare_gif_adc_smoke(c,g,d);c.write(last+48,8,u64(1));c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);const auto before=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==before;c.write(last+48,8,xy(58,60));
     check("Late nested-DMA failure rolls back suppressed counts, pixels, caches and return stack",atomic && c.write(GifDma::chcr_address,4,0x105) && target(*g));
 
     prepare_gif_adc_smoke(c,g,d);c.run(1000);const auto expected=full(c,*g,*d);bool budgets=true;prepare_gif_adc_smoke(c,g,d);auto initial=state(*g);c.run(0);budgets &= !c.instructions && state(*g)==initial && !d->qwords();c.stop=Stop::Cancelled;auto stopped=full(c,*g,*d);c.step();c.run(1000);budgets &= full(c,*g,*d)==stopped;

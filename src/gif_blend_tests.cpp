@@ -175,7 +175,7 @@ TestStats gif_blend_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void*
 
     prepare_gif_blend_smoke(c,g,d);c.run(1000);check("Nested blend guest matches every independent layered reference pixel and counter",verify_gif_blend_smoke(c,*g,*d));
 
-    prepare_gif_blend_smoke(c,g,d);c.write(last+48,8,u64(1)<<32);c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);before=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==before;c.write(last+48,8,xy(58,60));
+    prepare_gif_blend_smoke(c,g,d);c.write(last+48,8,u64(1));c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);before=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==before;c.write(last+48,8,xy(58,60));
     check("Late nested-DMA failure rolls back blended layers, registers, diagnostics and stack",atomic && c.write(GifDma::chcr_address,4,0x105) && target(*g));
 
     prepare_gif_blend_smoke(c,g,d);c.run(1000);const auto expected=full(c,*g,*d);bool budgets=true;prepare_gif_blend_smoke(c,g,d);auto initial=state(*g);c.run(0);budgets &= !c.instructions && state(*g)==initial && !d->qwords();c.stop=Stop::Cancelled;auto stopped=full(c,*g,*d);c.step();c.run(1000);budgets &= full(c,*g,*d)==stopped;

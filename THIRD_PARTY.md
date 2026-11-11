@@ -384,3 +384,19 @@ strict validation, interaction/transaction tests, original nested packet
 and independent coordinate/weighted-color image oracle are separately
 written. The supplied 0.42.0 log/photo were inspected and summarized, not
 copied into source or the VPK. Depth/VRAM/game limitations remain.
+
+
+## Selected 32-bit depth buffer in 0.44.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c:
+GS/GSRegs.h XYZ/TEST/ZBUF fields and ZTST enums,
+GS/Renderers/SW/GSRendererSW.cpp ZTE/ZMSK write gates,
+GSDrawScanline.cpp unsigned depth comparisons and AFAIL target masks, and
+GSSetupPrimCodeGenerator.all.cpp sprite completing-vertex depth informed
+the selected PSMZ32 extension. No upstream rasterizer, shader or SIMD
+routine is imported. Isolated fixed target storage, scalar controls,
+exact integer lab interpolation, work/checksum diagnostics, original nested
+guest and coordinate/plane image/depth oracles are separately written.
+Shared GS VRAM layout and hardware subpixel accuracy are not implemented.
+The supplied 0.43.0 log/photo were inspected and summarized, not copied
+into source or the package. Existing licenses and game limits remain.

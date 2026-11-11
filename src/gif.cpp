@@ -8,11 +8,12 @@ bool GifGs::port(u32 address) {
     return address==fifo;
 }
 void GifGs::reset() {
-    pixels_.fill(0xff000000);regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
+    pixels_.fill(0xff000000);depth_.fill(0);regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
+    regs_[0x4e]=(u64(1)<<32)|2; // Fixed lab ZBP=2, PSMZ32, writes masked.
     regs_[0x40]=(u64(63)<<16)|(u64(63)<<48);
     regs_[0x42]=0x44;regs_[0x46]=1; // Lab reset: source-alpha over, clamp RGB.
     remaining_=pending_=0;eop_=open_=false;first_x_=first_y_=second_x_=second_y_=0;
-    first_color_=second_color_=0;
+    first_color_=second_color_=first_z_=second_z_=0;depth_writes_=0;
     nreg_=reg_index_=format_=0;descriptors_=0;ad_writes_=pre_updates_=reglist_writes_=0;
     qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=skipped_primitives_=blended_pixels_=0;
 }
@@ -66,24 +67,23 @@ bool GifGs::write_packed(unsigned descriptor,u64 low,u64 high) {
         return write_register(1,(u64(0x3f800000)<<32)|rgba);
     }
     case 5:case 0xd:
-        // Packed ADC is bit 111 (high half bit 47); XYZ3 always suppresses
-        // this kick. Keep all other padding and nonzero Z strict.
-        if((low&~0x0000ffff0000ffffULL) || (high&~(u64(1)<<47)))return false;
-        return write_register(descriptor==0xd || high ? 0xd:5,(low&0xffff)|(((low>>32)&0xffff)<<16));
+        // Packed Z is bits 64..95, ADC is bit 111. XYZ3 always suppresses
+        // this kick; remaining high padding stays strict.
+        if((low&~0x0000ffff0000ffffULL) || (high&~(0xffffffffULL|(u64(1)<<47))))return false;
+        return write_register(descriptor==0xd || (high&(u64(1)<<47)) ? 0xd:5,
+            (low&0xffff)|(((low>>32)&0xffff)<<16)|(u64(u32(high))<<32));
     case 0xe:return !(high&~u64(0xff)) && write_register(u8(high),low);
     case 0xf:return true;
     default:return false;
     }
 }
-void GifGs::pixel(int x,int y) {
-    pixel(x,y,u32(regs_[1]));
-}
-void GifGs::pixel(int x,int y,u32 rgba) {
+void GifGs::pixel(int x,int y,u32 rgba,u32 z) {
     const u64 scissor=regs_[0x40];
     if(x<0 || y<0 || x>=int(width) || y>=int(height) || x<int(scissor&0x7ff) || x>int((scissor>>16)&0x7ff)
         || y<int((scissor>>32)&0x7ff) || y>int((scissor>>48)&0x7ff))return;
     u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
     const u64 test=regs_[0x47];
+    bool color_write=true,depth_write=(test&0x10000) && !(regs_[0x4e]&(u64(1)<<32));
     // PSMCT32 DATE compares the previous framebuffer alpha MSB. AFAIL
     // cannot rescue a destination-alpha rejection; FBA applies only later.
     if((test&0x4000) && (target>>31)!=unsigned((test>>15)&1))return;
@@ -100,14 +100,27 @@ void GifGs::pixel(int x,int y,u32 rgba) {
         case 6:pass=a>ref;break;
         case 7:pass=a!=ref;break;
         }
-        // Test the shaded source before RGB blending and FRAME masking.
-        // No depth storage in this lab: KEEP and ZB_ONLY cannot write color.
+        // AFAIL independently selects color and depth writes. The Z test
+        // still gates both outputs, even when ZMSK prevents depth updates.
         if(!pass){
             const unsigned fail=unsigned((test>>12)&3);
-            if(fail==0 || fail==2)return;
+            if(fail==0)return;
+            if(fail==2)color_write=false;
+            else depth_write=false;
             if(fail==3)mask|=0xff000000u; // RGB_ONLY preserves destination alpha.
         }
     }
+    if(test&0x10000){
+        const u32 old=depth_[unsigned(y)*width+unsigned(x)];
+        switch((test>>17)&3){
+        case 0:return; // NEVER
+        case 1:break; // ALWAYS
+        case 2:if(z<old)return;break; // Unsigned GEQUAL, reverse Z.
+        case 3:if(z<=old)return;break; // GREATER
+        }
+    }
+    if(depth_write){depth_[unsigned(y)*width+unsigned(x)]=z;++depth_writes_;}
+    if(!color_write)return;
     if((regs_[0]&0x40) && (!regs_[0x49] || (rgba&0x80000000u))){
         const u64 alpha=regs_[0x42];
         const unsigned a=unsigned(alpha&3),b=unsigned((alpha>>2)&3),c=unsigned((alpha>>4)&3),d=unsigned((alpha>>6)&3);
@@ -128,15 +141,16 @@ void GifGs::pixel(int x,int y,u32 rgba) {
     if(regs_[0x4a])rgba|=0x80000000u; // FBA never changes TEST/PABE inputs.
     target=(target&mask)|(rgba&~mask);++pixel_writes_;
 }
-void GifGs::triangle(int x,int y) {
+void GifGs::triangle(int x,int y,u32 z) {
     int ax=first_x_,ay=first_y_,bx=second_x_,by=second_y_,cx=x,cy=y;
     u32 ac=first_color_,bc_color=second_color_,cc=u32(regs_[1]);
+    u32 az=first_z_,bz=second_z_,cz=z;
     auto edge=[](int x0,int y0,int x1,int y1,int px,int py)->s64{
         return s64(x1-x0)*(py-y0)-s64(y1-y0)*(px-x0);
     };
     const s64 area=edge(ax,ay,bx,by,cx,cy);
     if(!area)return;
-    if(area<0){std::swap(bx,cx);std::swap(by,cy);std::swap(bc_color,cc);}
+    if(area<0){std::swap(bx,cx);std::swap(by,cy);std::swap(bc_color,cc);std::swap(bz,cz);}
     const bool interpolate=(regs_[0]&8)!=0;
     const u64 denominator=u64(area<0 ? -area:area)*4;
     const int x0=std::max(0,std::min({ax,bx,cx})),x1=std::min(int(width),std::max({ax,bx,cx}));
@@ -149,7 +163,10 @@ void GifGs::triangle(int x,int y) {
         const int px=xx*2+1,py=yy*2+1;
         const s64 e0=edge(ax*2,ay*2,bx*2,by*2,px,py),e1=edge(bx*2,by*2,cx*2,cy*2,px,py),e2=edge(cx*2,cy*2,ax*2,ay*2,px,py);
         if((e0>0 || (!e0 && ab)) && (e1>0 || (!e1 && bc)) && (e2>0 || (!e2 && ca))){
-            if(!interpolate){pixel(xx,yy);continue;}
+            // Depth interpolation is independent of IIP color shading.
+            // Nonnegative weights sum to denominator, keeping u64 exact.
+            const u32 zz=u32((u64(e1)*az+u64(e2)*bz+u64(e0)*cz)/denominator);
+            if(!interpolate){pixel(xx,yy,u32(regs_[1]),zz);continue;}
             // Nonnegative pixel-center barycentrics. Each raw RGBA channel
             // uses exact unsigned integer division toward zero (floor here).
             // Q and GS registers are not modified by the pixel shader.
@@ -158,11 +175,11 @@ void GifGs::triangle(int x,int y) {
                 const u64 sum=u64(e1)*((ac>>shift)&255)+u64(e2)*((bc_color>>shift)&255)+u64(e0)*((cc>>shift)&255);
                 rgba|=u32(sum/denominator)<<shift;
             }
-            pixel(xx,yy,rgba);
+            pixel(xx,yy,rgba,zz);
         }
     }
 }
-void GifGs::line(int x,int y) {
+void GifGs::line(int x,int y,u32 z) {
     const int dx=x-first_x_,dy=y-first_y_;
     const unsigned ax=unsigned(dx<0 ? -dx:dx),ay=unsigned(dy<0 ? -dy:dy);
     const unsigned steps=std::max(ax,ay);
@@ -174,13 +191,14 @@ void GifGs::line(int x,int y) {
     for(unsigned n=0;n<steps;++n){
         const int xx=first_x_+(dx<0 ? -1:1)*int((u64(ax)*n+steps/2)/steps);
         const int yy=first_y_+(dy<0 ? -1:1)*int((u64(ay)*n+steps/2)/steps);
-        if(!(regs_[0]&8)){pixel(xx,yy);continue;}
+        const u32 zz=u32((u64(steps-n)*first_z_+u64(n)*z)/steps);
+        if(!(regs_[0]&8)){pixel(xx,yy,u32(regs_[1]),zz);continue;}
         u32 rgba=0;const u32 last=u32(regs_[1]);
         for(unsigned shift=0;shift<32;shift+=8){
             const u64 sum=u64(steps-n)*((first_color_>>shift)&255)+u64(n)*((last>>shift)&255);
             rgba|=u32(sum/steps)<<shift;
         }
-        pixel(xx,yy,rgba);
+        pixel(xx,yy,rgba,zz);
     }
 }
 bool GifGs::valid_register(u8 address,u64 value) {
@@ -191,9 +209,10 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
     case 0x42:return !(value&~0x000000ff000000ffULL) && (value&3)!=3 && ((value>>2)&3)!=3 && ((value>>4)&3)!=3 && ((value>>6)&3)!=3;
     case 0x46:case 0x49:case 0x4a:return value<=1;
-    case 0x47:return !(value&~u64(0xffff)); // Alpha tests only; no Z fields.
+    case 0x47:return !(value&~u64(0x7ffff)); // Alpha and selected Z tests.
     case 0x4c:return u32(value)==0x10000;
-    case 5:case 0xd:return !(value>>32) && !(value&0x000f000fULL);
+    case 0x4e:return u32(value)==2 && !(value&~((u64(1)<<32)|u64(2)));
+    case 5:case 0xd:return !(value&0x000f000fULL);
     default:return false;
     }
 }
@@ -203,7 +222,7 @@ bool GifGs::write_register(u8 address,u64 value) {
     case 0:pending_=0;break;
     case 1:break; // Raw RGBA; Q retained, unused without texturing.
     case 0x0f:return true; // Selected NOP.
-    case 0x18:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:break;
+    case 0x18:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:break;
     case 5:case 0xd:
         vertex(value,address==0xd);
         // XYZ2/XYZ3 feed the same current coordinate latch. Suppression is
@@ -216,19 +235,20 @@ bool GifGs::write_register(u8 address,u64 value) {
 void GifGs::vertex(u64 value,bool skip) {
     const int x=(int(value&0xffff)-int(regs_[0x18]&0xffff))/16;
     const int y=(int((value>>16)&0xffff)-int((regs_[0x18]>>32)&0xffff))/16;
+    const u32 z=u32(value>>32);
     ++vertices_;
-    if((regs_[0]&7)==0){if(skip)++skipped_primitives_;else pixel(x,y);++primitives_;}
-    else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);pending_=1;}
+    if((regs_[0]&7)==0){if(skip)++skipped_primitives_;else pixel(x,y,u32(regs_[1]),z);++primitives_;}
+    else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);first_z_=z;pending_=1;}
     else if((regs_[0]&7)==1 || (regs_[0]&7)==2){
-        if(skip)++skipped_primitives_;else line(x,y);
+        if(skip)++skipped_primitives_;else line(x,y,z);
         ++primitives_;
         if((regs_[0]&7)==1)pending_=0;
-        else {first_x_=x;first_y_=y;first_color_=u32(regs_[1]);}
+        else {first_x_=x;first_y_=y;first_color_=u32(regs_[1]);first_z_=z;}
     }
     else if((regs_[0]&7)>=3 && (regs_[0]&7)<=5){
-        if(pending_==1){second_x_=x;second_y_=y;second_color_=u32(regs_[1]);pending_=2;}
+        if(pending_==1){second_x_=x;second_y_=y;second_color_=u32(regs_[1]);second_z_=z;pending_=2;}
         else {
-            if(skip)++skipped_primitives_;else triangle(x,y);
+            if(skip)++skipped_primitives_;else triangle(x,y,z);
             ++primitives_;
             const unsigned kind=unsigned(regs_[0]&7);
             if(kind==3)pending_=0;
@@ -236,8 +256,8 @@ void GifGs::vertex(u64 value,bool skip) {
                 // Strip: retain the latest edge. Fan: retain the hub and
                 // latest rim vertex. Advance even after zero-area/clipped
                 // triangles, with colors paired to their positions.
-                if(kind==4){first_x_=second_x_;first_y_=second_y_;first_color_=second_color_;}
-                second_x_=x;second_y_=y;second_color_=u32(regs_[1]);
+                if(kind==4){first_x_=second_x_;first_y_=second_y_;first_color_=second_color_;first_z_=second_z_;}
+                second_x_=x;second_y_=y;second_color_=u32(regs_[1]);second_z_=z;
             }
         }
     }
@@ -247,13 +267,18 @@ void GifGs::vertex(u64 value,bool skip) {
         const int x0=std::max(0,std::min(first_x_,x)),x1=std::min(int(width),std::max(first_x_,x));
         const int y0=std::max(0,std::min(first_y_,y)),y1=std::min(int(height),std::max(first_y_,y));
         if(skip)++skipped_primitives_;
-        else for(int yy=y0;yy<y1;++yy)for(int xx=x0;xx<x1;++xx)pixel(xx,yy);
+        else for(int yy=y0;yy<y1;++yy)for(int xx=x0;xx<x1;++xx)pixel(xx,yy,u32(regs_[1]),z);
         pending_=0;++primitives_;
     }
 }
 u32 GifGs::checksum() const {
     u32 hash=2166136261u;
     for(u32 p:pixels_)for(unsigned shift=0;shift<32;shift+=8){hash^=(p>>shift)&255;hash*=16777619u;}
+    return hash;
+}
+u32 GifGs::depth_checksum() const {
+    u32 hash=2166136261u;
+    for(u32 z:depth_)for(unsigned shift=0;shift<32;shift+=8){hash^=(z>>shift)&255;hash*=16777619u;}
     return hash;
 }
 } // namespace vitasx2

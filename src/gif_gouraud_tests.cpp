@@ -141,13 +141,13 @@ TestStats gif_gouraud_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,voi
     vertex(*g,0,0,blue);vertex(*g,8,0,red);ad(*g,1,color(blue));pre &= g->push(tag(1,1,0,true,true,11),5) && !g->pending_vertices() && g->push(0,0);vertex(*g,8,0,red);vertex(*g,0,8,green);
     check("Zero/nonempty PRE obeys cached-color lifecycle for IIP triangles",pre && basis_image(*g) && g->pre_updates()==1 && g->pixel_writes()==56);
 
-    fresh();vertex(*g,0,0,blue);vertex(*g,8,0,red);c.reset();ad(*g,1,color(green));g->push(tag(),0xe);const auto waiting=state(*g);bool retry=!g->push(u64(1)<<32,5) && state(*g)==waiting;
+    fresh();vertex(*g,0,0,blue);vertex(*g,8,0,red);c.reset();ad(*g,1,color(green));g->push(tag(),0xe);const auto waiting=state(*g);bool retry=!g->push(u64(1),5) && state(*g)==waiting;
     check("CPU reset and rejected third XYZ2 retain both cached vertex colors for retry",retry && g->push(xy(0,8),5) && basis_image(*g));
 
     fresh();vertex(*g,0,0,blue);vertex(*g,8,0,red);ad(*g,1,color(green));g->push(tag(1,2,1),0x05);const auto pair=state(*g);bool atomic=!g->push(xy(0,8),7) && state(*g)==pair;
     check("REGLIST second-half failure cannot commit a first-half interpolated draw",atomic && g->push(xy(0,8),0) && basis_image(*g));
 
-    fresh();vertex(*g,0,0,blue);vertex(*g,8,0,red);ad(*g,1,color(green));c.reset();c.attach_gif(g);c.attach_gif_dma(d);d->reset();put(c,data,tag(),0xe);put(c,data+16,u64(1)<<32,5);
+    fresh();vertex(*g,0,0,blue);vertex(*g,8,0,red);ad(*g,1,color(green));c.reset();c.attach_gif(g);c.attach_gif_dma(d);d->reset();put(c,data,tag(),0xe);put(c,data+16,u64(1),5);
     c.write(GifDma::madr_address,4,data);c.write(GifDma::qwc_address,4,2);c.write(GifDma::ctrl_address,4,1);const auto staged=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x101) && full(c,*g,*d)==staged;put(c,data+16,xy(0,8),5);
     check("DMA copy/retry preserves a previously committed two-color vertex prefix",atomic && c.write(GifDma::chcr_address,4,0x101) && basis_image(*g) && d->qwords()==2);
 
@@ -156,7 +156,7 @@ TestStats gif_gouraud_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,voi
 
     prepare_gif_gouraud_smoke(c,g,d);c.run(1000);check("Nested DMA Gouraud guest matches every independent reference pixel and counter",verify_gif_gouraud_smoke(c,*g,*d));
 
-    prepare_gif_gouraud_smoke(c,g,d);u64 point=0;c.read(last+48,8,point);c.write(last+48,8,u64(1)<<32);c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);auto transaction=full(c,*g,*d);
+    prepare_gif_gouraud_smoke(c,g,d);u64 point=0;c.read(last+48,8,point);c.write(last+48,8,u64(1));c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);auto transaction=full(c,*g,*d);
     atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==transaction;c.write(last+48,8,point);
     check("Late nested-DMA failure rolls back all shaded pixels and stack before retry",atomic && c.write(GifDma::chcr_address,4,0x105) && target(*g) && d->qwords()==23);
 

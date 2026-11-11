@@ -112,11 +112,11 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     bool retry=!d->push(0,0x100) && device_state(*d)==partial && !d->push(0,0x60) && device_state(*d)==partial;
     check("Bad A+D address/high bits preserve the valid prefix and allow a retry",retry && d->push(0,0xf) && d->writes()==2 && d->packets()==1);
 
-    bool regs=true;for(const auto& pair:std::vector<std::pair<u64,u64>>{{8,0},{7,0},{0x10010,0},{0x10000,0x47},{0,0x4c},{0x20000,0x4c},
-        {1,0x18},{u64(1)<<16,0x18},{u64(1)<<11,0x40},{u64(1)<<32,5},{1,5},{0,0x19}}) {
+    bool regs=true;for(const auto& pair:std::vector<std::pair<u64,u64>>{{8,0},{7,0},{0x10010,0},{0x80000,0x47},{0,0x4c},{0x20000,0x4c},
+        {1,0x18},{u64(1)<<16,0x18},{u64(1)<<11,0x40},{u64(1)<<17,5},{1,5},{0,0x19}}) {
         d->reset();d->push(tag(),0xe);const auto before=device_state(*d);regs &= !d->push(pair.first,pair.second) && device_state(*d)==before;
     }
-    check("Unknown GS state, textures/tests, wrong frame layout, subpixel and depth data reject before effects",regs);
+    check("Unknown GS state, textures/tests, wrong frame layout, subpixel data reject before effects",regs);
 
     d->reset();ad(*d,1,0x3f80000080402010ULL);ad(*d,5,xy(2,3));
     check("Point writes RGBA bytes while preserving raw unused Q bits",d->pixels()[3*64+2]==0x80402010 && d->registers()[1]==0x3f80000080402010ULL
@@ -201,7 +201,8 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     const auto blend=gif_blend_tests(c,d,emit,context,total);passed+=blend.passed;total+=blend.total;
     const auto alpha_test=gif_alpha_test_tests(c,d,emit,context,total);passed+=alpha_test.passed;total+=alpha_test.total;
     const auto destination_alpha=gif_destination_alpha_tests(c,d,emit,context,total);passed+=destination_alpha.passed;total+=destination_alpha.total;
+    const auto depth=gif_depth_tests(c,d,emit,context,total);passed+=depth.passed;total+=depth.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"GIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS":"FAIL");emit(context,summary);
-    return passed==total && total==255;
+    return passed==total && total==289;
 }
 } // namespace vitasx2

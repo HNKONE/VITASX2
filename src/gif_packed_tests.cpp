@@ -117,9 +117,9 @@ TestStats gif_packed_tests(Cpu& c,const std::shared_ptr<GifGs>& d,Emit emit,void
         && d->registers()[5]==raw_xy(x,y) && d->primitives()==1 && d->pixel_writes()==(x<64 && y<64 ? 1u:0u);}
     check("Packed XYZ2 reads X/Y from separate lanes, clips safely and retains raw GS XY",positions);
 
-    bool xyz_reject=true;for(const Quad v:std::vector<Quad>{{1,0},{u64(1)<<16,0},{u64(1)<<48,0},{0,1},{0,u64(1)<<46},{0,u64(1)<<63}}){
+    bool xyz_reject=true;for(const Quad v:std::vector<Quad>{{1,0},{u64(1)<<16,0},{u64(1)<<48,0},{0,u64(1)<<32},{0,u64(1)<<46},{0,u64(1)<<63}}){
         d->reset();d->push(tag(1,1),5);const auto before=device_state(*d);xyz_reject &= !push(*d,v) && device_state(*d)==before && push(*d,xyz(1,1));}
-    check("Subpixel/XYZ padding and nonzero Z reject before vertex or stream effects",xyz_reject);
+    check("Subpixel/XYZ padding and reserved Z lane bits reject before vertex or stream effects",xyz_reject);
 
     d->reset();ad(*d,0,6);ad(*d,5,raw_xy(1,1));d->push(tag(1,1),0);const auto pending=device_state(*d);
     bool prim=!d->push(7,0) && device_state(*d)==pending && !d->push(0,1) && device_state(*d)==pending && !d->push(u64(1)<<32,0) && device_state(*d)==pending;

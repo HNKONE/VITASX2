@@ -118,8 +118,8 @@ TestStats gif_alpha_test_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,
     Restore restore(c);auto d=std::make_shared<GifDma>();TestStats stats;auto check=[&](const char* name,bool ok){++stats.total;stats.passed+=ok;char line[210];std::snprintf(line,sizeof(line),"%s GIF %02u %s",ok ? "PASS":"FAIL",first_index+stats.total,name);emit(context,line);};
     g->reset();check("GS reset disables TEST and keeps untested point writes",!g->registers()[0x47] && vertex(*g,0,0,0x12345678) && g->pixels()[0]==0x12345678);
     bool fields=true;for(unsigned cfg=0;cfg<0x4000;++cfg)fields &= ad(*g,0x47,cfg) && g->registers()[0x47]==cfg;
-    for(unsigned bit=16;bit<64;++bit){g->reset();g->push(tag(),0xe);const auto before=state(*g);fields &= !g->push(u64(1)<<bit,0x47) && state(*g)==before && g->push(0x3fff,0x47);}
-    check("All 16384 alpha TEST field values retain; depth/reserved bits reject atomically",fields);
+    for(unsigned bit=19;bit<64;++bit){g->reset();g->push(tag(),0xe);const auto before=state(*g);fields &= !g->push(u64(1)<<bit,0x47) && state(*g)==before && g->push(0x3fff,0x47);}
+    check("All 16384 alpha TEST field values retain; reserved TEST bits reject atomically",fields);
     bool disabled=true;for(unsigned cfg=0;cfg<0x4000;cfg+=2)disabled &= paint(*g,0x00e0a040,0x80706050,cfg)==0x00e0a040 && g->registers()[0x47]==cfg;
     check("ATE off ignores every latent ATST/AREF/AFAIL combination without discarding it",disabled);
     const char* names[]={"NEVER","ALWAYS","LESS","LEQUAL","EQUAL","GEQUAL","GREATER","NOTEQUAL"};
@@ -156,16 +156,16 @@ TestStats gif_alpha_test_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,
     check("CPU reset retains TEST/device state; GS reset restores ATE off",lifecycle && !g->registers()[0x47] && !g->pixel_writes());
     ad(*g,0x47,test(0,0));ad(*g,1,color(0x80442211));g->push(tag(1,2,1),0x05);auto before=state(*g);bool atomic=!g->push(xy(2,2),7) && state(*g)==before && g->push(xy(2,2),0);
     check("REGLIST preflights both values before alpha-test geometry or counters change",atomic && !g->pixel_writes() && g->vertices()==1);
-    g->reset();ad(*g,0,2);vertex(*g,2,2,0x80442211);g->push(tag(),0xe);before=state(*g);atomic=!g->push(0x10000,0x47) && state(*g)==before && g->push(test(0,0),0x47);vertex(*g,10,2,0x80442211);
+    g->reset();ad(*g,0,2);vertex(*g,2,2,0x80442211);g->push(tag(),0xe);before=state(*g);atomic=!g->push(0x80000,0x47) && state(*g)==before && g->push(test(0,0),0x47);vertex(*g,10,2,0x80442211);
     check("Invalid TEST leaves stream/cache/state intact for a corrected write and endpoint retry",atomic && g->primitives()==1 && !g->pixel_writes() && g->pending_vertices()==1);
     g->reset();c.reset();d->reset();c.attach_gif(g);c.attach_gif_dma(d);ad(*g,0,2);vertex(*g,2,2,0x80442211);
-    put(c,data,tag(3),0xe);put(c,data+16,test(0,0),0x47);put(c,data+32,xy(10,2),5);put(c,data+48,0x10000,0x47);c.write(GifDma::ctrl_address,4,1);c.write(GifDma::madr_address,4,data);c.write(GifDma::qwc_address,4,4);const auto staged=full(c,*g,*d);
+    put(c,data,tag(3),0xe);put(c,data+16,test(0,0),0x47);put(c,data+32,xy(10,2),5);put(c,data+48,0x80000,0x47);c.write(GifDma::ctrl_address,4,1);c.write(GifDma::madr_address,4,data);c.write(GifDma::qwc_address,4,4);const auto staged=full(c,*g,*d);
     atomic=!c.write(GifDma::chcr_address,4,0x101) && full(c,*g,*d)==staged;c.write(data+48,8,test(1,0));
     check("DMA failure rolls back TEST and rejected geometry; retry commits once",atomic && c.write(GifDma::chcr_address,4,0x101) && g->primitives()==1 && !g->pixel_writes() && g->registers()[0x47]==test(1,0));
     bool slots=true;for(bool accept:{false,true}){g->reset();c.reset();c.attach_gif(g);ad(*g,0x47,test(accept ? 1:0,0));ad(*g,1,color(0x80442211));g->push(tag(),5);c.GPR.r[1].UD[0]=GifGs::fifo;c.GPR.r[2].UD[0]=u64(2*16)|(u64(3*16)<<32);c.GPR.r[2].UD[1]=0;c.write(base,4,0x10000001);c.write(base+4,4,(0x1fu<<26)|(1u<<21)|(2u<<16));c.write(base+8,4,13);c.run(8);slots &= c.stop==Stop::Break && c.instructions==3 && !c.exception_count && g->pixel_writes()==unsigned(accept) && g->primitives()==1;}
     check("Guest SQ delay slots accept/reject through TEST without becoming CPU faults",slots);
     prepare_gif_alpha_test_smoke(c,g,d);c.run(1000);check("Nested alpha-test guest matches all 4096 independent band/alpha-feedback pixels",verify_gif_alpha_test_smoke(c,*g,*d));
-    prepare_gif_alpha_test_smoke(c,g,d);c.write(last+48,8,u64(1)<<32);c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);before=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==before;c.write(last+48,8,xy(58,60));
+    prepare_gif_alpha_test_smoke(c,g,d);c.write(last+48,8,u64(1));c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);before=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==before;c.write(last+48,8,xy(58,60));
     check("Late nested-DMA failure rolls back all TEST bands and stack; corrected replay succeeds",atomic && c.write(GifDma::chcr_address,4,0x105) && target(*g));
     prepare_gif_alpha_test_smoke(c,g,d);c.run(1000);const auto expected=full(c,*g,*d);bool budgets=true;prepare_gif_alpha_test_smoke(c,g,d);auto initial=state(*g);c.run(0);budgets &= !c.instructions && state(*g)==initial && !d->qwords();c.stop=Stop::Cancelled;auto stopped=full(c,*g,*d);c.step();c.run(1000);budgets &= full(c,*g,*d)==stopped;
     for(unsigned budget=1;budget<=20;++budget){prepare_gif_alpha_test_smoke(c,g,d);for(unsigned n=0;n<20 && (c.stop==Stop::Running || c.stop==Stop::Budget);++n)c.run(budget);budgets &= full(c,*g,*d)==expected;}

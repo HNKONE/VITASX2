@@ -7,7 +7,7 @@ if(VITASX2_VITA AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   endif()
   set(CMAKE_TOOLCHAIN_FILE "$ENV{VITASDK}/share/vita.toolchain.cmake" CACHE FILEPATH "Vita toolchain")
 endif()
-project(VITASX2 VERSION 0.43.0 LANGUAGES C CXX)
+project(VITASX2 VERSION 0.44.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -35,7 +35,7 @@ target_include_directories(softfloat PUBLIC ${SF_ROOT}/source/include PRIVATE ${
 target_compile_definitions(softfloat PRIVATE INLINE_LEVEL=5)
 set_property(TARGET softfloat PROPERTY C_STANDARD 99)
 add_dependencies(softfloat verify_upstream)
-add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/rom.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp src/fpu_unit_tests.cpp src/fpu_accumulate_tests.cpp src/mmi_horizontal_tests.cpp src/mmi_word_mac_tests.cpp src/rom_tests.cpp src/boot_tests.cpp src/cp0_control_tests.cpp src/intc_tests.cpp src/interrupt_tests.cpp src/intc_lane_tests.cpp src/iop.cpp src/iop_tests.cpp src/iop_exception_tests.cpp src/iop_rom_tests.cpp src/iop_interrupt_tests.cpp src/iop_merge_tests.cpp src/iop_local_tests.cpp src/iop_elf.cpp src/iop_elf_tests.cpp src/gif.cpp src/gif_tests.cpp src/gif_packed_tests.cpp src/gif_reglist_tests.cpp src/gif_dma.cpp src/gif_dma_tests.cpp src/gif_chain_tests.cpp src/gif_callret_tests.cpp src/gif_triangle_tests.cpp src/gif_gouraud_tests.cpp src/gif_strip_fan_tests.cpp src/gif_adc_tests.cpp src/gif_line_tests.cpp src/gif_blend_tests.cpp src/gif_alpha_test_tests.cpp src/gif_destination_alpha_tests.cpp src/sif.cpp src/sif_tests.cpp src/sif_control_tests.cpp src/runner.cpp src/sif_runner_tests.cpp)
+add_library(ee_core STATIC src/ee.cpp src/elf.cpp src/rom.cpp src/diagnostics.cpp src/extended_tests.cpp src/system_tests.cpp src/mmi_arithmetic_tests.cpp src/mmi_accumulator_tests.cpp src/fpu_tests.cpp src/conversion_tests.cpp src/fpu_math.cpp src/fpu_arithmetic_tests.cpp src/fpu_unit_tests.cpp src/fpu_accumulate_tests.cpp src/mmi_horizontal_tests.cpp src/mmi_word_mac_tests.cpp src/rom_tests.cpp src/boot_tests.cpp src/cp0_control_tests.cpp src/intc_tests.cpp src/interrupt_tests.cpp src/intc_lane_tests.cpp src/iop.cpp src/iop_tests.cpp src/iop_exception_tests.cpp src/iop_rom_tests.cpp src/iop_interrupt_tests.cpp src/iop_merge_tests.cpp src/iop_local_tests.cpp src/iop_elf.cpp src/iop_elf_tests.cpp src/gif.cpp src/gif_tests.cpp src/gif_packed_tests.cpp src/gif_reglist_tests.cpp src/gif_dma.cpp src/gif_dma_tests.cpp src/gif_chain_tests.cpp src/gif_callret_tests.cpp src/gif_triangle_tests.cpp src/gif_gouraud_tests.cpp src/gif_strip_fan_tests.cpp src/gif_adc_tests.cpp src/gif_line_tests.cpp src/gif_blend_tests.cpp src/gif_alpha_test_tests.cpp src/gif_destination_alpha_tests.cpp src/gif_depth_tests.cpp src/sif.cpp src/sif_tests.cpp src/sif_control_tests.cpp src/runner.cpp src/sif_runner_tests.cpp)
 target_link_libraries(ee_core PRIVATE softfloat)
 add_dependencies(ee_core verify_upstream)
 target_include_directories(ee_core PUBLIC include PRIVATE third_party/pcsx2)
@@ -77,7 +77,7 @@ if(VITASX2_VITA)
   add_dependencies(vitasx2 smoke_elf boot_rom_file iop_boot_rom_file iop_elf_file)
   vita_create_self(eboot.bin vitasx2)
   vita_create_vpk(VITASX2.vpk HNKVITA02 eboot.bin
-    VERSION 04.30 NAME "VITASX2 EE Lab"
+    VERSION 04.40 NAME "VITASX2 EE Lab"
     FILE "${CMAKE_BINARY_DIR}/boot.rom" boot.rom
     FILE "${CMAKE_BINARY_DIR}/iop_boot.rom" iop_boot.rom
     FILE "${CMAKE_BINARY_DIR}/iop_smoke.elf" iop_smoke.elf
@@ -135,6 +135,7 @@ else()
   add_test(NAME iop_merge_smoke COMMAND vitasx2_host --iop-merge-smoke)
   add_test(NAME iop_selftest COMMAND vitasx2_host --iop-selftest)
   add_test(NAME gif_dma_selftest COMMAND vitasx2_host --gif-dma-selftest)
+  add_test(NAME gif_depth_smoke COMMAND vitasx2_host --gif-depth-smoke)
   add_test(NAME gif_destination_alpha_smoke COMMAND vitasx2_host --gif-destination-alpha-smoke)
   add_test(NAME gif_alpha_test_smoke COMMAND vitasx2_host --gif-alpha-test-smoke)
   add_test(NAME gif_blend_smoke COMMAND vitasx2_host --gif-blend-smoke)

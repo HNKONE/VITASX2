@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.44.0 — 2026-11-11
+
+- Add a separate 64x64 PSMZ32 depth target, full-width raw/PACKED XYZ2/XYZ3
+  Z transport, TEST ZTE/ZTST NEVER/ALWAYS/GEQUAL/GREATER and selected
+  ZBUF_1 ZBP=2/ZMSK. Compare unsigned reverse Z; ZTE off disables depth
+  writes, while ZMSK masks writes without bypassing the test. Reset depth
+  to zero with writes masked. No shared/swizzled VRAM layout is claimed.
+- Interpolate depth independently of IIP color with exact bounded unsigned
+  integer weights; sprites use their completing vertex Z. Cache Z through
+  strip/fan/line continuation and ADC/XYZ3. Alpha AFAIL independently gates
+  color/depth; ZB_ONLY now writes depth, FB_ONLY/RGB_ONLY do not. DATE and
+  failed Z suppress both. Add depth_writes/depth_checksum diagnostics and
+  include the target/caches in existing whole-request DMA staging.
+- LEFT runs an original intersecting-depth-triangle/invisible-ZB_ONLY
+  occluder/line probe: 18 instructions, seven DMA tags/47 quadwords,
+  peak=2/final empty stack; two GIF tags/46 values, 17 vertices/eight
+  primitives, 7901 color writes/8333 depth writes, color dc670102/depth
+  3a9d5d6d. Independent coordinate/plane formulas check all 8192 words.
+- Add 34 GIF groups (289 total), all 524288 TEST values, every Z bit/wire,
+  65536 low-byte depth pairs per ZTST, uint32 boundaries, masks/alpha
+  interactions, interpolation/assembly, lifecycle, REGLIST/DMA retry, SQ
+  slots, full-frame/nested rollback, budgets and negative verifiers.
+  Adapt older zero-Z rejection cases to still-invalid XY/padding/reserved
+  fields. All 54 CTest cases pass with ASan/UBSan; prior probes retained.
+- VPK 04.40, title HNKVITA02, log test-0.44.0.log. Physical Vita execution
+  pending. No textures, shared VRAM/scanout, full PS2 raster accuracy or
+  game boot added. Previous version branches/packages remain.
+
+Device feedback for 0.43.0: EE 370/370, IOP 168/168, SIF 64/64,
+GIF 255/255, DMA 56/56 and all ELF/boot/smoke checks pass. Photo agrees
+with DATE/PABE/FBA scene; 57 quadwords/7905 writes/531 blends, 8125f1e7.
+Median 241942 us (4.133 MIPS), range 241840–242238 us (4.128–4.135).
+Elapsed median differs from 0.42.0 by about -0.034%; no material speed
+change is demonstrated. User attachments are summarized only.
+
+
 ## 0.43.0 — 2026-11-11
 
 - Add TEST_1 DATE/DATM for the fixed PSMCT32 target: compare previous

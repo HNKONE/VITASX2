@@ -112,8 +112,8 @@ TestStats gif_destination_alpha_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emi
     Restore restore(c);auto d=std::make_shared<GifDma>();TestStats stats;auto check=[&](const char* name,bool ok){++stats.total;stats.passed+=ok;char line[220];std::snprintf(line,sizeof(line),"%s GIF %02u %s",ok ? "PASS":"FAIL",first_index+stats.total,name);emit(context,line);};
     g->reset();check("Reset disables destination alpha test, PABE and FBA",!g->registers()[0x47] && !g->registers()[0x49] && !g->registers()[0x4a]);
     bool fields=true;for(unsigned cfg=0;cfg<0x10000;++cfg)fields &= ad(*g,0x47,cfg) && g->registers()[0x47]==cfg;
-    for(unsigned bit=16;bit<64;++bit){g->reset();g->push(tag(),0xe);const auto before=state(*g);fields &= !g->push(u64(1)<<bit,0x47) && state(*g)==before && g->push(0xffff,0x47);}
-    check("All 65536 alpha TEST values retain; depth and reserved bits still reject atomically",fields);
+    for(unsigned bit=19;bit<64;++bit){g->reset();g->push(tag(),0xe);const auto before=state(*g);fields &= !g->push(u64(1)<<bit,0x47) && state(*g)==before && g->push(0xffff,0x47);}
+    check("All 65536 alpha TEST values retain; reserved TEST bits still reject atomically",fields);
     fields=true;for(unsigned reg:{0x49u,0x4au}){for(unsigned bit=1;bit<64;++bit){g->reset();ad(*g,reg,1);g->push(tag(),0xe);const auto before=state(*g);fields &= !g->push(u64(1)<<bit,reg) && state(*g)==before && g->push(0,reg);}for(unsigned value:{0u,1u})fields &= ad(*g,reg,value) && g->registers()[reg]==value;}
     for(unsigned reg:{0x48u,0x4bu}){g->reset();g->push(tag(),0xe);auto before=state(*g);fields &= !g->push(1,reg) && state(*g)==before;}
     check("PABE/FBA_1 accept only bit zero; context two and reserved registers remain unsupported",fields);
@@ -177,7 +177,7 @@ TestStats gif_destination_alpha_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emi
     g->reset();ad(*g,0x49,1);ad(*g,0x4a,1);ad(*g,0,0x40);ad(*g,0x40,(u64(3)<<16)|(u64(3)<<48));vertex(*g,8,8,0x80442211);ad(*g,1,color(0x80442211));kick(*g,2,2,true);
     check("Scissor and ADC suppression do not write forced alpha or evaluate blending",!g->pixel_writes() && !g->blended_pixels() && g->skipped_primitives()==1 && g->pixels()[2*64+2]==0xff000000);
     prepare_gif_destination_alpha_smoke(c,g,d);c.run(1000);check("Nested destination-alpha guest matches all 4096 independent mask/PABE/FBA reference words",verify_gif_destination_alpha_smoke(c,*g,*d));
-    prepare_gif_destination_alpha_smoke(c,g,d);c.write(last+48,8,u64(1)<<32);c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);before=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==before;c.write(last+48,8,xy(60,60));
+    prepare_gif_destination_alpha_smoke(c,g,d);c.write(last+48,8,u64(1));c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);before=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==before;c.write(last+48,8,xy(60,60));
     check("Late nested-DMA failure rolls back destination alpha and control state; corrected replay succeeds",atomic && c.write(GifDma::chcr_address,4,0x105) && target(*g));
     prepare_gif_destination_alpha_smoke(c,g,d);c.run(1000);const auto expected=full(c,*g,*d);bool budgets=true;prepare_gif_destination_alpha_smoke(c,g,d);auto initial=state(*g);c.run(0);budgets &= !c.instructions && state(*g)==initial && !d->qwords();c.stop=Stop::Cancelled;auto stopped=full(c,*g,*d);c.step();c.run(1000);budgets &= full(c,*g,*d)==stopped;
     for(unsigned budget=1;budget<=20;++budget){prepare_gif_destination_alpha_smoke(c,g,d);for(unsigned n=0;n<20 && (c.stop==Stop::Running || c.stop==Stop::Budget);++n)c.run(budget);budgets &= full(c,*g,*d)==expected;}

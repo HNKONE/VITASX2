@@ -118,7 +118,7 @@ TestStats gif_reglist_tests(Cpu& c,const std::shared_ptr<GifGs>& d,Emit emit,voi
     check("Unsupported REGLIST descriptors/A+D, modes, bounds and reserved header fields reject atomically",headers);
 
     d->reset();d->push(tag(1,2),0x51);const auto color_before=device_state(*d);
-    bool color_atomic=!d->push(color(0xff112233),u64(1)<<32) && device_state(*d)==color_before;
+    bool color_atomic=!d->push(color(0xff112233),u64(1)) && device_state(*d)==color_before;
     check("Invalid second value cannot partially commit the first RGBAQ register",color_atomic && d->push(color(0xff112233),xy(1,1)) && d->pixels()[65]==0xff112233);
 
     d->reset();ad(*d,0,6);ad(*d,1,0xffffffff);ad(*d,5,xy(0,0));d->push(tag(1,2),0x05);const auto draw_before=device_state(*d);
@@ -145,7 +145,7 @@ TestStats gif_reglist_tests(Cpu& c,const std::shared_ptr<GifGs>& d,Emit emit,voi
         c.GPR.r[1].UD[0]=(GifGs::fifo+off)|alias;c.GPR.r[2].UD[0]=color(0xff112233);c.GPR.r[2].UD[1]=xy(2,3);
         sq &= c.run(4)==Stop::Break && d->reglist_writes()==2 && d->pixels()[3*64+2]==0xff112233;}
     d->reset();d->push(tag(1,2),0x51);const auto waiting=device_state(*d);program(c,{imm(4,0,0,1),imm(0x1f,1,2,0),brk});
-    c.GPR.r[1].UD[0]=GifGs::fifo+7;c.GPR.r[2].UD[0]=color(0xff112233);c.GPR.r[2].UD[1]=u64(1)<<32;
+    c.GPR.r[1].UD[0]=GifGs::fifo+7;c.GPR.r[2].UD[0]=color(0xff112233);c.GPR.r[2].UD[1]=1;
     sq &= c.run(8)==Stop::AddressError && c.fault_pc==base+4 && c.fault_address==GifGs::fifo+7 && !c.exception_count && device_state(*d)==waiting;
     check("EE SQ preserves REGLIST half order/aliases and rejects both halves together in a delay slot",sq);
 

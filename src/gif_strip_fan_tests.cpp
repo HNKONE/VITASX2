@@ -140,7 +140,7 @@ TestStats gif_strip_fan_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,v
     draw(*g,13,fan());g->reset();check("Explicit GS reset clears retained hub/edge, colors, counters and pixels",!g->pending_vertices() && !g->vertices() && !g->primitives() && !g->pixel_writes() && g->registers()[0]==0 && g->checksum()==GifGs().checksum());
 
     bool retry=true;for(unsigned prim:{12u,13u}){g->reset();auto v=prim==12 ? strip():fan();ad(*g,0,prim);vertex(*g,v[0]);vertex(*g,v[1]);vertex(*g,v[2]);ad(*g,1,color(v[3].rgba));g->push(tag(),0xe);const auto before=state(*g);
-        retry &= !g->push(u64(1)<<32,5) && state(*g)==before && g->push(xy(v[3].x,v[3].y),5);GifGs list;std::vector<Vertex> prefix(v.begin(),v.begin()+4);expanded(list,prim,prefix);retry &= g->pixels()==list.pixels();}
+        retry &= !g->push(u64(1),5) && state(*g)==before && g->push(xy(v[3].x,v[3].y),5);GifGs list;std::vector<Vertex> prefix(v.begin(),v.begin()+4);expanded(list,prim,prefix);retry &= g->pixels()==list.pixels();}
     check("Rejected XYZ2 preserves retained positions/colors for a correct retry",retry);
 
     bool atomic=true;for(unsigned prim:{12u,13u}){g->reset();auto v=prim==12 ? strip():fan();ad(*g,0,prim);for(unsigned n=0;n<3;++n)vertex(*g,v[n]);ad(*g,1,color(v[3].rgba));g->push(tag(1,2,1),0x05);const auto before=state(*g);
@@ -148,7 +148,7 @@ TestStats gif_strip_fan_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,v
     check("REGLIST second-half failure rolls back draw/cache before PRIM retry",atomic);
 
     bool dma=true;for(unsigned prim:{12u,13u}){g->reset();c.reset();d->reset();c.attach_gif(g);c.attach_gif_dma(d);auto v=prim==12 ? strip():fan();ad(*g,0,prim);for(unsigned n=0;n<3;++n)vertex(*g,v[n]);
-        put(c,data,tag(1,2,1),0x51);put(c,data+16,color(v[3].rgba),u64(1)<<32);c.write(GifDma::madr_address,4,data);c.write(GifDma::qwc_address,4,2);c.write(GifDma::ctrl_address,4,1);auto before=full(c,*g,*d);
+        put(c,data,tag(1,2,1),0x51);put(c,data+16,color(v[3].rgba),u64(1));c.write(GifDma::madr_address,4,data);c.write(GifDma::qwc_address,4,2);c.write(GifDma::ctrl_address,4,1);auto before=full(c,*g,*d);
         dma &= !c.write(GifDma::chcr_address,4,0x101) && full(c,*g,*d)==before;c.write(data+24,8,xy(v[3].x,v[3].y));dma &= c.write(GifDma::chcr_address,4,0x101);GifGs list;expanded(list,prim,std::vector<Vertex>(v.begin(),v.begin()+4));dma &= g->pixels()==list.pixels();}
     check("DMA transaction copies retain shared vertex caches through rollback/retry",dma);
 
@@ -164,7 +164,7 @@ TestStats gif_strip_fan_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,v
 
     prepare_gif_strip_fan_smoke(c,g,d);c.run(1000);check("Nested DMA strip/fan guest matches every analytic reference pixel and counter",verify_gif_strip_fan_smoke(c,*g,*d));
 
-    prepare_gif_strip_fan_smoke(c,g,d);c.write(last+48,8,u64(1)<<32);c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);auto before=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==before;c.write(last+48,8,xy(58,60));
+    prepare_gif_strip_fan_smoke(c,g,d);c.write(last+48,8,u64(1));c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);auto before=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==before;c.write(last+48,8,xy(58,60));
     check("Late nested-DMA failure rolls back both connected meshes and stack",atomic && c.write(GifDma::chcr_address,4,0x105) && target(*g));
 
     prepare_gif_strip_fan_smoke(c,g,d);c.run(1000);const auto expected=full(c,*g,*d);bool budgets=true;prepare_gif_strip_fan_smoke(c,g,d);auto initial=state(*g);c.run(0);budgets &= !c.instructions && !d->qwords() && state(*g)==initial;c.stop=Stop::Cancelled;auto stopped=full(c,*g,*d);c.step();c.run(1000);budgets &= full(c,*g,*d)==stopped;

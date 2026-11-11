@@ -111,7 +111,7 @@ bool gif_dma_self_tests(Cpu& c,Emit emit,void* context) {
     bool repeat=setup(c,data,16) && c.write(GifDma::chcr_address,4,0x101);
     check("A second completed transfer advances totals and reasserts the flag",repeat && d->transfers()==2 && d->qwords()==32 && d->status()==4 && g->pixels()==pixels);
 
-    fresh();setup(c,data,16);u64 last;c.read(data+15*16,8,last);c.write(data+15*16,8,u64(1)<<32);auto late=state(*g,*d);
+    fresh();setup(c,data,16);u64 last;c.read(data+15*16,8,last);c.write(data+15*16,8,u64(1));auto late=state(*g,*d);
     bool atomic=!c.write(GifDma::chcr_address,4,0x101) && state(*g,*d)==late;c.write(data+15*16,8,last);
     check("Late bad GIF value rolls back the entire request including earlier raster writes",atomic && c.write(GifDma::chcr_address,4,0x101) && verify_gif_reglist_target(*g));
 
@@ -136,7 +136,7 @@ bool gif_dma_self_tests(Cpu& c,Emit emit,void* context) {
         bus &= c.stop==Stop::AddressError && state(*g,*d)==before;}
     check("Merge/LQ/SQ cannot perform hidden DMA word read-modify-write or partial starts",bus);
 
-    fresh();setup(c,data,16);c.write(data+15*16,8,u64(1)<<32);c.write(base,4,imm(4,0,0,1));c.write(base+4,4,imm(0x2b,1,2,0));
+    fresh();setup(c,data,16);c.write(data+15*16,8,u64(1));c.write(base,4,imm(4,0,0,1));c.write(base+4,4,imm(0x2b,1,2,0));
     c.GPR.r[1].UD[0]=GifDma::chcr_address;c.GPR.r[2].UD[0]=0x101;auto before_slot=state(*g,*d);c.run(8);
     bool slot=c.stop==Stop::AddressError && c.fault_pc==base+4 && c.fault_address==GifDma::chcr_address && state(*g,*d)==before_slot;
     fresh();c.write(base,4,imm(0x2b,1,2,1));c.GPR.r[1].UD[0]=GifDma::chcr_address;c.cp0.status=0;c.exception_mode=ExceptionMode::Stop;c.run(1);

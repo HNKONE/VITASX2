@@ -135,7 +135,7 @@ TestStats gif_triangle_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,vo
     fresh();vertex(*g,2,2);vertex(*g,10,2);const auto pending=state(*g);c.reset();bool reset=state(*g)==pending && g->pending_vertices()==2;reset &= vertex(*g,2,10) && small(*g,0xffffffff);g->reset();
     check("CPU reset retains two pending vertices while explicit device reset clears them",reset && !g->pending_vertices() && !g->vertices() && !g->pixel_writes());
 
-    fresh();vertex(*g,2,2);vertex(*g,10,2);g->push(tag(),0xe);const auto before=state(*g);bool invalid=!g->push(u64(1)<<32,5) && state(*g)==before && !g->push(1,5) && state(*g)==before;
+    fresh();vertex(*g,2,2);vertex(*g,10,2);g->push(tag(),0xe);const auto before=state(*g);bool invalid=!g->push(u64(1),5) && state(*g)==before && !g->push(1,5) && state(*g)==before;
     check("Bad third-vertex Z/subpixel data preserves both accepted vertices for retry",invalid && g->push(xy(2,10),5) && small(*g,0xffffffff) && g->pixel_writes()==28);
 
     fresh();vertex(*g,2,2);vertex(*g,10,2);g->push(tag(1,2,1),0x05);const auto pair=state(*g);bool atomic=!g->push(xy(2,10),7) && state(*g)==pair;
@@ -151,7 +151,7 @@ TestStats gif_triangle_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,vo
     prepare_gif_triangle_smoke(c,g,d);c.run(1000);
     check("Nested DMA guest draws the full independent three-triangle reference image",verify_gif_triangle_smoke(c,*g,*d));
 
-    prepare_gif_triangle_smoke(c,g,d);u64 point=0;c.read(last+48,8,point);c.write(last+48,8,u64(1)<<32);c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);auto transaction=full(c,*g,*d);
+    prepare_gif_triangle_smoke(c,g,d);u64 point=0;c.read(last+48,8,point);c.write(last+48,8,u64(1));c.write(GifDma::tadr_address,4,root);c.write(GifDma::ctrl_address,4,1);auto transaction=full(c,*g,*d);
     atomic=!c.write(GifDma::chcr_address,4,0x105) && full(c,*g,*d)==transaction;c.write(last+48,8,point);
     check("Late bad DMA payload rolls back earlier triangles and controller stack before retry",atomic && c.write(GifDma::chcr_address,4,0x105) && target(*g) && d->qwords()==20);
 
