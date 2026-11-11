@@ -1,0 +1,522 @@
+PASS GIF 01 Explicit device reset initializes black target, selected state and empty parser
+PASS GIF 02 Only the selected write-only quadword FIFO and strict KSEG aliases are mapped
+PASS GIF 03 PACKED A+D consumes exact payload count and EOP completes after its last word
+PASS GIF 04 NREG zero encodes sixteen A+D descriptors without a shift-by-64
+PASS GIF 05 All NREG counts accept bounded NLOOP up to 64 and consume at most 1024 payloads
+PASS GIF 06 Unsupported modes, PRIM/reserved fields, descriptors and oversized loops reject atomically
+PASS GIF 07 Zero-loop tags and multiple tags preserve packet boundaries without fake register writes
+PASS GIF 08 Bad A+D address/high bits preserve the valid prefix and allow a retry
+PASS GIF 09 Unknown GS state, textures/tests, wrong frame layout, subpixel data reject before effects
+PASS GIF 10 Point writes RGBA bytes while preserving raw unused Q bits
+PASS GIF 11 Sprites use half-open integer coverage, either vertex order and the second vertex color
+PASS GIF 12 XYOFFSET subtraction clips negative coordinates before bounded raster loops
+PASS GIF 13 SCISSOR edges are inclusive and reversed ranges discard without out-of-bounds writes
+PASS GIF 14 FRAME FBMSK preserves selected destination bits including alpha
+PASS GIF 15 Late stream rejection cannot roll back or duplicate already accepted drawing state
+PASS GIF 16 Device reset abandons partial stream and first vertex, clearing counters and image
+PASS GIF 17 EE SQ sends both 64-bit lanes once through every FIFO alias and align-down offset
+PASS GIF 18 CPU reset retains device stream/image and shared ownership prevents dangling attachments
+PASS GIF 19 Scalar/merge/read/fetch and unattached SQ accesses reject without device effects
+PASS GIF 20 Invalid payload in an EE delay slot records original address without fake CP0 entry
+PASS GIF 21 Budget-split SQ delay stores publish once and annulled likely slots publish nothing
+PASS GIF 22 Guest LQ/SQ packet draws the complete independent 64x64 reference image
+PASS GIF 23 GIF drawing matches public step, zero/stopped work and budgets 1..32
+PASS GIF 24 Graphics verifier rejects wrong CPU lanes/count, attachment, stream count and image
+PASS GIF 25 Mixed PRIM/RGBA/XYZ2/A+D/NOP descriptors cycle in order across NLOOP
+PASS GIF 26 PRE applies the validated PRIM before the first payload without counting it as payload
+PASS GIF 27 Zero-loop PRE is ignored and does not discard a pending sprite vertex
+PASS GIF 28 A bad descriptor or PRE primitive rejects the whole tag before GS or vertex changes
+PASS GIF 29 Packed RGBA independently routes every byte value from four 32-bit lanes
+PASS GIF 30 Packed RGBA uses GIF Q=1.0 independently of previous A+D RGBAQ bits
+PASS GIF 31 Reserved RGBA lane bits reject atomically and preserve the current descriptor for retry
+PASS GIF 32 Packed XYZ2 reads X/Y from separate lanes, clips safely and retains raw GS XY
+PASS GIF 33 Subpixel/XYZ padding and reserved Z lane bits reject before vertex or stream effects
+PASS GIF 34 Packed PRIM rejects unknown bits before reset; valid PRIM discards a pending vertex
+PASS GIF 35 Packed NOP discards all 128 bits without A+D or GS writes
+PASS GIF 36 Descriptor index survives CPU reset and wraps correctly across a paused loop
+PASS GIF 37 EE SQ preserves packed lane/alias layout and rejects reserved XYZ bits in a delay slot without effects
+PASS GIF 38 Mixed-tag guest renders the complete independent packed-register reference image
+PASS GIF 39 Packed descriptor loops match public step, zero/stopped work and budgets 1..32
+PASS GIF 40 Packed verifier rejects wrong work, wire lanes, image, attachment and tag state
+PASS GIF 41 REGLIST decodes two raw 64-bit registers per quadword in low/high order
+PASS GIF 42 Odd NREG loops share quadwords across loop boundaries without per-loop padding
+PASS GIF 43 An odd final high half is ignored padding and cannot leak into the next tag
+PASS GIF 44 REGLIST ignores PRE/PRIM header commands for both empty and nonempty tags
+PASS GIF 45 All NREG counts including zero-as-sixteen consume bounded raw values correctly
+PASS GIF 46 Unsupported REGLIST descriptors/A+D, modes, bounds and reserved header fields reject atomically
+PASS GIF 47 Invalid second value cannot partially commit the first RGBAQ register
+PASS GIF 48 Invalid second value prevents first-half raster writes and preserves pending vertex
+PASS GIF 49 An invalid first value leaves the valid second value and descriptor position untouched
+PASS GIF 50 Rejected REGLIST quadword retains earlier valid prefix and can be retried once
+PASS GIF 51 REGLIST preserves raw RGBAQ bits while the next PACKED RGBA restores packed Q=1.0
+PASS GIF 52 Both raw NOP slots discard all bits without GS/AD/PRE effects
+PASS GIF 53 EE SQ preserves REGLIST half order/aliases and rejects both halves together in a delay slot
+PASS GIF 54 Guest PACKED setup and REGLIST draws match the independent complete image
+PASS GIF 55 REGLIST replay matches public step, zero/stopped work and budgets 1..32
+PASS GIF 56 REGLIST verifier rejects wrong work, padding lane, image, attachment and parser state
+PASS GIF 57 PRIM triangle-list value 3 is accepted through A+D, direct PACKED and raw REGLIST
+PASS GIF 58 Triangle waits for three vertices then clears its pending list
+PASS GIF 59 All six vertex orders and side lengths 1..16 match an independent right-triangle formula
+PASS GIF 60 Adjacent triangles own a shared diagonal once with no cracks or double pixel writes
+PASS GIF 61 Pixel-center edge ties exclude one half and include its one-pixel complement
+PASS GIF 62 Flat triangles use current third-vertex RGBA including raw alpha
+PASS GIF 63 Repeated, collinear and horizontal zero-area triangles assemble without drawing
+PASS GIF 64 Entirely off-target triangles are discarded before raster loops
+PASS GIF 65 Extreme aligned XY values clip to at most 4096 pixel writes without overflow
+PASS GIF 66 XYOFFSET is applied before clipping and can move vertices into negative coordinates
+PASS GIF 67 Inclusive SCISSOR bounds restrict triangle coverage at both ends
+PASS GIF 68 FRAME mask composes triangle color with destination bits even for a fully masked draw
+PASS GIF 69 Reversed scissor still consumes all triangle vertices but writes no pixels
+PASS GIF 70 Six successive vertices form two independent triangles rather than a strip or fan
+PASS GIF 71 PRIM writes clear one or two pending vertices on same-mode and point/sprite transitions
+PASS GIF 72 CPU reset retains two pending vertices while explicit device reset clears them
+PASS GIF 73 Bad third-vertex Z/subpixel data preserves both accepted vertices for retry
+PASS GIF 74 REGLIST rejects invalid second value before the first half can complete a triangle
+PASS GIF 75 PACKED PRE supports triangle mode, clears pending state only on a nonempty tag
+PASS GIF 76 Reserved/IIP point/sprite and texture/antialias/context bits remain unsupported
+PASS GIF 77 Nested DMA guest draws the full independent three-triangle reference image
+PASS GIF 78 Late bad DMA payload rolls back earlier triangles and controller stack before retry
+PASS GIF 79 Triangle guest matches public step/budgets 1..20 and zero/stopped device work
+PASS GIF 80 Triangle verifier rejects wrong CPU work, stack readback, attachment and image
+PASS GIF 81 Triangle IIP bit is accepted through A+D, direct PACKED, REGLIST and PRE
+PASS GIF 82 RGB barycentric gradient matches independent pixel-center channel formulas
+PASS GIF 83 All six vertex orders keep each color attached to its position after winding normalization
+PASS GIF 84 Uniform RGBA including zero/partial alpha is identical to the retained flat path
+PASS GIF 85 Vertex colors are captured at XYZ2, Q is ignored, and shading does not mutate RGBAQ
+PASS GIF 86 All 256 channel values in each RGBA lane match separate fixed-coordinate weights
+PASS GIF 87 Alpha is interpolated raw without blending or GS alpha scaling
+PASS GIF 88 Fractional channels use explicit floor rather than nearest rounding
+PASS GIF 89 Enabling IIP changes color but preserves the existing triangle coverage
+PASS GIF 90 Adjacent gradients share one continuous color plane with no cracks or double writes
+PASS GIF 91 SCISSOR clips the gradient without rescaling its interpolation plane
+PASS GIF 92 XYOFFSET and negative-coordinate clipping retain original vertex weights
+PASS GIF 93 Extreme integer triangles use bounded coverage and wide products without overflow
+PASS GIF 94 FRAME mask composes interpolated channels with destination bits
+PASS GIF 95 Switching back to flat PRIM resets pending colors and retains last-vertex color policy
+PASS GIF 96 Zero/nonempty PRE obeys cached-color lifecycle for IIP triangles
+PASS GIF 97 CPU reset and rejected third XYZ2 retain both cached vertex colors for retry
+PASS GIF 98 REGLIST second-half failure cannot commit a first-half interpolated draw
+PASS GIF 99 DMA copy/retry preserves a previously committed two-color vertex prefix
+PASS GIF 100 IIP on points/sprites and texture/antialias/context attributes still reject before effects
+PASS GIF 101 Nested DMA Gouraud guest matches every independent reference pixel and counter
+PASS GIF 102 Late nested-DMA failure rolls back all shaded pixels and stack before retry
+PASS GIF 103 Gouraud guest matches public step/budgets and zero/stopped device work
+PASS GIF 104 Gouraud verifier rejects wrong work/attachment, changed pixel and wrong input vertex color
+PASS GIF 105 Flat/IIP strip and fan PRIM through A+D, PACKED, REGLIST and PRE
+PASS GIF 106 Strip keeps the latest edge after every assembled triangle
+PASS GIF 107 Fan keeps the hub and latest rim after every assembled triangle
+PASS GIF 108 Six-vertex strip fills a continuous analytic RGB plane without cracks or overlaps
+PASS GIF 109 Closed fan fills an analytic RGB plane across four hub edges exactly once
+PASS GIF 110 Flat strip/fan triangles use the newest vertex RGBA, including raw alpha
+PASS GIF 111 Retained vertex colors carry all four RGBA lanes without changing Q
+PASS GIF 112 Degenerate strip triangles still advance cached edge/color
+PASS GIF 113 Degenerate fan triangles still advance rim while retaining hub
+PASS GIF 114 Both windings and flat/IIP modes match expanded triangle lists
+PASS GIF 115 PACKED/REGLIST vertex streams and EOP preserve shared vertices across packets
+PASS GIF 116 Empty PRE retains cache; nonempty PRE restarts strip/fan assembly
+PASS GIF 117 Every explicit PRIM write restarts assembly, including same-mode writes
+PASS GIF 118 Explicit GS reset clears retained hub/edge, colors, counters and pixels
+PASS GIF 119 Rejected XYZ2 preserves retained positions/colors for a correct retry
+PASS GIF 120 REGLIST second-half failure rolls back draw/cache before PRIM retry
+PASS GIF 121 DMA transaction copies retain shared vertex caches through rollback/retry
+PASS GIF 122 XYOFFSET, SCISSOR and FRAME mask apply to every shared triangle
+PASS GIF 123 Extreme strip bounds stay within the 64x64 target
+PASS GIF 124 Maximum-loop off-target and collinear streams advance all 62 triangles
+PASS GIF 125 Nested DMA strip/fan guest matches every analytic reference pixel and counter
+PASS GIF 126 Late nested-DMA failure rolls back both connected meshes and stack
+PASS GIF 127 Public step/budgets and zero/stopped calls preserve strip/fan guest work
+PASS GIF 128 Strip/fan verifier rejects wrong work, attachment and a single changed pixel
+PASS GIF 129 XYZ3 A+D/PACKED/REGLIST and XYZ2 ADC suppress points with a shared XY latch
+PASS GIF 130 Packed ADC is per kick; the next XYZ2 point draws raw RGBA
+PASS GIF 131 Packed XYZ3 always suppresses whether its ADC bit is zero or one
+PASS GIF 132 Suppression on an incomplete prefix does not stick to a later sprite/triangle
+PASS GIF 133 Suppressed sprite completion consumes its pair and allows the next pair to draw
+PASS GIF 134 Suppressed flat/IIP triangle-list completion consumes exactly one triple
+PASS GIF 135 Skipped strip vertex becomes a colored endpoint of the next analytic gradient
+PASS GIF 136 Two skipped bridge triangles connect separate panels without drawing the gap
+PASS GIF 137 Suppressed fan completion advances the rim and preserves hub position/color
+PASS GIF 138 Explicit skip counts completed off-target/degenerate primitives without raster work
+PASS GIF 139 Every unsupported packed XYZ bit still rejects even when drawing is suppressed
+PASS GIF 140 Raw XYZ3 keeps integer XY bounds; packed ADC is not a raw register bit
+PASS GIF 141 EOP and mixed wire paths preserve skipped strip prefixes across tags
+PASS GIF 142 PRIM/nonempty PRE restart vertex assembly while skip history remains cumulative
+PASS GIF 143 CPU reset retains skip history and GS reset clears it with coordinate/cache state
+PASS GIF 144 Rejected XYZ3 retains cached vertex colors for suppressed retry then visible continuation
+PASS GIF 145 REGLIST invalid second half prevents the first XYZ3 and skip counter from committing
+PASS GIF 146 REGLIST invalid first half prevents later skip; valid retry draws and suppresses once
+PASS GIF 147 DMA rollback preserves committed skip history and shared vertices for retry
+PASS GIF 148 EE SQ in a taken delay slot accepts packed ADC without a CPU exception
+PASS GIF 149 Nested ADC/XYZ3 guest matches every analytic pixel and all four skipped primitives
+PASS GIF 150 Late nested-DMA failure rolls back suppressed counts, pixels, caches and return stack
+PASS GIF 151 ADC guest matches public step/budgets and leaves zero/stopped device work unchanged
+PASS GIF 152 ADC verifier rejects wrong count/attachment/pixel and a removed bridge skip bit
+PASS GIF 153 Flat/IIP line list/strip PRIM works on all wire paths and rejects unsupported flags
+PASS GIF 154 Line lists wait for two vertices then consume exactly one pair
+PASS GIF 155 Line strips retain the terminal vertex and own shared endpoints once
+PASS GIF 156 Horizontal/vertical lines include the start and exclude the terminal endpoint in both directions
+PASS GIF 157 All 1089 endpoint offsets across eight octants match independent half-cell inequalities
+PASS GIF 158 Exact half-cell ties round away from the start with explicit forward/reverse vectors
+PASS GIF 159 Zero-length lines consume assembly and advance the retained color without pixels
+PASS GIF 160 Flat lines use newest-vertex RGBA including raw alpha
+PASS GIF 161 Every byte in all four RGBA lanes interpolates with exact floor division
+PASS GIF 162 Gradient parameter follows the unclipped major axis in every direction
+PASS GIF 163 XYOFFSET, negative clipping, SCISSOR and FRAME mask preserve original line interpolation
+PASS GIF 164 Extreme cached offsets span 8190 steps but write at most 64 target pixels
+PASS GIF 165 All ADC/XYZ3 paths consume line pairs or retain strip endpoints/colors without sticky skips
+PASS GIF 166 Mixed A+D/REGLIST tags and EOP continue a colored line strip
+PASS GIF 167 Empty/nonempty PRE, same-mode PRIM and GS reset obey line-strip cache lifecycle
+PASS GIF 168 Rejected endpoint leaves captured start RGBA and parser ready for retry
+PASS GIF 169 REGLIST invalid second half cannot commit a first-half line before retry
+PASS GIF 170 DMA staging rolls back a bad line endpoint and retains its colored prefix for retry
+PASS GIF 171 EE SQ delay slots draw or suppress a line through the existing guest bus
+PASS GIF 172 Maximum-loop strip consumes 64 vertices and owns each of its 63 starts once
+PASS GIF 173 Nested line guest matches every independent frame/X/zigzag reference pixel and counter
+PASS GIF 174 Late nested-DMA failure rolls back lines, cached endpoints, skip count and stack
+PASS GIF 175 Line guest matches step/budgets and zero/stopped device work
+PASS GIF 176 Line verifier rejects wrong work/attachment/pixel and a removed XYZ3 skip
+PASS GIF 177 Reset selects source-alpha over, COLCLAMP=1 and clears blend diagnostics
+PASS GIF 178 ABE enables all supported flat/IIP primitive modes through every PRIM wire path
+PASS GIF 179 ALPHA selector/FIX combinations and COLCLAMP fields validate before effects
+PASS GIF 180 Default source alpha uses 128 as unity, including extrapolation above 128
+PASS GIF 181 Every ALPHA equation and clamp mode matches an exact-dyadic floor oracle
+PASS GIF 182 All 65536 source/destination byte pairs match independent half-average identities
+PASS GIF 183 All 256 source-alpha, destination-alpha and FIX coefficients agree when equal
+PASS GIF 184 Negative nonintegral products floor before D is added, including -1/128
+PASS GIF 185 COLCLAMP selects exact saturation versus modulo-256 underflow/overflow
+PASS GIF 186 Output alpha always comes from shaded source, independently of RGB selectors
+PASS GIF 187 IIP line/triangle source alpha is interpolated before blending each pixel
+PASS GIF 188 FRAME mask applies after blending from the previous destination RGBA
+PASS GIF 189 Clipping and ADC/XYZ3 skip suppress blend work before accepted masked pixel writes
+PASS GIF 190 The identity equation preserves every supported primitive and its raw RGBA
+PASS GIF 191 ALPHA changes preserve cached vertices/colors and apply at draw completion
+PASS GIF 192 CPU reset, ABE PRIM/PRE transitions and GS reset preserve or clear blend state correctly
+PASS GIF 193 REGLIST rejects its second value before first-half blend/counter effects
+PASS GIF 194 Rejected ALPHA leaves a colored strip prefix intact for state and endpoint retry
+PASS GIF 195 DMA rollback/retry retains committed pixels/blend count and a pending colored endpoint
+PASS GIF 196 Guest SQ delay slots blend or skip through the existing CPU/GIF bus
+PASS GIF 197 Nested blend guest matches every independent layered reference pixel and counter
+PASS GIF 198 Late nested-DMA failure rolls back blended layers, registers, diagnostics and stack
+PASS GIF 199 Blend guest matches step/budgets and zero/stopped device work
+PASS GIF 200 Blend verifier rejects wrong work/attachment/pixel and an altered ALPHA equation
+PASS GIF 201 GS reset disables TEST and keeps untested point writes
+PASS GIF 202 All 16384 alpha TEST field values retain; reserved TEST bits reject atomically
+PASS GIF 203 ATE off ignores every latent ATST/AREF/AFAIL combination without discarding it
+PASS GIF 204 ATST NEVER checks all 65536 unsigned alpha/reference pairs and accepted-write counts
+PASS GIF 205 ATST ALWAYS checks all 65536 unsigned alpha/reference pairs and accepted-write counts
+PASS GIF 206 ATST LESS checks all 65536 unsigned alpha/reference pairs and accepted-write counts
+PASS GIF 207 ATST LEQUAL checks all 65536 unsigned alpha/reference pairs and accepted-write counts
+PASS GIF 208 ATST EQUAL checks all 65536 unsigned alpha/reference pairs and accepted-write counts
+PASS GIF 209 ATST GEQUAL checks all 65536 unsigned alpha/reference pairs and accepted-write counts
+PASS GIF 210 ATST GREATER checks all 65536 unsigned alpha/reference pairs and accepted-write counts
+PASS GIF 211 ATST NOTEQUAL checks all 65536 unsigned alpha/reference pairs and accepted-write counts
+PASS GIF 212 All four AFAIL modes use unsigned boundaries; RGB_ONLY preserves destination alpha
+PASS GIF 213 Source alpha tests precede blending; KEEP/ZB_ONLY skip blend work and RGB_ONLY still blends
+PASS GIF 214 FRAME masks compose with RGB_ONLY alpha preservation after the test
+PASS GIF 215 IIP line/triangle interpolated source alpha is tested per sample, without changing RGBAQ
+PASS GIF 216 Alpha rejection suppresses color for every primitive while assembly advances normally
+PASS GIF 217 TEST changes retain cached vertices/colors and apply at primitive completion
+PASS GIF 218 CPU reset retains TEST/device state; GS reset restores ATE off
+PASS GIF 219 REGLIST preflights both values before alpha-test geometry or counters change
+PASS GIF 220 Invalid TEST leaves stream/cache/state intact for a corrected write and endpoint retry
+PASS GIF 221 DMA failure rolls back TEST and rejected geometry; retry commits once
+PASS GIF 222 Guest SQ delay slots accept/reject through TEST without becoming CPU faults
+PASS GIF 223 Nested alpha-test guest matches all 4096 independent band/alpha-feedback pixels
+PASS GIF 224 Late nested-DMA failure rolls back all TEST bands and stack; corrected replay succeeds
+PASS GIF 225 Alpha-test guest matches step/budgets 1..20 and zero/stopped device work
+PASS GIF 226 Verifier rejects wrong work, missing DMA, altered alpha and changed TEST threshold
+PASS GIF 227 Reset disables destination alpha test, PABE and FBA
+PASS GIF 228 All 65536 alpha TEST values retain; reserved TEST bits still reject atomically
+PASS GIF 229 PABE/FBA_1 accept only bit zero; context two and reserved registers remain unsupported
+PASS GIF 230 DATE/DATM compare all 256 destination alpha bytes; disabled DATE ignores DATM
+PASS GIF 231 Destination comparison ignores source alpha and ATE when selecting DATM
+PASS GIF 232 Every ATST/AFAIL combination respects DATE; FB_ONLY/RGB_ONLY cannot rescue rejected destinations
+PASS GIF 233 DATE rejection occurs before blending and mask handling even for a fully masked sample
+PASS GIF 234 A successful DATE write can clear the alpha MSB and reject the next write
+PASS GIF 235 PABE gates ABE using every raw source alpha byte, with the exact 127/128 transition
+PASS GIF 236 PABE bypasses equations below 128 and preserves source/destination/FIX and clamp/wrap equations above it
+PASS GIF 237 FBA forces only output alpha bit seven for all 256 source bytes without changing RGBAQ
+PASS GIF 238 FBA is applied after PABE; forcing output alpha cannot enable a bypassed blend
+PASS GIF 239 FBA does not alter source-alpha test inputs or force alpha on a KEEP rejection
+PASS GIF 240 FBA cannot alter the old destination alpha used by DATE
+PASS GIF 241 FBA combines with FRAME masks while RGB_ONLY preserves alpha and KEEP/ZB_ONLY suppress work
+PASS GIF 242 A prior FBA write supplies the alpha bit observed by the next DATE test
+PASS GIF 243 IIP interpolation feeds PABE before FBA for both lines and triangles
+PASS GIF 244 Identity blend with PABE/FBA preserves coverage and assembly for every supported primitive
+PASS GIF 245 DATE/PABE/FBA changes preserve pending vertices and apply at draw completion
+PASS GIF 246 CPU reset retains alpha controls while explicit GS reset clears all three
+PASS GIF 247 REGLIST rejection leaves PABE/FBA output and parser state unchanged for retry
+PASS GIF 248 Invalid alpha control preserves a colored strip prefix for corrected control/endpoint retry
+PASS GIF 249 DMA rollback/retry includes DATE/PABE/FBA, forced alpha and stream diagnostics
+PASS GIF 250 Guest SQ delay slots commit PABE/FBA control writes through the CPU/GIF port
+PASS GIF 251 Scissor and ADC suppression do not write forced alpha or evaluate blending
+PASS GIF 252 Nested destination-alpha guest matches all 4096 independent mask/PABE/FBA reference words
+PASS GIF 253 Late nested-DMA failure rolls back destination alpha and control state; corrected replay succeeds
+PASS GIF 254 Destination-alpha guest matches step/budgets 1..20 and zero/stopped device work
+PASS GIF 255 Verifier rejects wrong work, missing DMA, altered saved alpha and a disabled FBA stamp
+PASS GIF 256 Reset clears the isolated 32-bit depth target/counter and masks writes at fixed ZBP=2
+PASS GIF 257 All 524288 TEST combinations retain; all remaining reserved bits reject atomically
+PASS GIF 258 ZBUF accepts only ZBP=2/PSMZ32/ZMSK; other bases, formats, context two and padding reject
+PASS GIF 259 Every Z bit reaches the canonical XYZ latch through A+D/PACKED/REGLIST XYZ2/XYZ3
+PASS GIF 260 Raw Z bit 15 is data, while packed ADC suppresses a full-width Z kick without losing its latch
+PASS GIF 261 ZTST NEVER checks all 65536 low-byte depth pairs against a relation truth table
+PASS GIF 262 ZTST ALWAYS checks all 65536 low-byte depth pairs against a relation truth table
+PASS GIF 263 ZTST GEQUAL checks all 65536 low-byte depth pairs against a relation truth table
+PASS GIF 264 ZTST GREATER checks all 65536 low-byte depth pairs against a relation truth table
+PASS GIF 265 Depth comparisons preserve unsigned 32-bit order across bit 31, equality and UINT_MAX
+PASS GIF 266 ZTE off ignores every ZTST and disables depth writes independently of ZMSK
+PASS GIF 267 ZMSK suppresses depth updates but retains depth comparison and its color rejection
+PASS GIF 268 ATST/AFAIL independently select color and depth; ZB_ONLY now updates only Z
+PASS GIF 269 DATE rejection suppresses both targets, including an otherwise legal ZB_ONLY update
+PASS GIF 270 FRAME masks affect color only; independent ZMSK controls depth updates
+PASS GIF 271 Depth rejection skips blending/FBA; accepted depth is independent of ABE/PABE/FBA
+PASS GIF 272 Sprites use the completing vertex Z, with reversed endpoints and half-open bounds
+PASS GIF 273 Flat/IIP triangles interpolate Z independently of color, including all windings and full-width weights
+PASS GIF 274 Flat/IIP lines interpolate Z in every octant with the original unclipped parameter and zero-length policy
+PASS GIF 275 Triangle strips/fans advance cached Z through ADC skips with coordinates and colors
+PASS GIF 276 Zero-length and skipped line-strip completions retain the latest endpoint Z for continuation
+PASS GIF 277 ZBUF/TEST changes preserve captured vertex Z and apply at draw completion
+PASS GIF 278 XYOFFSET/scissor preserve the original depth plane instead of renormalizing the clipped geometry
+PASS GIF 279 Extreme cached XY ranges and UINT_MAX depth weights remain exact and bounded over the full target
+PASS GIF 280 CPU reset retains depth/state; explicit GS reset clears depth, counter and interpolation caches
+PASS GIF 281 REGLIST preflights both halves before committing color or depth and retries once
+PASS GIF 282 Reserved packed Z-lane padding preserves cached depth for a corrected endpoint retry
+PASS GIF 283 DMA rollback/retry preserves already committed color/depth and the depth work counter
+PASS GIF 284 Guest SQ delay slots transfer full-width Z or reject reserved packed bits without device effects
+PASS GIF 285 Nested depth guest matches all independent color/depth reference words and exact work counts
+PASS GIF 286 Late nested-DMA failure rolls back both complete targets and stack; corrected replay succeeds
+PASS GIF 287 Depth guest matches step/budgets 1..20 with zero/stopped preservation of both targets
+PASS GIF 288 Verifier rejects wrong work/attachment, altered color/hidden depth and a masked ZBUF
+PASS GIF 289 Prior destination-alpha probe retains its complete image with Z disabled and no depth work
+PASS GIF 290 Reset clears the isolated texture/counters/cursor and selects nearest clamped DECAL
+PASS GIF 291 TEX0 base/stride/format and nearest controls stay strict; CLAMP rejects reserved high bits
+PASS GIF 292 Fixed-UV textured sprites retain all wire paths; STQ/IIP-point/IIP-sprite/unsupported flags reject
+PASS GIF 293 BITBLT/TRX fields enforce the fixed PSMCT32 destination, bounded positive sizes and forward coordinates
+PASS GIF 294 TRXDIR start validates complete configuration and rectangle bounds before cursor changes
+PASS GIF 295 All integer U coordinates and boundary V coordinates retain through raw/PACKED/REGLIST UV
+PASS GIF 296 UV reserved bits and packed padding reject before state or vertex effects
+PASS GIF 297 IMAGE headers require active data bounds and canonical fields; zero-loop EOP is harmless
+PASS GIF 298 IMAGE unpacks four little-endian RGBA words without drawing or changing depth
+PASS GIF 299 Every width and odd/full heights respect linear row pitch, destination edges and final padding
+PASS GIF 300 One-pixel IMAGE ignores all padding words and preserves neighboring texels
+PASS GIF 301 Uploads resume across IMAGE packets, EOP, row boundaries and unrelated AD state
+PASS GIF 302 A full 4096-texel transfer spans sixteen bounded IMAGE packets without truncation
+PASS GIF 303 Busy transfer reconfiguration rejects atomically; cancellation retains prefix and a new start resets the cursor
+PASS GIF 304 Oversized IMAGE continuation rejects before its header; corrected final quadword commits once
+PASS GIF 305 Nearest DECAL at one-to-one scale reproduces every uploaded RGBA word without vertex RGB modulation
+PASS GIF 306 Nearest half/double scaling preserves pixel-center UV with reversed XY and UV axes
+PASS GIF 307 CLAMP pins all UV values above the 64x64 edge to its last texel
+PASS GIF 308 TCC selects texture versus vertex alpha for all byte boundaries while DECAL ignores vertex RGB
+PASS GIF 309 Source alpha testing sees the selected texture/TCC alpha before FBA
+PASS GIF 310 PABE uses sampled alpha, with the 127/128 threshold evaluated before FBA
+PASS GIF 311 Textured fragments use completing sprite Z and the common depth stage; rejected samples count no writes
+PASS GIF 312 Texture alpha failure with ZB_ONLY writes depth without color or blending
+PASS GIF 313 XYOFFSET/scissor retain UV from the unclipped original sprite
+PASS GIF 314 ADC, zero-area and off-target sprites advance assembly without sampling
+PASS GIF 315 TEX0 changes retain cached UV; CPU reset retains texture state and GS reset clears it
+PASS GIF 316 Committed IMAGE prefixes are immediately visible and TEXFLUSH requires no cache invalidation
+PASS GIF 317 Invalid TEX0 preserves texture and pending UV for a corrected state/endpoint retry
+PASS GIF 318 REGLIST validates UV and XYZ together before any texture sampling or pixel/depth effects
+PASS GIF 319 DMA rollback/retry includes a pre-existing upload prefix, texture storage and transfer cursor
+PASS GIF 320 Guest SQ delay slots deliver IMAGE data or reject an oversized IMAGE header without effects
+PASS GIF 321 Nested texture guest matches independent color, depth and texture arrays plus exact work counts
+PASS GIF 322 Late nested-DMA failure rolls back both uploads, samples and all three targets; retry succeeds
+PASS GIF 323 Texture guest matches step/budgets 1..20 and zero/stopped preservation of uploads and targets
+PASS GIF 324 Verifier rejects wrong work/attachment, altered visible or unused texels and changed IMAGE data
+PASS GIF 325 Prior depth probe keeps its complete frame and depth with zero texture upload/sample work
+PASS GIF 326 All four TEX0 texture functions and both TCC values retain without changing fixed texture layout
+PASS GIF 327 MODULATE exhausts all byte pairs: floor product/128, saturation, TCC and every RGBA lane
+PASS GIF 328 DECAL exhausts all byte pairs: texture RGB, texture/vertex alpha, every RGBA lane
+PASS GIF 329 HIGHLIGHT exhausts all byte pairs: modulated RGB plus vertex alpha, saturating texture+vertex alpha
+PASS GIF 330 HIGHLIGHT2 exhausts all byte pairs: highlighted RGB, texture/vertex alpha without alpha addition
+PASS GIF 331 Literal asymmetric alpha/RGB boundary vectors distinguish all four functions and TCC
+PASS GIF 332 Texture products/highlight additions saturate at 255 even with framebuffer COLCLAMP disabled
+PASS GIF 333 MODULATE unity is 128; tiny products floor rather than round to nearest
+PASS GIF 334 TFX changes keep pending UV and use completing vertex RGBA without mutating source registers
+PASS GIF 335 TME-off primitives bypass every TEX0 function and retain their raw RGBA
+PASS GIF 336 All eight alpha tests compare the computed TFX/TCC alpha at unsigned boundaries
+PASS GIF 337 AFAIL KEEP/FB_ONLY/ZB_ONLY/RGB_ONLY route post-TFX color and depth independently
+PASS GIF 338 PABE gates at computed alpha 128 before FBA forces the stored high bit
+PASS GIF 339 Source-alpha blending consumes TFX alpha and shaded RGB while preserving output alpha
+PASS GIF 340 Destination alpha still tests the old framebuffer independently of TFX source alpha
+PASS GIF 341 A rejecting Z test suppresses all color/depth/blend work after TFX sampling
+PASS GIF 342 FRAME bit masks merge the shaded output without changing the texture or vertex
+PASS GIF 343 TFX state and drawing between IMAGE packets preserve the live upload prefix/cursor
+PASS GIF 344 REGLIST preflight retains TFX and cached UV before a corrected completing vertex
+PASS GIF 345 Nested guest compares all four TFX/TCC columns to independent color/Z/texture oracles
+PASS GIF 346 A late nested DMA failure rolls back upload, TFX state and every shaded surface; retry commits once
+PASS GIF 347 TFX guest preserves zero/stopped execution and matches step/budgets 1..20
+PASS GIF 348 Verifier rejects wrong work/attachment, unseen texture, visible color/Z and changed guest data
+PASS GIF 349 Previous DECAL guest retains its complete color/depth/texture and work counts
+PASS GIF 350 Reset keeps CLAMP/CLAMP; all sixteen independent U/V address-mode combinations retain
+PASS GIF 351 REPEAT/CLAMP preserve all ignored ten-bit region fields without using them as addresses
+PASS GIF 352 Every region interval and every AND/OR pair validate independently; inverted clamp intervals reject
+PASS GIF 353 Reserved CLAMP high bits reject atomically while retaining the pending sprite and UV
+PASS GIF 354 Active region bounds/masks/fixes beyond 63 reject before any out-of-slot texture access
+PASS GIF 355 Activating invalid latent fields rejects the whole CLAMP write; corrected bounds retain ignored V fields
+PASS GIF 356 Every integer UV 0..1023 selects independent U/V texels for all sixteen mixed modes
+PASS GIF 357 U REGION_REPEAT exhausts every 64x64 mask/fix pair and all 64 input residues
+PASS GIF 358 V REGION_REPEAT exhausts every 64x64 mask/fix pair and all 64 input residues
+PASS GIF 359 U REGION_CLAMP exhausts all 2080 ordered intervals and every 64-texel input
+PASS GIF 360 V REGION_CLAMP exhausts all 2080 ordered intervals and every 64-texel input
+PASS GIF 361 REGION_REPEAT uses bitwise OR even when mask and fix overlap; high UV bits do not leak
+PASS GIF 362 CLAMP remains A+D only; direct PACKED/REGLIST descriptor 8 stays unsupported
+PASS GIF 363 Changing CLAMP between sprite endpoints retains cached UV and applies the completing state
+PASS GIF 364 CPU reset retains addressing/texture state; GS reset restores CLAMP/CLAMP and clears texture work
+PASS GIF 365 XYOFFSET/scissor/reversed XY apply address modes after the original unclipped affine UV
+PASS GIF 366 TME-off sprites do not address or sample texture regardless of current CLAMP
+PASS GIF 367 Mapped texel alpha reaches ATST/PABE before FBA; address selection can change fragment acceptance
+PASS GIF 368 Texture address selection precedes TFX and uses the selected uploaded RGBA word
+PASS GIF 369 Address state changes/drawing between IMAGE packets preserve prefix visibility and the upload cursor
+PASS GIF 370 REGLIST preflight keeps CLAMP and pending UV intact before corrected textured completion
+PASS GIF 371 DMA rolls back an addressing change and sampled pending sprite after late invalid CLAMP; retry commits
+PASS GIF 372 Nested addressing guest matches independent complete color/Z/texture and exact counters
+PASS GIF 373 Late nested failure rolls back the entire multi-IMAGE upload, modes and targets; retry succeeds
+PASS GIF 374 Address guest matches step/budgets 1..20 and preserves zero/stopped device work
+PASS GIF 375 Verifier rejects wrong work/attachment, changed uploaded data, unseen texture and visible color/Z
+PASS GIF 376 Previous four-function guest retains complete surfaces, hashes and exact work counts
+PASS GIF 377 A+D UV retains every fourteen-bit U/V value including all sixteen fractions
+PASS GIF 378 PACKED UV retains every fourteen-bit U/V value in separate 32-bit lanes
+PASS GIF 379 REGLIST UV retains every fourteen-bit U/V value and ignores odd high padding
+PASS GIF 380 Constant nearest UV exhausts the complete 10.4 range through REPEAT and CLAMP
+PASS GIF 381 Literal 15/16 to 17/16 span samples texels 0,1,1 instead of truncating endpoints early
+PASS GIF 382 U fractions exhaust 16x16 endpoint phases across scale, reversed XY/UV and coordinate limits
+PASS GIF 383 V fractions exhaust 16x16 endpoint phases across scale, reversed XY/UV and coordinate limits
+PASS GIF 384 All sixteen U/V address modes run after the final fractional nearest floor at region/texture edges
+PASS GIF 385 Reserved UV rejection preserves cached fractional first endpoint for a corrected retry
+PASS GIF 386 A direct PACKED UV/XYZ stream caches fractions and draws the boundary texel once
+PASS GIF 387 A direct REGLIST UV/XYZ stream preserves fractional endpoints through both values
+PASS GIF 388 Fractional UV keeps original XYOFFSET/scissor mapping and reversed screen directions
+PASS GIF 389 Fractional UV retains strict fractional XY, STQ and unsupported TEX1 profile rejection
+PASS GIF 390 Fractional nearest selection determines ATST/PABE alpha before FBA
+PASS GIF 391 Fractional nearest sample feeds the existing MODULATE and completing-vertex depth stages
+PASS GIF 392 TME-off ignores all fractional UV without sampling
+PASS GIF 393 ADC, zero-width and off-target fractional sprites do no sampling or invalid division
+PASS GIF 394 Fractional sampling sees committed IMAGE prefixes without changing the upload cursor
+PASS GIF 395 CPU reset retains pending fractional UV; GS reset clears it and all texture state
+PASS GIF 396 REGLIST preflight rolls back fractional UV before malformed XYZ; corrected quadword draws once
+PASS GIF 397 Late DMA failure restores cached fractions, current UV, sampled targets and counters; retry commits
+PASS GIF 398 Nested fractional guest matches independent complete color/Z/texture and exact work counts
+PASS GIF 399 Late nested failure rolls back IMAGE, fractional drawing and targets; corrected retry matches frame
+PASS GIF 400 Fractional guest matches step/budgets 1..20 and preserves zero/stopped device work
+PASS GIF 401 Verifier rejects wrong work/attachment, changed guest data, unseen texture and visible color/Z
+PASS GIF 402 Previous integer-UV addressing guest retains complete surfaces, hashes and work counts
+PASS GIF 403 TEX1 accepts only equal base-level nearest or linear min/mag profiles; reset stays nearest
+PASS GIF 404 Every unsupported TEX1 field/unequal filter bit rejects atomically and corrected retry succeeds
+PASS GIF 405 Half-texel adjustment selects exact centers and the literal four-corner mean
+PASS GIF 406 Bilinear floors each horizontal row before vertical interpolation; it is not one four-tap average
+PASS GIF 407 All 256 U/V weight pairs match a signed-delta oracle for asymmetric increasing/decreasing RGBA
+PASS GIF 408 U linear interpolation exhausts every 65536 byte pair and all sixteen weights in every RGBA lane
+PASS GIF 409 V linear interpolation exhausts every 65536 byte pair and all sixteen weights in every RGBA lane
+PASS GIF 410 All sixteen address combinations independently map negative half-texel and upper-edge neighbors
+PASS GIF 411 REPEAT at UV zero wraps -1 neighbors to 63 before filtering all four corners
+PASS GIF 412 Four-bit interpolation weights preserve unclipped UV across XYOFFSET/scissor/reversed XY
+PASS GIF 413 Reversing XY and UV independently preserves affine bilinear sample direction
+PASS GIF 414 TEX1 changes between endpoints retain fractional UV and use the completing filter
+PASS GIF 415 Invalid mixed TEX1 preserves cached fractions; corrected linear retry samples once
+PASS GIF 416 CPU reset retains filter/pending fractions; GS reset restores nearest and clears texture work
+PASS GIF 417 Filtering precedes all TFX/TCC shading, including nonlinear saturation and alpha selection
+PASS GIF 418 ATST/PABE use filtered alpha at the 127/128 boundary before FBA and RGB blending
+PASS GIF 419 Filtered alpha failure with ZB_ONLY updates depth while suppressing color/blending
+PASS GIF 420 TME-off bypasses bilinear and keeps the untextured RGBA path
+PASS GIF 421 ADC, degenerate and off-target linear sprites skip all filtering work safely
+PASS GIF 422 Bilinear reads committed IMAGE prefixes immediately without advancing the live upload cursor
+PASS GIF 423 REGLIST preflight preserves filter and fractions before malformed XYZ; corrected data filters once
+PASS GIF 424 DMA rolls back filter changes, pending UV and filtered targets after late TEX1 failure; retry succeeds
+PASS GIF 425 Nested nearest/linear guest matches independent complete color/Z/texture and exact work counts
+PASS GIF 426 Late nested failure rolls back IMAGE, mixed filtering and every target; corrected retry matches frame
+PASS GIF 427 Filter guest matches step/budgets 1..20 and preserves zero/stopped device work
+PASS GIF 428 Verifier rejects wrong work/attachment, changed guest data, unseen texture and visible filtered color/Z
+PASS GIF 429 Previous fractional nearest guest retains complete surfaces, hashes and exact work counts
+PASS GIF 430 All textured triangle/list-strip-fan IIP/ABE combinations accept A+D/PACKED/REGLIST/PRE
+PASS GIF 431 STQ points/lines/triangles, context-2, fog/AA/FIX and IIP sprites reject before effects
+PASS GIF 432 Fixed-UV triangle matches closed-form pixel-center UV/Z with coverage independent of IIP
+PASS GIF 433 All six vertex orders keep UV, IIP color and uint32 depth paired for both filters
+PASS GIF 434 Flat/IIP source RGBA is interpolated before every TFX/TCC mode on nearest/bilinear triangles
+PASS GIF 435 FST consumes raw UV independently of retained RGBAQ Q bits, including exponent-255 payloads
+PASS GIF 436 A textured two-triangle quad covers every shared-edge pixel exactly once in either winding/filter
+PASS GIF 437 Triangle strip carries the latest two raw UV/color/Z vertices and matches independent triangle lists
+PASS GIF 438 Triangle fan retains hub UV while advancing rim UV and matches independent triangle lists
+PASS GIF 439 ADC-suppressed strip completion advances both UV caches for the next visible triangle
+PASS GIF 440 ADC-suppressed fan completion retains hub and advances rim UV for subsequent triangles
+PASS GIF 441 Degenerate strip triangles still advance UV so discarded vertices do not leak into the next draw
+PASS GIF 442 Degenerate fan triangles retain the hub and latest rim UV before the next visible draw
+PASS GIF 443 XYOFFSET/scissor use UV from the original unclipped triangle in both winding/filter cases
+PASS GIF 444 Full fourteen-bit triangle UV reaches every address/filter combination including bilinear edge neighbors
+PASS GIF 445 State changes and rejected UV retain both cached vertices; corrected completing UV uses current filtering
+PASS GIF 446 Textured flat/IIP alpha routes ATST/AFAIL color and interpolated depth independently
+PASS GIF 447 Triangle PABE evaluates source alpha before FBA changes stored alpha
+PASS GIF 448 Rejecting Z preserves both targets after texture sampling on covered triangle fragments
+PASS GIF 449 DATE rejection uses old destination alpha independently of interpolated UV and Z
+PASS GIF 450 FRAME alpha mask preserves destination alpha after triangle texturing
+PASS GIF 451 Textured triangles read committed IMAGE prefixes without disturbing the active cursor
+PASS GIF 452 CPU reset retains both triangle UV caches; GS reset clears assembly and all texture state
+PASS GIF 453 PRIM restarts textured assembly before a new UV cache can complete an old triangle
+PASS GIF 454 REGLIST preflight preserves both pending UV vertices before corrected completion
+PASS GIF 455 Late DMA failure restores both cached UV vertices, filtered work and targets; retry commits once
+PASS GIF 456 Nested list/IIP/strip/fan guest matches independent complete color/Z/texture and exact work counts
+PASS GIF 457 Late nested failure rolls back IMAGE and every textured topology; corrected retry matches the scene
+PASS GIF 458 Textured-topology guest matches step/budgets 1..20 and preserves zero/stopped work
+PASS GIF 459 Verifier rejects wrong work/attachment, altered guest data, unseen texture and visible color/Z
+PASS GIF 460 Prior nearest/bilinear sprite guest keeps every surface, checksum and exact work count
+PASS GIF 461 Textured point/list-line/line-strip PRIM flags accept A+D/PACKED/REGLIST/PRE with optional line IIP/ABE
+PASS GIF 462 STQ, IIP point, missing TME, fog/AA/context/FIX and reserved textured kinds remain rejected
+PASS GIF 463 A+D/PACKED/REGLIST points use current fractional UV directly and write their own full-width Z
+PASS GIF 464 Points cover all address/filter modes at fractional, negative-neighbor and full fourteen-bit UV edges
+PASS GIF 465 Current point RGBA/UV reaches all four TFX/TCC combinations before fragment stages
+PASS GIF 466 Textured lines in sixteen directions match literal DDA positions with independent UV/color/Z formulas
+PASS GIF 467 Line flat/IIP RGBA and affine UV combine correctly with the full TFX/TCC/filter matrix
+PASS GIF 468 U line interpolation exhausts endpoint fractions, scales and independent XY/UV reversals
+PASS GIF 469 V line interpolation exhausts endpoint fractions, scales and independent XY/UV reversals
+PASS GIF 470 Line strips carry endpoint UV/color/Z and match independent line lists under both filters/IIP
+PASS GIF 471 ADC-suppressed line-strip segments still advance fractional endpoint UV before visible continuation
+PASS GIF 472 Zero-length line-strip segments update UV instead of leaking the discarded endpoint
+PASS GIF 473 Off-target line-strip segments advance the original UV before a clipped visible continuation
+PASS GIF 474 Line clipping/XYOFFSET preserve UV from original endpoints in both directed/filter cases
+PASS GIF 475 Point scissor and XYZ3 suppression leave current UV/coordinates latched without sampling
+PASS GIF 476 Rejected UV and filter changes retain the first line endpoint before a corrected completing kick
+PASS GIF 477 CPU reset retains pending line UV; GS reset clears assembly/filter/texture work
+PASS GIF 478 PRIM restarts line assembly so new UV cannot finish a stale endpoint
+PASS GIF 479 Textured IIP lines apply ATST/AFAIL independently to color and affine depth
+PASS GIF 480 Line PABE gates on interpolated alpha before FBA; accepted RGB blending uses that same alpha
+PASS GIF 481 Points/lines honor rejecting depth and destination-alpha tests after texture sampling
+PASS GIF 482 FST point sampling ignores retained Q payload bits without changing them
+PASS GIF 483 Textured points and lines see live IMAGE prefixes without advancing or losing the upload cursor
+PASS GIF 484 TME-off point/line paths retain raw RGBA and bypass the active texture filter
+PASS GIF 485 REGLIST preflight prevents an immediate textured point until both values validate
+PASS GIF 486 REGLIST preflight retains pending line UV before a corrected endpoint
+PASS GIF 487 Late DMA failure restores pending line UV, sampled targets and counters; retry commits once
+PASS GIF 488 Nested point/line-list/IIP-strip guest matches independent complete color/Z/texture and work counts
+PASS GIF 489 Late nested failure rolls back upload and every new primitive kind; retry matches the scene
+PASS GIF 490 Point/line guest matches step/budgets 1..20 and preserves zero/stopped device work
+PASS GIF 491 Verifier rejects wrong work/attachment, modified guest data, unseen texture and visible color/Z
+PASS GIF 492 Prior textured list/strip/fan triangle guest retains all surfaces, hashes and exact counters
+PASS GIF 493 All 49 TW/TH pairs including 1x1 and rectangular textures retain every TFX/TCC value
+PASS GIF 494 Oversized TW/TH exponents 7..15 reject atomically and a corrected 1x1 value retries
+PASS GIF 495 Texture base/stride/PSM and CLUT/reserved fields remain strict around the new dimensions
+PASS GIF 496 Every rectangular dimension/address/filter combination matches an independent signed-coordinate sampler
+PASS GIF 497 U exhausts all fourteen-bit coordinates across seven sizes, repeat/clamp and both filters
+PASS GIF 498 V exhausts all fourteen-bit coordinates across seven sizes, repeat/clamp and both filters
+PASS GIF 499 1x1 repeat/clamp remains the same texel for every bilinear neighbor and extreme UV
+PASS GIF 500 Region modes retain their bounded slot-space mask/fix or min/max beyond logical TW/TH
+PASS GIF 501 Ignored region fields remain raw while active region bounds still reject outside the 64x64 slot
+PASS GIF 502 Size-aware filtered texels feed all TFX/TCC equations and preserve independent full-width Z
+PASS GIF 503 All seven textured geometry kinds use size-aware sampling with their original coverage and assembly
+PASS GIF 504 Changing TW/TH between line vertices keeps original fractional UV and uses the completing size
+PASS GIF 505 Pending triangles keep both UV latches across dimension changes before their final kick
+PASS GIF 506 Pending sprite UV interpolation uses original endpoints and the final logical size
+PASS GIF 507 CPU reset retains dimensions and data; GS reset restores 64x64 and clears every surface/sample
+PASS GIF 508 TW/TH do not resize or clear the 64-stride upload slot; regions can still read its far corner
+PASS GIF 509 Size changes during a live IMAGE prefix preserve its rectangle/cursor and later completion
+PASS GIF 510 Size-aware points preserve inclusive scissor and XYZ3 suppression without extra samples
+PASS GIF 511 Alpha rejection sees the selected TCC alpha after size-aware sampling
+PASS GIF 512 PABE uses selected texel alpha before FBA after size/filter resolution
+PASS GIF 513 TME-off points/lines bypass dimensions and texture filtering
+PASS GIF 514 Rejected oversized TEX0 preserves all surfaces/state; corrected size can sample once
+PASS GIF 515 REGLIST preflight remains atomic before an immediate size-aware point
+PASS GIF 516 Late DMA failure rolls back changed sizes and sampled targets; corrected request commits once
+PASS GIF 517 Nested size guest matches all independent color/Z/texture words and exact CPU/DMA/GIF work
+PASS GIF 518 Late nested failure restores upload, logical sizes and drawn surfaces; retry matches the whole scene
+PASS GIF 519 Size guest is identical under step/budgets 1..20 and preserves zero/stopped device work
+PASS GIF 520 Verifier rejects wrong work/attachment, modified guest IMAGE, unseen texture and visible color/Z
+PASS GIF 521 Prior point/line/strip guest retains its exact surfaces, hashes, parser and work
+GIF SELFTEST 521/521 PASS

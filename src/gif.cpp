@@ -6,12 +6,12 @@ namespace vitasx2 {
 namespace {
 constexpr u64 texture_config=u64(128)|(u64(1)<<14)|(u64(6)<<26)|(u64(6)<<30)|(u64(1)<<35);
 constexpr u64 upload_config=(u64(128)<<32)|(u64(1)<<48);
-unsigned texture_axis(int coordinate,unsigned mode,unsigned minimum,unsigned maximum){
+unsigned texture_axis(int coordinate,unsigned mode,unsigned minimum,unsigned maximum,unsigned size){
     // Bilinear half-texel adjustment can produce a -1 neighbor.
     const unsigned c=unsigned(coordinate);
     switch(mode){
-    case 0:return c&63; // REPEAT: fixed TW/TH=6.
-    case 1:return unsigned(std::clamp(coordinate,0,63)); // CLAMP.
+    case 0:return c&(size-1); // REPEAT: TEX0 logical power-of-two size.
+    case 1:return unsigned(std::clamp(coordinate,0,int(size)-1)); // CLAMP.
     case 2:return unsigned(std::clamp(coordinate,int(minimum),int(maximum))); // REGION_CLAMP.
     default:return (c&minimum)|maximum; // REGION_REPEAT: AND mask / OR fix.
     }
@@ -121,9 +121,10 @@ bool GifGs::write_packed(unsigned descriptor,u64 low,u64 high) {
 }
 u32 GifGs::sample_texture(int u,int v) const {
     const u64 clamp=regs_[8];
+    const unsigned tw=1u<<unsigned((regs_[6]>>26)&15),th=1u<<unsigned((regs_[6]>>30)&15);
     const auto fetch=[&](int x,int y){
-        const unsigned tu=texture_axis(x,unsigned(clamp&3),unsigned((clamp>>4)&1023),unsigned((clamp>>14)&1023));
-        const unsigned tv=texture_axis(y,unsigned((clamp>>2)&3),unsigned((clamp>>24)&1023),unsigned((clamp>>34)&1023));
+        const unsigned tu=texture_axis(x,unsigned(clamp&3),unsigned((clamp>>4)&1023),unsigned((clamp>>14)&1023),tw);
+        const unsigned tv=texture_axis(y,unsigned((clamp>>2)&3),unsigned((clamp>>24)&1023),unsigned((clamp>>34)&1023),th);
         return texture_[tv*width+tu];
     };
     if(!regs_[0x14])return fetch(u/16,v/16);
@@ -301,7 +302,8 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0:{const u64 base=value&~u64(0x40),flat=base&~u64(8);return base==0x110 || base==0x116 || (flat>=0x111 && flat<=0x115) || base<=6 || (base>=9 && base<=13);}
     case 1:case 0x0f:return true;
     case 3:return !(value&~u64(0x3fff3fff));
-    case 6:return (value&~(u64(7)<<34))==(texture_config&~(u64(3)<<35));
+    case 6:return (value&~((u64(255)<<26)|(u64(7)<<34)))==(u64(128)|(u64(1)<<14))
+        && ((value>>26)&15)<=6 && ((value>>30)&15)<=6;
     case 8:{
         if(value>>44)return false;
         for(unsigned axis=0;axis<2;++axis){
