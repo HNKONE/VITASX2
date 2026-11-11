@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.48.0 — 2026-11-11
+
+- Accept complete unsigned 10.4 UV through A+D/PACKED/REGLIST. Cache
+  raw endpoint bits and perform pixel-center interpolation before the
+  final /16 nearest floor. Keep reserved/padding fields strict, integer
+  XY, existing address/TFX/alpha/depth/blend pipeline and transactions.
+- LEFT draws four quarter-texel phases, forward UV above/reversed below,
+  plus a cyan point. Original guest: 18 instructions, seven DMA tags/139
+  quadwords, four GIF tags/72 values, 64 IMAGE payloads/256 texels/one
+  upload, 1920 samples, 6017 color/Z writes, zero blends. Independent
+  complete-surface oracles: color 94ecc515, depth b64de9a1, texture bef5cd25.
+- Add 26 groups: GIF 402/402, CTest 58/58 with ASan/UBSan. Full 14-bit
+  wire/constant-nearest corpora, all 16x16 endpoint phases over scales
+  and reversals, boundary literals, clipping/regions, strict controls,
+  source alpha/TFX/depth, prefix/reset, transactions/budgets and negative
+  verifiers. Update earlier fraction-rejection fixtures to reserved bits.
+  All previous integer-UV scenes, packages and tests are retained.
+- Incoming physical 0.47.0 log/photo pass all 376 GIF groups, other
+  CPU/IOP/SIF/DMA groups, all ELF/boot/smoke probes and three hashes.
+  EE median 242325 us (4.127 guest MIPS), +46 us: no material change.
+  Physical 0.48.0 testing remains pending; bilinear/STQ not added.
+
 ## 0.47.0 — 2026-11-11
 
 - Add independent U/V REPEAT, CLAMP, REGION_CLAMP and REGION_REPEAT

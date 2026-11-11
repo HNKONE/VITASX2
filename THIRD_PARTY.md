@@ -438,3 +438,15 @@ region validation, bit-table/coordinate oracles, original pattern and
 nested guest are separately written. No upstream renderer/SIMD code is
 imported. Incoming 0.46.0 attachments are summarized, not redistributed.
 Existing licenses remain; no shared/swizzled GS VRAM is added.
+
+
+## Fractional fixed UV in 0.48.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c,
+GS/GSState.cpp GIFPackedRegHandlerUV/GIFRegHandlerUV retain the full
+fourteen-bit fixed UV lanes. That informed the selected 10.4 extension.
+The exact scalar pixel-center interpolation, strict padding policy,
+phase/bit/coordinate oracles and original nested guest/pattern are
+separately written; no upstream rasterizer or SIMD routine is imported.
+Incoming 0.47.0 attachments are summarized, not redistributed. Existing
+licenses and game limits remain. This adds neither perspective nor filtering.

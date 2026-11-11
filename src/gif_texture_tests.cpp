@@ -116,9 +116,9 @@ TestStats gif_texture_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,voi
     check("TRXDIR start validates complete configuration and rectangle bounds before cursor changes",start && !g->upload_active());
     bool uv_wires=true;for(unsigned u=0;u<1024;++u)for(unsigned v:{0u,63u,64u,1023u})for(unsigned wire=0;wire<3;++wire){g->reset();if(!wire)uv_wires &= ad(*g,3,uv(u,v));else uv_wires &= g->push(tag(1,1,wire==2 ? 1:0),3) && g->push(wire==2 ? uv(u,v):u64(u*16)|(u64(v*16)<<32),wire==2 ? ~u64(0):0);uv_wires &= g->registers()[3]==uv(u,v);}
     check("All integer U coordinates and boundary V coordinates retain through raw/PACKED/REGLIST UV",uv_wires);
-    bool uv_bits=true;for(unsigned wire=0;wire<2;++wire)for(unsigned half=0;half<2;++half)for(unsigned bit=0;bit<64;++bit){const bool legal=wire==0 ? half==0 && ((bit>=4 && bit<14)||(bit>=20 && bit<30)):half==0 && ((bit>=4 && bit<14)||(bit>=36 && bit<46));if(legal)continue;
+    bool uv_bits=true;for(unsigned wire=0;wire<2;++wire)for(unsigned half=0;half<2;++half)for(unsigned bit=0;bit<64;++bit){const bool legal=wire==0 ? half==0 && (bit<14||(bit>=16 && bit<30)):half==0 && (bit<14||(bit>=32 && bit<46));if(legal)continue;
         g->reset();g->push(tag(),wire==0 ? 0xe:3);const auto before=state(*g);const u64 lo=half==0 ? u64(1)<<bit:0,hi=wire==0 ? 3:(half==1 ? u64(1)<<bit:0);if(wire==0 && half==1)continue;uv_bits &= !g->push(lo,hi) && state(*g)==before;}
-    check("UV fractional/reserved bits and packed padding reject before state or vertex effects",uv_bits);
+    check("UV reserved bits and packed padding reject before state or vertex effects",uv_bits);
     bool headers=true;g->reset();before=state(*g);headers &= !g->push(tag(1,0,2),0) && state(*g)==before;for(unsigned bit=16;bit<64;++bit)if(bit!=59){g->reset();begin(*g,0,0,4,1);before=state(*g);headers &= !g->push(tag(1,0,2)|(u64(1)<<bit),0) && state(*g)==before;}
     g->reset();headers &= g->push(tag(0,0,2),0) && !g->upload_active() && g->packets()==1 && g->format()==2 && !g->register_count();
     check("IMAGE headers require active data bounds and canonical fields; zero-loop EOP is harmless",headers);
