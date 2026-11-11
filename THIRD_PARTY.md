@@ -415,3 +415,14 @@ transaction tests, original nested guest/pattern and independent coordinate
 oracles are separately written. Shared GS VRAM and hardware raster accuracy
 are not claimed. The supplied 0.44.0 log/photo were inspected and summarized,
 not copied into source or the VPK. Existing licenses and game limits remain.
+
+
+## Texture functions in 0.46.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c,
+GS/Renderers/SW/GSDrawScanline.cpp AlphaTFX/ColorTFX switches informed the
+selected MODULATE, HIGHLIGHT and HIGHLIGHT2 extension to DECAL. The scalar
+byte equations, saturated arithmetic, guest, patterns and independent
+coordinate/table oracles are separately written; no upstream SIMD shader
+or rasterizer is imported. All existing licenses remain. The incoming
+0.45.0 device log/photo are summarized in validation, not redistributed.
