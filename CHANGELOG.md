@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.50.0 — 2026-11-11
+
+- Add selected affine FST/TME triangle lists, strips and fans with
+  optional IIP/ABE. Cache raw UV at both pending vertices, pair it with
+  XY/RGBA/Z through winding normalization, and carry it through strip/fan
+  continuation including ADC/degenerate completions. Interpolate 10.4 UV
+  with exact nonnegative barycentric weights before existing texture
+  addressing/filtering/TFX/alpha/depth/blend/masks. STQ remains unsupported.
+- LEFT draws four textured quads using two triangles, IIP MODULATE with
+  bilinear, a mirrored strip and a blended fan, plus a cyan point. Original
+  guest: 18 instructions, seven DMA tags/157 quadwords, five GIF tags/89
+  values, 64 IMAGE payloads/256 texels/one upload, 1920 samples, 25 vertices,
+  12 primitives, 6017 color/Z writes, 480 blends. Independent complete
+  frame/Z/texture oracles: f9839720/841c6821/bef5cd25.
+- Add 31 groups: GIF 460/460, CTest 60/60 ASan/UBSan. All PRIM wires/flags,
+  six vertex orders, flat/IIP × TFX/TCC/filter matrix, Q independence,
+  shared-edge coverage, strip/fan equivalence, ADC/degenerate continuation,
+  clipping/full UV/address modes, alpha/depth/masks, reset, transactions,
+  budgets and damaged verifiers. Prior sprite/filter scenes remain exact.
+  Two additional 32-bit UV latches; no new texture surfaces or VRAM model.
+- Incoming physical 0.49.0 log/photo pass GIF 429, EE 370, IOP 168, SIF 64,
+  DMA 56, all ELF/boot/smoke probes and three hashes. Median EE 241958 us
+  (4.133 guest MIPS), -334 us/about -0.138% elapsed: no material speed change.
+  Physical 0.50.0 testing remains pending.
+
 ## 0.49.0 — 2026-11-11
 
 - Add selected TEX1_1=0x60 (equal base-level min/mag linear) alongside

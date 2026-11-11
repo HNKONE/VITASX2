@@ -106,8 +106,8 @@ TestStats gif_texture_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,voi
     for(unsigned reg:{8u,0x14u,0x3fu})for(unsigned bit=(reg==8 ? 44:0);bit<64;++bit){g->reset();g->push(tag(),0xe);const auto before=state(*g);const u64 good=reg==8 ? 5:0;controls &= !g->push(good^(u64(1)<<bit),reg) && state(*g)==before && g->push(good,reg);}
     check("TEX0 fixed layout and nearest controls stay strict; CLAMP rejects reserved high bits",controls);
     bool prims=true;for(u64 prim:{u64(0x116),u64(0x156)})for(unsigned wire=0;wire<4;++wire){g->reset();if(wire==0)prims &= ad(*g,0,prim);if(wire==1)prims &= g->push(tag(),0) && g->push(prim,0);if(wire==2)prims &= g->push(tag(1,1,1),0) && g->push(prim,~u64(0));if(wire==3)prims &= g->push(tag()|(u64(1)<<46)|(prim<<47),0xf) && g->push(0,0);prims &= g->registers()[0]==prim;}
-    for(u64 bad:{u64(0x16),u64(0x113),u64(0x11e),u64(0x316),u64(0x136)}){g->reset();g->push(tag(),0xe);const auto before=state(*g);prims &= !g->push(bad,0) && state(*g)==before;}
-    check("Only fixed-UV textured sprites with optional ABE are accepted through AD/PACKED/REGLIST/PRE",prims);
+    for(u64 bad:{u64(0x16),u64(0x112),u64(0x11e),u64(0x316),u64(0x136)}){g->reset();g->push(tag(),0xe);const auto before=state(*g);prims &= !g->push(bad,0) && state(*g)==before;}
+    check("Fixed-UV textured sprites retain all wire paths; line/STQ/IIP-sprite/unsupported flags reject",prims);
     bool transfer_fields=true;for(unsigned bit=0;bit<64;++bit){g->reset();g->push(tag(),0xe);auto before=state(*g);transfer_fields &= !g->push(bitblt()^(u64(1)<<bit),0x50) && state(*g)==before;}
     for(u64 bad:{u64(0),u64(65)|(u64(1)<<32),u64(1)|(u64(65)<<32),u64(1)|(u64(1)<<12)|(u64(1)<<32)}){g->reset();g->push(tag(),0xe);auto before=state(*g);transfer_fields &= !g->push(bad,0x52) && state(*g)==before;}
     for(unsigned bit=0;bit<64;++bit)if(!(bit>=32 && bit<38) && !(bit>=48 && bit<54)){g->reset();g->push(tag(),0xe);auto before=state(*g);transfer_fields &= !g->push(u64(1)<<bit,0x51) && state(*g)==before;}

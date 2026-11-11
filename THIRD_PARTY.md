@@ -463,3 +463,16 @@ equal min/mag policy, unsigned weighted arithmetic, signed-delta/coordinate
 oracles and original guest are separately written. No upstream renderer
 or SIMD routine is imported. Incoming 0.48.0 attachments are summarized,
 not redistributed; existing licenses and game limits remain.
+
+
+## Selected textured triangles in 0.50.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c,
+GS/Renderers/SW/GSRendererSW.cpp ConvertVertexBuffer FST UV conversion and
+FST/IIP selector setup informed the selected affine fixed-UV extension.
+Existing documented triangle edge/color/depth and texture equations remain.
+The scalar barycentric UV interpolation, UV assembly latches, strict PRIM
+profile, original guest and closed-form/independent-topology oracles are
+separately written; no upstream renderer or SIMD routine imported.
+Incoming 0.49.0 attachments are summarized, not redistributed. Existing
+licenses remain; this adds no perspective STQ or shared GS VRAM.
