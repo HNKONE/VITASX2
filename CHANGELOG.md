@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.52.0 — 2026-11-11
+
+- Accept TEX0 TW/TH independently in 0..6: 49 logical sizes, including
+  1x1 and rectangles. Repeat masks and clamp limits follow each axis for
+  nearest and independently addressed bilinear neighbors. Existing region
+  bounds remain in slot space. Keep fixed TBP/TBW/PSM and 64-word upload
+  stride; dimensions do not clear/reallocate texture or change the cursor.
+- LEFT compares four sizes (1x1,2x4,4x2,16x8): nearest repeat above,
+  bilinear clamp below. Original guest:18 instructions,seven DMA tags/150
+  quadwords,five GIF tags/82 values,19 vertices,10 primitives,6017 color/Z
+  writes,no blends;64 IMAGE payloads,256 texels,one upload,1920 samples.
+  Independent complete color/Z/texture:5fb4d89d/2b15e9a1/bef5cd25.
+- 29 new groups:GIF521/521,CTest62/62 ASan/UBSan. All49 size pairs,
+  address/filter/TFX/TCC matrices,every14-bit UV per axis over all sizes
+  with repeat/clamp and both filters (917504 samples),1x1 edge cases,
+  region bounds,all geometry kinds,pending UV/state/reset/live IMAGE,
+  alpha/blend,strict rejection,transactions,budgets and damaged verifiers.
+  Prior64x64 scenes retain exact targets/counters; no added GS storage.
+- Incoming physical0.51.0 passes GIF492,EE370,IOP168,SIF64,DMA56,
+  all ELF/boot/smoke probes and three hashes. EE median242339 us
+  (4.126 guest MIPS),+150 us/+0.062%:no material speed change.
+  Physical0.52.0 execution pending.
+
+
 ## 0.51.0 — 2026-11-11
 
 - Add selected FST/TME points, line lists and line strips. Points sample
@@ -22,7 +46,7 @@
 - Incoming physical 0.50.0 passes GIF 460, EE 370, IOP 168, SIF 64,
   DMA 56, all ELF/boot/smoke probes and three hashes. EE median242189 us
   (4.129 guest MIPS), +231 us/+0.095%: no material speed change.
-  Physical 0.51.0 execution pending.
+  Physical 0.51.0 subsequently passed; see validation-0.52.0.md.
 
 
 ## 0.50.0 — 2026-11-11

@@ -86,3 +86,5 @@ below right,cyan point. Color1296f8a9,depth eba5e761,texture bef5cd25;
 ux0:data/VITASX2/test-0.51.0.log and a photo. No STQ/perspective,
 fractional XY,CLUT,mipmap/LOD,shared/swizzled VRAM,full hardware GS line
 precision,JIT,BIOS or PS2 game boot.
+
+Physical 0.51.0 subsequently passed; see [0.52.0 validation](validation-0.52.0.md).

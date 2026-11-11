@@ -80,4 +80,8 @@ TestStats gif_textured_line_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,
 bool prepare_gif_textured_line_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,const std::shared_ptr<GifDma>& dma);
 bool verify_gif_textured_line_smoke(const Cpu& cpu,const GifGs& device,const GifDma& dma);
 bool gif_textured_line_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
+TestStats gif_size_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context,unsigned first_index);
+bool prepare_gif_size_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,const std::shared_ptr<GifDma>& dma);
+bool verify_gif_size_smoke(const Cpu& cpu,const GifGs& device,const GifDma& dma);
+bool gif_size_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
 } // namespace vitasx2

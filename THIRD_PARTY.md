@@ -489,3 +489,16 @@ strip continuation, strict PRIM profile, original guest, literal DDA
 positions and independent surface oracles are separately written. No
 upstream renderer or SIMD routine is imported. Incoming 0.50.0 attachments
 are summarized, not redistributed. No licenses or texture formats change.
+
+
+## Selected texture dimensions in 0.52.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c,
+GS/Renderers/SW/GSRendererSW.cpp TW/TH setup of repeat masks and clamp
+limits and GSDrawScanline.cpp addressed nearest/bilinear neighbors
+informed this extension. The bounded scalar addressing, strict size
+profile, original guest and independent modulo/signed-delta/closed-form
+oracles are separately written. No upstream renderer or SIMD routine
+is imported. Logical TW/TH change repeat/clamp sampling, not the existing
+64-stride isolated upload slot or region-address bounds. Incoming 0.51.0
+attachments are summarized, not redistributed; licenses remain unchanged.
