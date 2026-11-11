@@ -5,7 +5,7 @@
 
 namespace vitasx2 {
 // Bounded PACKED/REGLIST/IMAGE subset and fixed 64x64 context-1 targets.
-// Selected 10.4-UV nearest sprites, four address/TFX modes, alpha/depth and RGB blend.
+// Selected 10.4-UV nearest/bilinear sprites, address/TFX, alpha/depth and RGB blend.
 // Color, depth and texture are independent arrays, without shared GS VRAM.
 class GifGs {
 public:
@@ -55,6 +55,7 @@ private:
     bool write_packed(unsigned descriptor,u64 low,u64 high);
     void vertex(u64 value,bool skip);
     void pixel(int x,int y,u32 rgba,u32 z,int u=0,int v=0);
+    u32 sample_texture(int u,int v) const; // Raw nonnegative 10.4 coordinates.
     void triangle(int x,int y,u32 z);
     void line(int x,int y,u32 z);
     std::array<u32,width*height> pixels_{};

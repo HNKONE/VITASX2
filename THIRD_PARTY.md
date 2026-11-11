@@ -450,3 +450,16 @@ phase/bit/coordinate oracles and original nested guest/pattern are
 separately written; no upstream rasterizer or SIMD routine is imported.
 Incoming 0.47.0 attachments are summarized, not redistributed. Existing
 licenses and game limits remain. This adds neither perspective nor filtering.
+
+
+## Selected bilinear filtering in 0.49.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c:
+GS/GSRegs.h TEX1 fields, GS/Renderers/SW/GSRendererSW.cpp fixed-UV
+half-texel adjustment, GSDrawScanline.cpp four addressed neighbors and
+horizontal/vertical interpolation, and GS/GSVector4i.h lerp16_4 floor
+semantics informed this extension. The bounded scalar sampler, strict
+equal min/mag policy, unsigned weighted arithmetic, signed-delta/coordinate
+oracles and original guest are separately written. No upstream renderer
+or SIMD routine is imported. Incoming 0.48.0 attachments are summarized,
+not redistributed; existing licenses and game limits remain.

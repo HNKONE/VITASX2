@@ -84,6 +84,7 @@ PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c, GS/GSState.cpp
 GIFPackedRegHandlerUV/GIFRegHandlerUV confirmed full fourteen-bit lane
 preservation. The scalar interpolation/oracles/guest are separately written;
 no upstream rasterizer or SIMD routine is imported. Incoming 0.47.0 device
-log/photo confirm the preceding release. Physical 0.48.0 testing remains
-pending. No shared/swizzled VRAM, filtering, perspective, full hardware
+log/photo confirmed the preceding release. The subsequent 0.48.0 device
+log/photo confirm this scene, hashes and every regression group.
+[GS_BILINEAR.md](GS_BILINEAR.md) documents the 0.49.0 filtering extension. No shared/swizzled VRAM, filtering, perspective, full hardware
 raster precision, JIT, BIOS or PS2 game boot is added.
