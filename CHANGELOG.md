@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.46.0 — 2026-11-11
+
+- Add MODULATE(0), HIGHLIGHT(2), HIGHLIGHT2(3) alongside DECAL(1) in
+  fixed-slot TEX0_1. RGB products floor at /128; highlights add vertex
+  alpha; texture arithmetic saturates independently of COLCLAMP. TCC=0
+  uses vertex alpha; TCC=1 selects saturated product, texture alpha,
+  saturated sum or texture alpha respectively. Shaded RGBA enters the
+  existing alpha/depth/PABE/blend/FBA/FRAME stages.
+- LEFT draws four TFX columns with texture alpha on top and vertex alpha
+  below, all blended over a dark background, plus a cyan point. Original
+  nested guest: 18 instructions, seven DMA tags/99 quadwords, four GIF
+  tags/80 values, 16 IMAGE payloads/64 texels, 1920 samples/blends, 6017
+  color/Z writes. Every word of all three surfaces is checked independently;
+  color 524679cd, depth 3f0e46a1, texture cbb763c5.
+- Add 24 GIF groups (349 total), including all 65536 component pairs for
+  all four modes/both TCC values, literal vectors, source/mask/order tests,
+  transactional retry, budgets and negative oracles. CTest: 56/56 ASan/UBSan.
+  Retain previous probes and packages; no game boot/shared VRAM expansion.
+- Reserve a page between read-only and writable Vita ELF segments so
+  vita-elf-create has room for SCE metadata after growth of the test binary.
+  Verify original and converted LOAD ranges plus SELF/VPK generation.
+- Incoming 0.45.0 physical log/photo pass EE 370, IOP 168, SIF 64, GIF 325,
+  DMA 56, all ELF/boot/smoke checks. Color/depth/texture match host. Median
+  EE 242271 us (4.128 guest MIPS), +0.112% elapsed: no material speed change.
+  Physical 0.46.0 execution remains pending.
+
 ## 0.45.0 — 2026-11-11
 
 - Add bounded host→local PSMCT32 GIF IMAGE uploads into a separate 64x64

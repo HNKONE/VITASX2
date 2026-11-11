@@ -114,7 +114,23 @@ void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v) {
         || y<int((scissor>>32)&0x7ff) || y>int((scissor>>48)&0x7ff))return;
     if(regs_[0]&0x10){
         const u32 texel=texture_[unsigned(std::clamp(v,0,63))*width+unsigned(std::clamp(u,0,63))];
-        rgba=(regs_[6]&(u64(1)<<34)) ? texel:(texel&0xffffffu)|(rgba&0xff000000u);
+        const unsigned tfx=unsigned((regs_[6]>>35)&3),va=rgba>>24,ta=texel>>24;
+        const bool tcc=(regs_[6]&(u64(1)<<34))!=0;
+        unsigned alpha=va;
+        if(tcc){
+            if(tfx==0)alpha=std::min(255u,ta*va/128);
+            else if(tfx==2)alpha=std::min(255u,ta+va);
+            else alpha=ta;
+        }
+        u32 shaded=alpha<<24;
+        for(unsigned shift=0;shift<24;shift+=8){
+            const unsigned t=(texel>>shift)&255,f=(rgba>>shift)&255;
+            // Texture arithmetic always saturates, independently of COLCLAMP
+            // in the later framebuffer blend. HIGHLIGHT adds vertex alpha.
+            const unsigned channel=tfx==1 ? t:std::min(255u,t*f/128+(tfx>=2 ? va:0));
+            shaded|=channel<<shift;
+        }
+        rgba=shaded;
         ++texture_samples_;
     }
     u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
@@ -242,7 +258,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0:{const u64 base=value&~u64(0x40);return base==0x116 || base<=6 || (base>=9 && base<=13);}
     case 1:case 0x0f:return true;
     case 3:return !(value&~u64(0x3fff3fff)) && !(value&0x000f000fULL);
-    case 6:return (value&~(u64(1)<<34))==texture_config;
+    case 6:return (value&~(u64(7)<<34))==(texture_config&~(u64(3)<<35));
     case 8:return value==5;
     case 0x14:case 0x3f:return value==0; // Nearest base level; no texture cache.
     case 0x18:return !(value&~0x0000ffff0000ffffULL) && !(value&0x0000000f0000000fULL);

@@ -5,7 +5,8 @@
 
 namespace vitasx2 {
 // Bounded PACKED/REGLIST/IMAGE subset and fixed 64x64 context-1 targets.
-// Selected nearest DECAL sprites, alpha/depth and RGB blend; no shared VRAM.
+// Selected nearest sprites with four TFX modes, alpha/depth and RGB blend.
+// Color, depth and texture are independent arrays, without shared GS VRAM.
 class GifGs {
 public:
     static constexpr u32 fifo=0x10006000,width=64,height=64,max_loops=64;

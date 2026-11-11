@@ -1,0 +1,6 @@
+BREAK PC=00100044 OP=0000000d ADDR=00000000
+Instructions=18 v0=0000000070000005 a0=0000000000000000
+GIF TFX DMA tags=7 qwords=99 peak=2 ASP=0 ASR0=00000000 ASR1=00000000
+GIF TFX GS tags=4 values=80 vertices=19 prim=10 pixels=6017 zwrite=6017 blend=1920 hash=524679cd zhash=3f0e46a1
+GIF TFX UPLOAD image=16 texels=64 uploads=1 samples=1920 pending=0 thash=cbb763c5
+GIF TFX SMOKE PASS

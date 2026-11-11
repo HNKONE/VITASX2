@@ -158,8 +158,9 @@ PABE/FBA/depth, clipping/ADC, cache/reset, live prefix visibility, REGLIST/DMA
 transactions, SQ delay slots, all targets, nested rollback, budgets 1..20 and
 damaged verifiers are checked. Older UV descriptor rejection fixtures use
 still-unsupported descriptors. All 55 host CTest cases pass with ASan/UBSan;
-EE=370, IOP=168, SIF=64, DMA=56 are unchanged. Physical 0.45.0 execution is
-pending. The supplied 0.44.0 log/photo confirm the preceding depth release.
+EE=370, IOP=168, SIF=64, DMA=56 are unchanged. The supplied 0.45.0 device log/photo subsequently confirmed this scene,
+all three hashes, all 325 GIF groups and the remaining CPU/ELF/boot probes.
+Version 0.46.0 extends TFX as described in [GS_TEXTURE_FUNCTIONS.md](GS_TEXTURE_FUNCTIONS.md).
 
 Field semantics were checked against PCSX2 revision
 c8081bf5d63b1b83b77112632e1113a25b81058c, GS/GSRegs.h,
