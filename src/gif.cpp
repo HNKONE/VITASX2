@@ -3,12 +3,19 @@
 #include <algorithm>
 
 namespace vitasx2 {
+namespace {
+constexpr u64 texture_config=u64(128)|(u64(1)<<14)|(u64(6)<<26)|(u64(6)<<30)|(u64(1)<<35);
+constexpr u64 upload_config=(u64(128)<<32)|(u64(1)<<48);
+}
 bool GifGs::port(u32 address) {
     if(address>=0x80000000u && address<0xc0000000u)address &= 0x1fffffffu;
     return address==fifo;
 }
 void GifGs::reset() {
-    pixels_.fill(0xff000000);depth_.fill(0);regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
+    pixels_.fill(0xff000000);depth_.fill(0);texture_.fill(0);regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
+    regs_[6]=texture_config|(u64(1)<<34);regs_[8]=5; // Fixed 64x64 nearest/clamped DECAL slot.
+    upload_x_=upload_y_=upload_width_=upload_total_=upload_done_=0;upload_active_=false;
+    image_qwords_=uploaded_pixels_=texture_uploads_=texture_samples_=0;first_u_=first_v_=0;
     regs_[0x4e]=(u64(1)<<32)|2; // Fixed lab ZBP=2, PSMZ32, writes masked.
     regs_[0x40]=(u64(63)<<16)|(u64(63)<<48);
     regs_[0x42]=0x44;regs_[0x46]=1; // Lab reset: source-alpha over, clamp RGB.
@@ -22,18 +29,39 @@ bool GifGs::push(u64 low,u64 high) {
         const unsigned loops=unsigned(low&0x7fff),encoded=unsigned(low>>60),nreg=encoded ? encoded:16;
         const bool pre=(low&(u64(1)<<46))!=0;const unsigned prim=unsigned((low>>47)&0x7ff);
         const unsigned format=unsigned((low>>58)&3);
+        if(format==2){
+            // Selected IMAGE headers have only NLOOP/EOP/FLG. NREG/PRE,
+            // PRIM and descriptors are not interpreted as register data.
+            if(loops>max_loops || (low&~((u64(2)<<58)|u64(0xffff))) || high
+                || (loops && (!upload_active_ || loops>(upload_total_-upload_done_+3)/4)))return false;
+            remaining_=loops;nreg_=reg_index_=0;descriptors_=0;format_=2;
+            eop_=(low&0x8000)!=0;open_=true;++qwords_;++tags_;
+            if(!remaining_ && eop_){++packets_;open_=false;}return true;
+        }
         // Keep reserved fields/other modes strict. PRE is applied only after
         // the entire header validates, and never for a zero-loop tag.
         if((low&0x00003fffffff0000ULL) || format>1 || loops>max_loops
             || (!format && ((!pre && prim) || (pre && !valid_register(0,prim)))))return false;
         for(unsigned n=0;n<nreg;++n){const unsigned reg=unsigned((high>>(4*n))&15);
-            if(reg!=0 && reg!=1 && reg!=5 && reg!=0xd && reg!=0xf && !(format==0 && reg==0xe))return false;}
+            if(reg!=0 && reg!=1 && reg!=3 && reg!=5 && reg!=0xd && reg!=0xf && !(format==0 && reg==0xe))return false;}
         if(nreg<16 && (high>>(4*nreg)))return false;
         if(!format && pre && loops){write_register(0,prim);++pre_updates_;}
         nreg_=nreg;reg_index_=0;descriptors_=high;format_=format;
         remaining_=loops*nreg;eop_=(low&0x8000)!=0;open_=true;++qwords_;++tags_;
         if(!remaining_ && eop_){++packets_;open_=false;}
         return true;
+    }
+    if(format_==2){
+        if(!upload_active_)return false;
+        const unsigned count=std::min(4u,upload_total_-upload_done_);
+        for(unsigned n=0;n<count;++n){
+            const unsigned p=upload_done_+n;
+            const u32 rgba=u32((n<2 ? low:high)>>(32*(n&1)));
+            texture_[(upload_y_+p/upload_width_)*width+upload_x_+p%upload_width_]=rgba;
+        }
+        upload_done_+=count;uploaded_pixels_+=count;++image_qwords_;++qwords_;--remaining_;
+        if(upload_done_==upload_total_){upload_active_=false;++texture_uploads_;}
+        if(!remaining_ && eop_){++packets_;open_=false;}return true;
     }
     if(format_==1) {
         const unsigned values=remaining_>=2 ? 2:1;
@@ -66,6 +94,9 @@ bool GifGs::write_packed(unsigned descriptor,u64 low,u64 high) {
         // No STQ in this subset: packed Q is 1.0, independent of A+D RGBAQ.
         return write_register(1,(u64(0x3f800000)<<32)|rgba);
     }
+    case 3:
+        if(high || (low&~0x00003fff00003fffULL))return false;
+        return write_register(3,(low&0x3fff)|(((low>>32)&0x3fff)<<16));
     case 5:case 0xd:
         // Packed Z is bits 64..95, ADC is bit 111. XYZ3 always suppresses
         // this kick; remaining high padding stays strict.
@@ -77,10 +108,15 @@ bool GifGs::write_packed(unsigned descriptor,u64 low,u64 high) {
     default:return false;
     }
 }
-void GifGs::pixel(int x,int y,u32 rgba,u32 z) {
+void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v) {
     const u64 scissor=regs_[0x40];
     if(x<0 || y<0 || x>=int(width) || y>=int(height) || x<int(scissor&0x7ff) || x>int((scissor>>16)&0x7ff)
         || y<int((scissor>>32)&0x7ff) || y>int((scissor>>48)&0x7ff))return;
+    if(regs_[0]&0x10){
+        const u32 texel=texture_[unsigned(std::clamp(v,0,63))*width+unsigned(std::clamp(u,0,63))];
+        rgba=(regs_[6]&(u64(1)<<34)) ? texel:(texel&0xffffffu)|(rgba&0xff000000u);
+        ++texture_samples_;
+    }
     u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
     const u64 test=regs_[0x47];
     bool color_write=true,depth_write=(test&0x10000) && !(regs_[0x4e]&(u64(1)<<32));
@@ -203,8 +239,12 @@ void GifGs::line(int x,int y,u32 z) {
 }
 bool GifGs::valid_register(u8 address,u64 value) {
     switch(address) {
-    case 0:{const u64 base=value&~u64(0x40);return base<=6 || (base>=9 && base<=13);}
+    case 0:{const u64 base=value&~u64(0x40);return base==0x116 || base<=6 || (base>=9 && base<=13);}
     case 1:case 0x0f:return true;
+    case 3:return !(value&~u64(0x3fff3fff)) && !(value&0x000f000fULL);
+    case 6:return (value&~(u64(1)<<34))==texture_config;
+    case 8:return value==5;
+    case 0x14:case 0x3f:return value==0; // Nearest base level; no texture cache.
     case 0x18:return !(value&~0x0000ffff0000ffffULL) && !(value&0x0000000f0000000fULL);
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
     case 0x42:return !(value&~0x000000ff000000ffULL) && (value&3)!=3 && ((value>>2)&3)!=3 && ((value>>4)&3)!=3 && ((value>>6)&3)!=3;
@@ -212,17 +252,32 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x47:return !(value&~u64(0x7ffff)); // Alpha and selected Z tests.
     case 0x4c:return u32(value)==0x10000;
     case 0x4e:return u32(value)==2 && !(value&~((u64(1)<<32)|u64(2)));
+    case 0x50:return value==upload_config;
+    case 0x51:return !(value&~((u64(63)<<32)|(u64(63)<<48)));
+    case 0x52:return !(value&~0x00000fff00000fffULL) && u32(value)>=1 && u32(value)<=64 && (value>>32)>=1 && (value>>32)<=64;
+    case 0x53:return value==0 || value==3;
     case 5:case 0xd:return !(value&0x000f000fULL);
     default:return false;
     }
 }
 bool GifGs::write_register(u8 address,u64 value) {
     if(!valid_register(address,value))return false;
+    // Transfer dimensions/destination are latched at TRXDIR=0. Reject busy
+    // reconfiguration without changing either the committed prefix or cursor.
+    if(upload_active_ && (address==0x50 || address==0x51 || address==0x52 || (address==0x53 && value==0)))return false;
+    if(address==0x53 && value==0){
+        const unsigned x=unsigned((regs_[0x51]>>32)&63),y=unsigned((regs_[0x51]>>48)&63);
+        const unsigned w=u32(regs_[0x52]),h=unsigned(regs_[0x52]>>32);
+        if(regs_[0x50]!=upload_config || !w || !h || w>64-x || h>64-y)return false;
+        upload_x_=x;upload_y_=y;upload_width_=w;upload_total_=w*h;upload_done_=0;upload_active_=true;
+    }
+    if(address==0x53 && value==3)upload_active_=false;
     switch(address) {
     case 0:pending_=0;break;
-    case 1:break; // Raw RGBA; Q retained, unused without texturing.
+    case 1:break; // Q retained; selected fixed-UV sprites do not use it.
     case 0x0f:return true; // Selected NOP.
-    case 0x18:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:break;
+    case 3:case 6:case 8:case 0x14:case 0x18:case 0x3f:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:
+    case 0x50:case 0x51:case 0x52:case 0x53:break;
     case 5:case 0xd:
         vertex(value,address==0xd);
         // XYZ2/XYZ3 feed the same current coordinate latch. Suppression is
@@ -238,7 +293,7 @@ void GifGs::vertex(u64 value,bool skip) {
     const u32 z=u32(value>>32);
     ++vertices_;
     if((regs_[0]&7)==0){if(skip)++skipped_primitives_;else pixel(x,y,u32(regs_[1]),z);++primitives_;}
-    else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);first_z_=z;pending_=1;}
+    else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);first_z_=z;first_u_=unsigned(regs_[3]&0x3fff)/16;first_v_=unsigned((regs_[3]>>16)&0x3fff)/16;pending_=1;}
     else if((regs_[0]&7)==1 || (regs_[0]&7)==2){
         if(skip)++skipped_primitives_;else line(x,y,z);
         ++primitives_;
@@ -267,7 +322,16 @@ void GifGs::vertex(u64 value,bool skip) {
         const int x0=std::max(0,std::min(first_x_,x)),x1=std::min(int(width),std::max(first_x_,x));
         const int y0=std::max(0,std::min(first_y_,y)),y1=std::min(int(height),std::max(first_y_,y));
         if(skip)++skipped_primitives_;
-        else for(int yy=y0;yy<y1;++yy)for(int xx=x0;xx<x1;++xx)pixel(xx,yy,u32(regs_[1]),z);
+        else for(int yy=y0;yy<y1;++yy)for(int xx=x0;xx<x1;++xx){
+            if(!(regs_[0]&0x10)){pixel(xx,yy,u32(regs_[1]),z);continue;}
+            const int u=int(regs_[3]&0x3fff)/16,v=int((regs_[3]>>16)&0x3fff)/16;
+            // Pixel-center affine UV in the original, unclipped rectangle.
+            // Inside a nonempty sprite, numerator/denominator have equal
+            // signs, so integer division floors the nonnegative coordinate.
+            const int uu=int((s64(first_u_)*2*(x-first_x_)+s64(u-int(first_u_))*(2*xx+1-2*first_x_))/(s64(2)*(x-first_x_)));
+            const int vv=int((s64(first_v_)*2*(y-first_y_)+s64(v-int(first_v_))*(2*yy+1-2*first_y_))/(s64(2)*(y-first_y_)));
+            pixel(xx,yy,u32(regs_[1]),z,uu,vv);
+        }
         pending_=0;++primitives_;
     }
 }
@@ -279,6 +343,11 @@ u32 GifGs::checksum() const {
 u32 GifGs::depth_checksum() const {
     u32 hash=2166136261u;
     for(u32 z:depth_)for(unsigned shift=0;shift<32;shift+=8){hash^=(z>>shift)&255;hash*=16777619u;}
+    return hash;
+}
+u32 GifGs::texture_checksum() const {
+    u32 hash=2166136261u;
+    for(u32 p:texture_)for(unsigned shift=0;shift<32;shift+=8){hash^=(p>>shift)&255;hash*=16777619u;}
     return hash;
 }
 } // namespace vitasx2

@@ -400,3 +400,18 @@ guest and coordinate/plane image/depth oracles are separately written.
 Shared GS VRAM layout and hardware subpixel accuracy are not implemented.
 The supplied 0.43.0 log/photo were inspected and summarized, not copied
 into source or the package. Existing licenses and game limits remain.
+
+
+## Selected IMAGE uploads and nearest DECAL sprites in 0.45.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c:
+GS/GSRegs.h IMAGE/UV/TEX0/CLAMP/BITBLT/TRX fields,
+GS/GSState.cpp UV handlers, IMAGE dispatch and TRXDIR directions,
+and GS/Renderers/SW/GSDrawScanline.cpp DECAL/TCC channel selection informed
+the extension. No upstream renderer, memory swizzler or SIMD routine is
+imported. Isolated fixed texture storage, bounded upload/cancellation policy,
+strict fields, integer pixel-center nearest sampling, state counters,
+transaction tests, original nested guest/pattern and independent coordinate
+oracles are separately written. Shared GS VRAM and hardware raster accuracy
+are not claimed. The supplied 0.44.0 log/photo were inspected and summarized,
+not copied into source or the VPK. Existing licenses and game limits remain.

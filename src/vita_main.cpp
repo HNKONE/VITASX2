@@ -24,7 +24,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.44.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.45.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -43,7 +43,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.44.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.45.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -56,9 +56,9 @@ void controls() {
     line(nullptr, "DOWN: IOP ELF/stack/IRQ tests and SIF execution (no BIOS needed)");
     line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
     line(nullptr, "RIGHT: static IOP ELF ux0:data/VITASX2/iop.elf");
-    line(nullptr, "LEFT: GIF depth demo via nested DMA (software 64x64 lab)");
+    line(nullptr, "LEFT: GIF textured-sprite demo via nested DMA (software 64x64 lab)");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.44.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.45.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -144,9 +144,9 @@ void run_iop_elf(const char* path) {
     controls();
 }
 void graphics_demo(vitasx2::Cpu& cpu) {
-    heading("EE nested DMA -> GIF -> depth-tested software GS (64x64 lab)");
+    heading("EE nested DMA -> GIF -> textured-sprite software GS (64x64 lab)");
     auto device=std::make_shared<vitasx2::GifGs>();
-    if(!vitasx2::gif_depth_smoke(cpu,device,line,nullptr)){controls();return;}
+    if(!vitasx2::gif_texture_smoke(cpu,device,line,nullptr)){controls();return;}
     SceDisplayFrameBuf frame{};frame.size=sizeof(frame);
     constexpr unsigned scale=4,x0=352,y0=160;
     if(sceDisplayGetFrameBuf(&frame,SCE_DISPLAY_SETBUF_IMMEDIATE)<0 || !frame.base || frame.pixelformat!=0
@@ -156,7 +156,7 @@ void graphics_demo(vitasx2::Cpu& cpu) {
     auto* screen=static_cast<vitasx2::u32*>(frame.base);
     for(unsigned y=0;y<64*scale;++y)for(unsigned x=0;x<64*scale;++x)
         screen[(y0+y)*frame.pitch+x0+x]=device->pixels()[(y/scale)*64+x/scale];
-    sceDisplayWaitVblankStart();line(nullptr,"GIF DISPLAY READY: depth-tested triangles, hidden green rectangle, Z ramp line, cyan point");
+    sceDisplayWaitVblankStart();line(nullptr,"GIF DISPLAY READY: uploaded texture, overlapping nearest sprites, cyan clamp strip and point");
     int x=0,y=480;psvDebugScreenSetCoordsXY(&x,&y);
     line(nullptr,"CROSS: tests / CIRCLE: benchmark / START: exit");
 }
