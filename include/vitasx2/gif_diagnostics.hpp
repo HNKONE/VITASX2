@@ -44,4 +44,8 @@ TestStats gif_alpha_test_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emi
 bool prepare_gif_alpha_test_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,const std::shared_ptr<GifDma>& dma);
 bool verify_gif_alpha_test_smoke(const Cpu& cpu,const GifGs& device,const GifDma& dma);
 bool gif_alpha_test_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
+TestStats gif_destination_alpha_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context,unsigned first_index);
+bool prepare_gif_destination_alpha_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,const std::shared_ptr<GifDma>& dma);
+bool verify_gif_destination_alpha_smoke(const Cpu& cpu,const GifGs& device,const GifDma& dma);
+bool gif_destination_alpha_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
 } // namespace vitasx2

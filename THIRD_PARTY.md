@@ -371,3 +371,16 @@ packet and coordinate/alpha-feedback image oracle are separately written.
 ZB_ONLY implements only color suppression; there is no depth storage. The
 supplied 0.41.0 log/photo were inspected and summarized, not copied into
 source or the package. Existing licenses and game/GS limitations remain.
+
+
+## Selected destination alpha, PABE and FBA in 0.43.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c:
+GS/GSRegs.h DATE/DATM/PABE/FBA definitions and A+D addresses plus
+GS/Renderers/SW/GSDrawScanline.cpp destination-alpha comparison, AlphaBlend
+PABE selection and final FBA/frame-mask ordering informed this extension.
+No upstream renderer/SIMD routine is imported. Scalar 32-bit controls,
+strict validation, interaction/transaction tests, original nested packet
+and independent coordinate/weighted-color image oracle are separately
+written. The supplied 0.42.0 log/photo were inspected and summarized, not
+copied into source or the VPK. Depth/VRAM/game limitations remain.

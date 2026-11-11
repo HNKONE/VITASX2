@@ -84,6 +84,9 @@ void GifGs::pixel(int x,int y,u32 rgba) {
         || y<int((scissor>>32)&0x7ff) || y>int((scissor>>48)&0x7ff))return;
     u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
     const u64 test=regs_[0x47];
+    // PSMCT32 DATE compares the previous framebuffer alpha MSB. AFAIL
+    // cannot rescue a destination-alpha rejection; FBA applies only later.
+    if((test&0x4000) && (target>>31)!=unsigned((test>>15)&1))return;
     if(test&1){
         const unsigned a=rgba>>24,ref=unsigned((test>>4)&255);
         bool pass=false;
@@ -105,7 +108,7 @@ void GifGs::pixel(int x,int y,u32 rgba) {
             if(fail==3)mask|=0xff000000u; // RGB_ONLY preserves destination alpha.
         }
     }
-    if(regs_[0]&0x40){
+    if((regs_[0]&0x40) && (!regs_[0x49] || (rgba&0x80000000u))){
         const u64 alpha=regs_[0x42];
         const unsigned a=unsigned(alpha&3),b=unsigned((alpha>>2)&3),c=unsigned((alpha>>4)&3),d=unsigned((alpha>>6)&3);
         const int factor=c==0 ? int(rgba>>24):c==1 ? int(target>>24):int((alpha>>32)&255);
@@ -122,6 +125,7 @@ void GifGs::pixel(int x,int y,u32 rgba) {
         }
         rgba=result;++blended_pixels_;
     }
+    if(regs_[0x4a])rgba|=0x80000000u; // FBA never changes TEST/PABE inputs.
     target=(target&mask)|(rgba&~mask);++pixel_writes_;
 }
 void GifGs::triangle(int x,int y) {
@@ -186,8 +190,8 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x18:return !(value&~0x0000ffff0000ffffULL) && !(value&0x0000000f0000000fULL);
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
     case 0x42:return !(value&~0x000000ff000000ffULL) && (value&3)!=3 && ((value>>2)&3)!=3 && ((value>>4)&3)!=3 && ((value>>6)&3)!=3;
-    case 0x46:return value<=1;
-    case 0x47:return !(value&~u64(0x3fff)); // ATE/ATST/AREF/AFAIL only.
+    case 0x46:case 0x49:case 0x4a:return value<=1;
+    case 0x47:return !(value&~u64(0xffff)); // Alpha tests only; no Z fields.
     case 0x4c:return u32(value)==0x10000;
     case 5:case 0xd:return !(value>>32) && !(value&0x000f000fULL);
     default:return false;
@@ -199,7 +203,7 @@ bool GifGs::write_register(u8 address,u64 value) {
     case 0:pending_=0;break;
     case 1:break; // Raw RGBA; Q retained, unused without texturing.
     case 0x0f:return true; // Selected NOP.
-    case 0x18:case 0x40:case 0x42:case 0x46:case 0x47:case 0x4c:break;
+    case 0x18:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:break;
     case 5:case 0xd:
         vertex(value,address==0xd);
         // XYZ2/XYZ3 feed the same current coordinate latch. Suppression is

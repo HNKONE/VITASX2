@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.43.0 — 2026-11-11
+
+- Add TEST_1 DATE/DATM for the fixed PSMCT32 target: compare previous
+  destination alpha MSB with DATM; rejection suppresses color regardless of
+  AFAIL. Depth/reserved fields and context 2 remain unsupported.
+- Add one-bit PABE and FBA_1 registers. PABE gates ABE using shaded source
+  alpha >=128. FBA forces output alpha bit seven after tests/blending and
+  before FRAME mask; RGB_ONLY still preserves destination alpha. State
+  changes retain cached vertices and existing transaction/reset semantics.
+- LEFT runs an original destination-alpha mask/PABE ramp/FBA line probe:
+  18 instructions, seven DMA tags/57 quadwords, peak=2/final empty stack;
+  two GIF tags/56 values, 19 vertices/nine primitives, 7905 color writes,
+  531 blends, all 4096 RGBA words checked independently, hash 8125f1e7.
+- Add 29 GIF groups (255 total), all 65536 TEST fields, all alpha bytes,
+  DATE/AFAIL interactions, 127/128 PABE boundary, FBA ordering, masks,
+  shading/assembly/cache/reset, invalid writes, REGLIST/DMA retry, SQ slots,
+  full frame, nested rollback, budgets and negative verifiers. Adapt prior
+  DATE rejection checks to still-unsupported ZTE. 53 host CTest cases pass.
+- VPK 04.30, title HNKVITA02, log test-0.43.0.log. Physical Vita execution
+  pending. Prior releases/branches/probes remain. No textures, depth,
+  hardware-accurate VRAM/scanout or game boot added.
+
+Device feedback for 0.42.0: EE 370/370, IOP 168/168, SIF 64/64,
+GIF 226/226, DMA 56/56 and all ELF/boot/smoke checks pass. Photo agrees
+with four AFAIL bands and cyan marker. Guest matches 95 quadwords,
+6017 writes/768 blends, f94484e8. Benchmark median 242025 us (4.132
+MIPS), range 241961–242145 us (4.130–4.133), just +2 us from 0.41.0:
+no material speed change demonstrated. Attachments are summarized only.
+
+
 ## 0.42.0 — 2026-11-11
 
 - Add TEST_1 ATE/ATST/AREF/AFAIL for all supported primitives. Test shaded
