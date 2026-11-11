@@ -1,0 +1,73 @@
+{
+  "source": {
+    "repository": "https://github.com/PCSX2/pcsx2.git",
+    "revision": "c8081bf5d63b1b83b77112632e1113a25b81058c",
+    "source": "<repository>/upstream/pcsx2",
+    "checked_files": 17,
+    "scope": "source integrity only; no emulator build or runtime claim"
+  },
+  "engine_build_complete": false,
+  "bios_boot_tested": false,
+  "game_boot_tested": false,
+  "note": "Configure probes only. A rejected Vita target is a blocker, not a successful emulator build.",
+  "probes": [
+    {
+      "name": "native-upstream",
+      "status": "configure_failed",
+      "returncode": 1,
+      "command": [
+        "cmake",
+        "-S",
+        "<repository>/upstream/pcsx2",
+        "-B",
+        "<repository>/build-pcsx2-probes/native-upstream-build",
+        "-DENABLE_QT_UI=OFF",
+        "-DENABLE_TESTS=OFF",
+        "-DUSE_OPENGL=OFF",
+        "-DUSE_VULKAN=OFF",
+        "-DX11_API=OFF",
+        "-DWAYLAND_API=OFF",
+        "-DUSE_BACKTRACE=OFF",
+        "-DCMAKE_BUILD_TYPE=Release"
+      ],
+      "log": "native-upstream.txt"
+    },
+    {
+      "name": "vita-upstream",
+      "status": "blocked_platform",
+      "returncode": 1,
+      "command": [
+        "cmake",
+        "-S",
+        "<repository>/upstream/pcsx2",
+        "-B",
+        "<repository>/build-pcsx2-probes/vita-upstream-build",
+        "-DENABLE_QT_UI=OFF",
+        "-DENABLE_TESTS=OFF",
+        "-DUSE_OPENGL=OFF",
+        "-DUSE_VULKAN=OFF",
+        "-DX11_API=OFF",
+        "-DWAYLAND_API=OFF",
+        "-DUSE_BACKTRACE=OFF",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_TOOLCHAIN_FILE=<VITASDK>/share/vita.toolchain.cmake"
+      ],
+      "log": "vita-upstream.txt"
+    },
+    {
+      "name": "vita-architecture",
+      "status": "blocked_architecture",
+      "returncode": 1,
+      "command": [
+        "cmake",
+        "-S",
+        "<repository>/ports/pcsx2/probes/architecture",
+        "-B",
+        "<repository>/build-pcsx2-probes/vita-architecture-build",
+        "-DCMAKE_TOOLCHAIN_FILE=<VITASDK>/share/vita.toolchain.cmake",
+        "-DPCSX2_SOURCE_DIR=<repository>/upstream/pcsx2"
+      ],
+      "log": "vita-architecture.txt"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "repository": "https://github.com/PCSX2/pcsx2.git",
+  "revision": "c8081bf5d63b1b83b77112632e1113a25b81058c",
+  "source_path": "upstream/pcsx2",
+  "license": "GPL-3.0-or-later",
+  "integration_status": "source-connected; native upstream build entry; Vita backend not ported",
+  "files": [
+    {
+      "path": "COPYING.GPLv3",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "c4f70c95ca25cbc9dde41131e7352bb81276920a54f9ac70f7c57d0c1f329c16"
+    },
+    {
+      "path": "cmake/BuildParameters.cmake",
+      "sha256": "80f27931e41b7be8dfd939a29beba87774a20cdab4b53886a6a34267d6bf275b"
+    },
+    {
+      "path": "cmake/Pcsx2Utils.cmake",
+      "sha256": "c3a0b7649a6b87e6d0ab6dded84aea191f78f0320be0d37cf884a8b8ee5d162a"
+    },
+    {
+      "path": "cmake/SearchForStuff.cmake",
+      "sha256": "e0612caf85eeb43918327445fecfc1044943eb2ff3d184627e55453dfbb51824"
+    },
+    {
+      "path": "pcsx2/CMakeLists.txt",
+      "sha256": "647cd4ee5ecbcb25dd8d3051cc0f804d321edc833b96e36a30d80ed534a89c53"
+    },
+    {
+      "path": "pcsx2/VMManager.cpp",
+      "sha256": "853e794bd1e9a71de7b78859094e925bf501d6612370a5572b3d962957981866"
+    },
+    {
+      "path": "pcsx2/Memory.cpp",
+      "sha256": "d0fe8073d5bc9b52ed50bffe38c3c8111fd61e735a9f0eb4b1a1f7db02cb5830"
+    },
+    {
+      "path": "pcsx2/Host.h",
+      "sha256": "a81f48392889b139328786d0647d68cfcfb791516f2fadb9aa2f0cb78c0e8d90"
+    },
+    {
+      "path": "pcsx2/R5900.cpp",
+      "sha256": "23974a38273c329054063a324fbe04b13719f484c18ca557de3655d257a8cb3d"
+    },
+    {
+      "path": "pcsx2/R3000A.cpp",
+      "sha256": "740ae7dbd547d92c34c89e89ea58e2bf6bd3276f493e587cf61de285b8a5a4d2"
+    },
+    {
+      "path": "pcsx2/VU0microInterp.cpp",
+      "sha256": "b68d9d4e09bddd5cbb28e3da1d8cb8c0710ae6d4d40dd58e4a983e5a606a4f96"
+    },
+    {
+      "path": "pcsx2/VU1microInterp.cpp",
+      "sha256": "c08627212c76be223586bd7bac5587b92ff7e818c6acd1fe23e8e94d0b8f9d5d"
+    },
+    {
+      "path": "pcsx2/GS.cpp",
+      "sha256": "cbbbe9c635b2e43c5cb2f531d221c4bf28a3d4ed290f246301e06b633628195c"
+    },
+    {
+      "path": "pcsx2/CDVD/CDVD.cpp",
+      "sha256": "3d5133209f33ba36747d5ec9637775259d9bcd948fafb41ab62527c6befb11c4"
+    },
+    {
+      "path": "pcsx2/SIO/Sio2.cpp",
+      "sha256": "0e5c3067c3d31890aed4e75a55f5dcbcc0aeb1f00f2fe79a616e430eb1f78b91"
+    },
+    {
+      "path": "common/VectorIntrin.h",
+      "sha256": "1ec223f6a4dd5c0a9f7ddc777e46b6efccbbf4750b0908b9140859b4feb8eb0a"
+    }
+  ]
+}

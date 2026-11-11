@@ -1,0 +1,40 @@
+name: PCSX2 source lock and build dispatch (not a Vita port build)
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-dispatch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Verify complete pinned PCSX2 checkout
+        run: python3 tools/verify_pcsx2_base.py
+      - name: Check backend selection and missing-source rejection
+        run: python3 tools/test_pcsx2_integration.py
+      - name: Record native upstream configure result
+        shell: bash
+        run: |
+          set +e
+          python3 tools/probe_pcsx2_base.py --output build-pcsx2-probes
+          probe_status=$?
+          set -e
+          if [ "$probe_status" -ne 0 ] && [ "$probe_status" -ne 2 ]; then
+            exit "$probe_status"
+          fi
+          echo "Source/dispatch checks do not establish a PCSX2 build or working Vita port."
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: PCSX2-configure-diagnostics-${{ github.sha }}
+          path: |
+            build-pcsx2-probes/report.json
+            build-pcsx2-probes/*.txt
+          if-no-files-found: warn
+          retention-days: 30

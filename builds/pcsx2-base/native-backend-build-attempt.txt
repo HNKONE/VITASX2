@@ -1,0 +1,46 @@
+PCSX2 SOURCE LOCK OK: c8081bf5d63b1b83b77112632e1113a25b81058c; 17 source hashes
+source integrity only; no emulator build or runtime claim
+[  0%] Built target pcsx2_source_verify
+[ 12%] Creating directories for 'pcsx2_backend'
+[ 25%] No download step for 'pcsx2_backend'
+[ 37%] No update step for 'pcsx2_backend'
+[ 50%] No patch step for 'pcsx2_backend'
+[ 62%] Performing configure step for 'pcsx2_backend'
+loading initial cache file <repository>/build-pcsx2-native/pcsx2_backend-prefix/tmp/pcsx2_backend-cache-Release.cmake
+-- The C compiler identification is GNU 14.2.0
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- CMake Version: 4.4.4
+-- CMake System Name: Linux
+-- Building for Linux.
+-- Building with GNU GCC.
+-- Building for x86-64.
+-- Found Git: /usr/local/bin/git (found version "2.52.0")
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found ZLIB: /usr/lib/x86_64-linux-gnu/libz.so (found version "1.3.1")
+CMake Error at /workspace/scratch/4cdfd9181e4f/build-tools/cmake/data/share/cmake-4.4/Modules/FindPackageHandleStandardArgs.cmake:290 (message):
+  Could NOT find PNG (missing: PNG_LIBRARY PNG_PNG_INCLUDE_DIR) (Required is
+  at least version "1.6.40")
+Call Stack (most recent call first):
+  /workspace/scratch/4cdfd9181e4f/build-tools/cmake/data/share/cmake-4.4/Modules/FindPackageHandleStandardArgs.cmake:654 (_FPHSA_FAILURE_MESSAGE)
+  /workspace/scratch/4cdfd9181e4f/build-tools/cmake/data/share/cmake-4.4/Modules/FindPNG.cmake:218 (find_package_handle_standard_args)
+  cmake/SearchForStuff.cmake:14 (find_package)
+  CMakeLists.txt:39 (include)
+
+
+-- Configuring incomplete, errors occurred!
+gmake[3]: *** [CMakeFiles/pcsx2_backend.dir/build.make:93: pcsx2_backend-prefix/src/pcsx2_backend-stamp/pcsx2_backend-configure] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:88: CMakeFiles/pcsx2_backend.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:95: CMakeFiles/pcsx2_backend.dir/rule] Error 2
+gmake: *** [Makefile:124: pcsx2_backend] Error 2

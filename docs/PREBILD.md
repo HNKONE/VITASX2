@@ -1,5 +1,7 @@
 # VITASX2 0.53.0-prebild.1
 
+В ветке PCSX2 этот документ относится к прежнему LAB-приложению. [Полная база PCSX2 и её статус](../ports/pcsx2/README.md).
+
 Экспериментальная отдельная сборка на основе EE Lab 0.52.0. Это **не полноценный эмулятор PS2**. Коммерческие игры и рабочее меню настоящего BIOS не подтверждены и пока не поддерживаются ядром. Выбор ISO в списке и успешная загрузка его ELF не означают работоспособность игры.
 
 ## Установка рядом с 0.52.0
@@ -61,7 +63,7 @@ ISO: несжатый образ с секторами 2048 байт и осно
 ## Сборка и проверки на компьютере
 
 ```sh
-cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Debug -DVITASX2_SANITIZERS=ON
+cmake -S . -B build-host -DVITASX2_BACKEND=LAB -DCMAKE_BUILD_TYPE=Debug -DVITASX2_SANITIZERS=ON
 cmake --build build-host --parallel 2
 ctest --test-dir build-host --output-on-failure
 
@@ -72,7 +74,7 @@ build-host/vitasx2_prebild_host --boot-iso MyGame.iso
 build-host/vitasx2_prebild_host --boot-bios MyBIOS.bin
 
 # VitaSDK:
-cmake -S . -B build-vita-prebild -DVITASX2_VITA=ON -DVITASX2_PREBILD=ON -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build-vita-prebild -DVITASX2_BACKEND=LAB -DVITASX2_VITA=ON -DVITASX2_PREBILD=ON -DCMAKE_BUILD_TYPE=Release
 cmake --build build-vita-prebild --parallel 2
 ```
 

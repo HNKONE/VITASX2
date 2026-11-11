@@ -1,0 +1,3 @@
+[submodule "upstream/pcsx2"]
+	path = upstream/pcsx2
+	url = https://github.com/PCSX2/pcsx2.git

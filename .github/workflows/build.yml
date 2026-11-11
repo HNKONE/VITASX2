@@ -1,4 +1,4 @@
-name: Build and test EE Lab and prebild
+name: Legacy LAB regression (not PCSX2 port)
 
 on:
   push:
@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Configure with sanitizers
-        run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Debug -DVITASX2_SANITIZERS=ON
+        run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Debug -DVITASX2_SANITIZERS=ON -DVITASX2_BACKEND=LAB
       - name: Build
         run: cmake --build build-host --parallel 2
       - name: Test EE, IOP, ROM files, benchmark and ELF
@@ -53,7 +53,7 @@ jobs:
           printf 'VITASDK=%s\n' "$RUNNER_TEMP/sdk/vitasdk" >> "$GITHUB_ENV"
           printf '%s\n' "$RUNNER_TEMP/sdk/vitasdk/bin" >> "$GITHUB_PATH"
       - name: Configure
-        run: cmake -S . -B build-vita -DVITASX2_VITA=ON -DCMAKE_BUILD_TYPE=Release ${{ matrix.options }}
+        run: cmake -S . -B build-vita -DVITASX2_VITA=ON -DVITASX2_BACKEND=LAB -DCMAKE_BUILD_TYPE=Release ${{ matrix.options }}
       - name: Build VPK
         run: cmake --build build-vita --parallel 2
       - name: Verify isolated prebild identity

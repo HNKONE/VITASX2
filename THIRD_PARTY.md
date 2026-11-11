@@ -1,6 +1,19 @@
 # Third-party code and attribution
 
-## PCSX2
+## Full PCSX2 source dependency
+
+- Project: https://github.com/PCSX2/pcsx2
+- Pinned revision: `c8081bf5d63b1b83b77112632e1113a25b81058c`.
+- Complete, unmodified Git submodule: `upstream/pcsx2`.
+- Original license and copyright notices, including third-party dependency notices,
+  remain in that checkout. PCSX2 core licensing: GPL-3.0-or-later.
+- `ports/pcsx2/upstream.lock.json` and `tools/verify_pcsx2_base.py` verify the revision,
+  clean worktree and selected source hashes before the upstream build entry runs.
+- The PCSX2 backend invokes the actual upstream project in a separate build directory.
+  No full PCSX2 binary or Vita port has been built in this environment. Legacy LAB VPKs
+  do not contain this full engine. See `ports/pcsx2/README.md`.
+
+## PCSX2 selected operations (legacy LAB only)
 
 - Project: https://github.com/PCSX2/pcsx2
 - Revision: `8253ca6ca3508347b09bae31112be734214127b6`
