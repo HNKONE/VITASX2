@@ -5,7 +5,7 @@
 
 namespace vitasx2 {
 // Bounded PACKED/REGLIST/IMAGE subset and fixed 64x64 context-1 targets.
-// Selected nearest sprites with four TFX modes, alpha/depth and RGB blend.
+// Selected nearest sprites with four address/TFX modes, alpha/depth and RGB blend.
 // Color, depth and texture are independent arrays, without shared GS VRAM.
 class GifGs {
 public:

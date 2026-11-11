@@ -6,6 +6,16 @@ namespace vitasx2 {
 namespace {
 constexpr u64 texture_config=u64(128)|(u64(1)<<14)|(u64(6)<<26)|(u64(6)<<30)|(u64(1)<<35);
 constexpr u64 upload_config=(u64(128)<<32)|(u64(1)<<48);
+unsigned texture_axis(int coordinate,unsigned mode,unsigned minimum,unsigned maximum){
+    // UV remains nonnegative in the selected integer sprite profile.
+    const unsigned c=unsigned(coordinate);
+    switch(mode){
+    case 0:return c&63; // REPEAT: fixed TW/TH=6.
+    case 1:return std::min(c,63u); // CLAMP.
+    case 2:return std::clamp(c,minimum,maximum); // REGION_CLAMP.
+    default:return (c&minimum)|maximum; // REGION_REPEAT: AND mask / OR fix.
+    }
+}
 }
 bool GifGs::port(u32 address) {
     if(address>=0x80000000u && address<0xc0000000u)address &= 0x1fffffffu;
@@ -113,7 +123,10 @@ void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v) {
     if(x<0 || y<0 || x>=int(width) || y>=int(height) || x<int(scissor&0x7ff) || x>int((scissor>>16)&0x7ff)
         || y<int((scissor>>32)&0x7ff) || y>int((scissor>>48)&0x7ff))return;
     if(regs_[0]&0x10){
-        const u32 texel=texture_[unsigned(std::clamp(v,0,63))*width+unsigned(std::clamp(u,0,63))];
+        const u64 clamp=regs_[8];
+        const unsigned tu=texture_axis(u,unsigned(clamp&3),unsigned((clamp>>4)&1023),unsigned((clamp>>14)&1023));
+        const unsigned tv=texture_axis(v,unsigned((clamp>>2)&3),unsigned((clamp>>24)&1023),unsigned((clamp>>34)&1023));
+        const u32 texel=texture_[tv*width+tu];
         const unsigned tfx=unsigned((regs_[6]>>35)&3),va=rgba>>24,ta=texel>>24;
         const bool tcc=(regs_[6]&(u64(1)<<34))!=0;
         unsigned alpha=va;
@@ -259,7 +272,17 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 1:case 0x0f:return true;
     case 3:return !(value&~u64(0x3fff3fff)) && !(value&0x000f000fULL);
     case 6:return (value&~(u64(7)<<34))==(texture_config&~(u64(3)<<35));
-    case 8:return value==5;
+    case 8:{
+        if(value>>44)return false;
+        for(unsigned axis=0;axis<2;++axis){
+            const unsigned mode=unsigned((value>>(2*axis))&3),shift=axis ? 24:4;
+            const unsigned minimum=unsigned((value>>shift)&1023),maximum=unsigned((value>>(shift+10))&1023);
+            // Region addressing must stay inside the isolated 64x64 slot.
+            // REPEAT/CLAMP retain ignored 10-bit region fields unchanged.
+            if(mode>=2 && (minimum>63 || maximum>63 || (mode==2 && minimum>maximum)))return false;
+        }
+        return true;
+    }
     case 0x14:case 0x3f:return value==0; // Nearest base level; no texture cache.
     case 0x18:return !(value&~0x0000ffff0000ffffULL) && !(value&0x0000000f0000000fULL);
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);

@@ -426,3 +426,15 @@ byte equations, saturated arithmetic, guest, patterns and independent
 coordinate/table oracles are separately written; no upstream SIMD shader
 or rasterizer is imported. All existing licenses remain. The incoming
 0.45.0 device log/photo are summarized in validation, not redistributed.
+
+
+## Texture addressing in 0.47.0
+
+PCSX2 revision c8081bf5d63b1b83b77112632e1113a25b81058c:
+GS/GSRegs.h CLAMP fields, GS/Renderers/SW/GSRendererSW.cpp WMS/WMT
+setup, and GSDrawScanline.cpp masked repeat/saturation operations informed
+the selected addressing extension. The bounded scalar sampler, strict
+region validation, bit-table/coordinate oracles, original pattern and
+nested guest are separately written. No upstream renderer/SIMD code is
+imported. Incoming 0.46.0 attachments are summarized, not redistributed.
+Existing licenses remain; no shared/swizzled GS VRAM is added.

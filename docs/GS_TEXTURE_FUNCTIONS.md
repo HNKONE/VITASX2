@@ -82,7 +82,9 @@ GS/Renderers/SW/GSDrawScanline.cpp AlphaTFX/ColorTFX switches. No upstream
 SIMD renderer is imported. This is scalar byte shading on the existing
 integer lab rasterizer, without a claim of full hardware GS precision.
 The supplied 0.45.0 device log/photo pass its texture scene and complete
-regression suite. Physical execution of 0.46.0 remains pending.
+regression suite. The supplied 0.46.0 device log/photo subsequently confirmed all groups,
+this scene and all three hashes. See [GS_TEXTURE_ADDRESSING.md](GS_TEXTURE_ADDRESSING.md)
+for the 0.47.0 extension.
 
 Vita packaging uses cmake/vita-sce-gap.ld to reserve at least one page
 between read-only and writable LOAD ranges. The toolchain appends module
