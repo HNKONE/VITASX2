@@ -98,5 +98,6 @@ and deliberate verifier failures are covered. All 50 host CTest cases pass
 with ASan/UBSan; locally detect_leaks=0 is needed because ptrace prevents
 LeakSanitizer, while CI's sanitizer defaults remain unchanged.
 
-The pinned VitaSDK builds VPK 04.00/HNKVITA02. Physical execution of 0.40.0
-is pending. The supplied 0.39.0 log/photo confirm the previous ADC release.
+The pinned VitaSDK builds VPK 04.00/HNKVITA02. The supplied 0.40.0 log/photo
+confirm all groups, line counters/hash 334d53b5 and the reference shapes.
+Version 0.41.0 adds selected alpha blending; see GS_ALPHA_BLEND.md.

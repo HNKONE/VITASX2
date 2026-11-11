@@ -344,3 +344,17 @@ RGBA floor interpolation, half-cell inequality tests, original guest and
 coordinate-formula image oracle are separately written lab code. This does
 not claim GS diamond-exit/subpixel accuracy. The supplied 0.39.0 log/photo
 were inspected and summarized, not copied into the repository.
+
+
+## Selected ALPHA RGB blending in 0.41.0
+
+PCSX2 revision 8253ca6ca3508347b09bae31112be734214127b6:
+GS/GSRegs.h PRIM.ABE, ALPHA and COLCLAMP fields, and
+GS/Renderers/SW/GSDrawScanline.cpp AlphaBlend/WriteFrame plus
+GSDrawScanlineCodeGenerator.all.cpp informed the selected 32-bit RGB equation,
+source-alpha preservation and clamp/wrap ordering. No upstream renderer,
+SIMD routine or shader is imported. Scalar signed-floor blend math, strict
+selector/field validation, diagnostics, exact-dyadic/identity tests, original
+nested guest and independent positive-weight image oracle are separately
+written. This does not add full GS pipeline/VRAM accuracy. The supplied
+0.40.0 log/photo were inspected and summarized, not copied into the repository.

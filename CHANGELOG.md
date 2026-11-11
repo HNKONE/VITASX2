@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.41.0 — 2026-11-11
+
+- Add selected PRIM ABE RGB blending for every supported primitive, ALPHA_1
+  source/destination/zero selectors and source/destination-alpha/FIX factor,
+  plus COLCLAMP clamp/wrap control. Use defined signed floor division by 128,
+  then D, then clamp or modulo-256 RGB. Preserve shaded source alpha and
+  apply FRAME mask last. Reset lab defaults: ALPHA=44, COLCLAMP=1, ABE off.
+- Add blended_pixels diagnostic work count after clipping and before mask.
+  Skipped/out-of-scissor primitives do no blend work. ALPHA/COLCLAMP writes
+  preserve pending position/RGBA; parser and whole-request DMA transactions
+  include blend controls/counter. Other attributes and selector 3 stay strict.
+- LEFT sends 28 quadwords through the existing nested guest: 18 instructions,
+  seven DMAtags, peak=2/final empty stack. Two overlapping sprites, a shaded
+  translucent triangle, alpha-ramp line and cyan point. GIF five tags,
+  33 values (10 AD/23 RL), 12 vertices/six primitives/6885 pixel writes,
+  1892 blends; all 4096 words match independent layer formulas, 713f7b59.
+- Add 24 GIF groups (200 total), one CTest case (51 total), blend smoke/PPM/PNG.
+  Cover 81 equations, exact-dyadic floor oracle, all 65536 half-average byte
+  pairs, all 256 factors, signed floors/limits, output alpha, IIP alpha,
+  masks/clipping/skips, primitive identities, state lifecycle, failed writes,
+  REGLIST/DMA rollback/retry, SQ slots, full frame, step/budgets/negatives.
+  Adapt four prior ABE rejection groups to still-unsupported attributes.
+- VPK 04.10, title HNKVITA02, log test-0.41.0.log. Physical Vita testing
+  pending. No PABE/FBA, textures/depth, full GS VRAM/scanout, new DMA timing,
+  JIT or game boot support added. Prior releases and graphics probes retained.
+
+Device feedback for 0.40.0: EE 370/370, IOP 168/168, SIF 64/64,
+GIF 176/176, DMA 56/56; all 17 EE ELFs, IOP ELF, boot and smoke checks pass.
+Line guest matches host: 34 quadwords, skip=1, 4361 writes, hash 334d53b5.
+Photo confirms frame, colored X, zigzag and cyan point. EE median 4.131 MIPS
+(242057 us), range 4.129–4.133 (241937–242184 us), about +0.12% from 0.39.0
+by elapsed median. No material speed change is shown by this series.
+
+
 ## 0.40.0 — 2026-11-11
 
 - Add flat/IIP line lists and strips, PRIM=1/2/9/10. Lists consume pairs;
@@ -25,7 +59,7 @@
   step/budgets and verifier negatives. Adapt three prior rejection groups
   to still-unsupported PRIM/flags; all older graphics probes retained.
 - VPK 04.00, title HNKVITA02, log test-0.40.0.log. Physical Vita testing
-  pending. No texturing, depth/blending, GS subpixel/VRAM/scanout, new DMA
+  confirmed above. No texturing, depth/blending, GS subpixel/VRAM/scanout, new DMA
   timing/IRQ, JIT or game boot support added.
 
 Device feedback for 0.39.0: EE 370/370, IOP 168/168, SIF 64/64,

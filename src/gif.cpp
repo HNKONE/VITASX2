@@ -10,10 +10,11 @@ bool GifGs::port(u32 address) {
 void GifGs::reset() {
     pixels_.fill(0xff000000);regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
     regs_[0x40]=(u64(63)<<16)|(u64(63)<<48);
+    regs_[0x42]=0x44;regs_[0x46]=1; // Lab reset: source-alpha over, clamp RGB.
     remaining_=pending_=0;eop_=open_=false;first_x_=first_y_=second_x_=second_y_=0;
     first_color_=second_color_=0;
     nreg_=reg_index_=format_=0;descriptors_=0;ad_writes_=pre_updates_=reglist_writes_=0;
-    qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=skipped_primitives_=0;
+    qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=skipped_primitives_=blended_pixels_=0;
 }
 bool GifGs::push(u64 low,u64 high) {
     if(!remaining_) {
@@ -82,6 +83,23 @@ void GifGs::pixel(int x,int y,u32 rgba) {
     if(x<0 || y<0 || x>=int(width) || y>=int(height) || x<int(scissor&0x7ff) || x>int((scissor>>16)&0x7ff)
         || y<int((scissor>>32)&0x7ff) || y>int((scissor>>48)&0x7ff))return;
     const u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
+    if(regs_[0]&0x40){
+        const u64 alpha=regs_[0x42];
+        const unsigned a=unsigned(alpha&3),b=unsigned((alpha>>2)&3),c=unsigned((alpha>>4)&3),d=unsigned((alpha>>6)&3);
+        const int factor=c==0 ? int(rgba>>24):c==1 ? int(target>>24):int((alpha>>32)&255);
+        u32 result=rgba&0xff000000u; // GS color blending does not blend alpha.
+        for(unsigned shift=0;shift<24;shift+=8){
+            const int input[]={int((rgba>>shift)&255),int((target>>shift)&255),0};
+            const int product=(input[a]-input[b])*factor;
+            // Defined floor division: C++ signed division alone chops toward
+            // zero, whereas the selected GS equation uses an arithmetic shift.
+            const int scaled=product>=0 ? product/128:-((-product+127)/128);
+            const int value=scaled+input[d];
+            const u32 channel=regs_[0x46] ? u32(std::clamp(value,0,255)):(u32(value)&255);
+            result|=channel<<shift;
+        }
+        rgba=result;++blended_pixels_;
+    }
     target=(target&mask)|(rgba&~mask);++pixel_writes_;
 }
 void GifGs::triangle(int x,int y) {
@@ -141,10 +159,12 @@ void GifGs::line(int x,int y) {
 }
 bool GifGs::valid_register(u8 address,u64 value) {
     switch(address) {
-    case 0:return value<=6 || (value>=9 && value<=13);
+    case 0:{const u64 base=value&~u64(0x40);return base<=6 || (base>=9 && base<=13);}
     case 1:case 0x0f:return true;
     case 0x18:return !(value&~0x0000ffff0000ffffULL) && !(value&0x0000000f0000000fULL);
     case 0x40:return !(value&~0x07ff07ff07ff07ffULL);
+    case 0x42:return !(value&~0x000000ff000000ffULL) && (value&3)!=3 && ((value>>2)&3)!=3 && ((value>>4)&3)!=3 && ((value>>6)&3)!=3;
+    case 0x46:return value<=1;
     case 0x47:return value==0;
     case 0x4c:return u32(value)==0x10000;
     case 5:case 0xd:return !(value>>32) && !(value&0x000f000fULL);
@@ -157,7 +177,7 @@ bool GifGs::write_register(u8 address,u64 value) {
     case 0:pending_=0;break;
     case 1:break; // Raw RGBA; Q retained, unused without texturing.
     case 0x0f:return true; // Selected NOP.
-    case 0x18:case 0x40:case 0x47:case 0x4c:break;
+    case 0x18:case 0x40:case 0x42:case 0x46:case 0x47:case 0x4c:break;
     case 5:case 0xd:
         vertex(value,address==0xd);
         // XYZ2/XYZ3 feed the same current coordinate latch. Suppression is
@@ -171,7 +191,7 @@ void GifGs::vertex(u64 value,bool skip) {
     const int x=(int(value&0xffff)-int(regs_[0x18]&0xffff))/16;
     const int y=(int((value>>16)&0xffff)-int((regs_[0x18]>>32)&0xffff))/16;
     ++vertices_;
-    if(regs_[0]==0){if(skip)++skipped_primitives_;else pixel(x,y);++primitives_;}
+    if((regs_[0]&7)==0){if(skip)++skipped_primitives_;else pixel(x,y);++primitives_;}
     else if(!pending_){first_x_=x;first_y_=y;first_color_=u32(regs_[1]);pending_=1;}
     else if((regs_[0]&7)==1 || (regs_[0]&7)==2){
         if(skip)++skipped_primitives_;else line(x,y);

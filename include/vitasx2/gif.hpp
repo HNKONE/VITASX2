@@ -5,7 +5,7 @@
 
 namespace vitasx2 {
 // Bounded PACKED/REGLIST subset and fixed 64x64 untextured context-1 target.
-// No VRAM layout, texture/depth/blending, path arbitration or GS IRQ.
+// Selected RGB alpha blending; no VRAM layout, texture/depth, arbitration or GS IRQ.
 class GifGs {
 public:
     static constexpr u32 fifo=0x10006000,width=64,height=64,max_loops=64;
@@ -36,6 +36,7 @@ public:
     u64 primitives() const {return primitives_;}
     u64 skipped_primitives() const {return skipped_primitives_;}
     u64 pixel_writes() const {return pixel_writes_;}
+    u64 blended_pixels() const {return blended_pixels_;}
 private:
     static bool valid_register(u8 address,u64 value);
     bool write_register(u8 address,u64 value);
@@ -59,5 +60,6 @@ private:
     u64 ad_writes_=0,pre_updates_=0;
     u64 reglist_writes_=0;
     u64 skipped_primitives_=0;
+    u64 blended_pixels_=0;
 };
 } // namespace vitasx2

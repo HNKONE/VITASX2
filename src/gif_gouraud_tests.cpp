@@ -151,8 +151,8 @@ TestStats gif_gouraud_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,voi
     c.write(GifDma::madr_address,4,data);c.write(GifDma::qwc_address,4,2);c.write(GifDma::ctrl_address,4,1);const auto staged=full(c,*g,*d);atomic=!c.write(GifDma::chcr_address,4,0x101) && full(c,*g,*d)==staged;put(c,data+16,xy(0,8),5);
     check("DMA copy/retry preserves a previously committed two-color vertex prefix",atomic && c.write(GifDma::chcr_address,4,0x101) && basis_image(*g) && d->qwords()==2);
 
-    bool flags=true;for(u64 bad:{u64(8),u64(14),u64(11|16),u64(11|0x40),u64(11|0x200)}){fresh();vertex(*g,0,0,blue);vertex(*g,8,0,red);ad(*g,1,color(green));g->push(tag(),0xe);auto s=state(*g);flags &= !g->push(bad,0) && state(*g)==s && g->push(xy(0,8),5) && basis_image(*g);}
-    check("IIP on points/sprites and texture/blend/context attributes still reject before effects",flags);
+    bool flags=true;for(u64 bad:{u64(8),u64(14),u64(11|16),u64(11|0x80),u64(11|0x200)}){fresh();vertex(*g,0,0,blue);vertex(*g,8,0,red);ad(*g,1,color(green));g->push(tag(),0xe);auto s=state(*g);flags &= !g->push(bad,0) && state(*g)==s && g->push(xy(0,8),5) && basis_image(*g);}
+    check("IIP on points/sprites and texture/antialias/context attributes still reject before effects",flags);
 
     prepare_gif_gouraud_smoke(c,g,d);c.run(1000);check("Nested DMA Gouraud guest matches every independent reference pixel and counter",verify_gif_gouraud_smoke(c,*g,*d));
 
