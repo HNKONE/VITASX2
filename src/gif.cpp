@@ -55,7 +55,7 @@ bool GifGs::push(u64 low,u64 high) {
         if((low&0x00003fffffff0000ULL) || format>1 || loops>max_loops
             || (!format && ((!pre && prim) || (pre && !valid_register(0,prim)))))return false;
         for(unsigned n=0;n<nreg;++n){const unsigned reg=unsigned((high>>(4*n))&15);
-            if(reg!=0 && reg!=1 && reg!=3 && reg!=5 && reg!=0xa && reg!=0xd && reg!=0xf && !(format==0 && reg==0xe))return false;}
+            if(reg!=0 && reg!=1 && reg!=3 && reg!=4 && reg!=5 && reg!=0xa && reg!=0xc && reg!=0xd && reg!=0xf && !(format==0 && reg==0xe))return false;}
         if(nreg<16 && (high>>(4*nreg)))return false;
         if(!format && pre && loops){write_register(0,prim);++pre_updates_;}
         nreg_=nreg;reg_index_=0;descriptors_=high;format_=format;
@@ -109,6 +109,12 @@ bool GifGs::write_packed(unsigned descriptor,u64 low,u64 high) {
     case 3:
         if(high || (low&~0x00003fff00003fffULL))return false;
         return write_register(3,(low&0x3fff)|(((low>>32)&0x3fff)<<16));
+    case 4:case 0xc:
+        // PACKED XYZF: Z is bits 68..91, F 100..107, ADC 111.
+        if((low&~0x0000ffff0000ffffULL)
+            || (high&~((u64(0xffffff)<<4)|(u64(255)<<36)|(u64(1)<<47))))return false;
+        return write_register(descriptor==0xc || (high&(u64(1)<<47)) ? 0xc:4,
+            (low&0xffff)|(((low>>32)&0xffff)<<16)|(((high>>4)&0xffffff)<<32)|(((high>>36)&255)<<56));
     case 5:case 0xd:
         // Packed Z is bits 64..95, ADC is bit 111. XYZ3 always suppresses
         // this kick; remaining high padding stays strict.
@@ -347,7 +353,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x51:return !(value&~((u64(63)<<32)|(u64(63)<<48)));
     case 0x52:return !(value&~0x00000fff00000fffULL) && u32(value)>=1 && u32(value)<=64 && (value>>32)>=1 && (value>>32)<=64;
     case 0x53:return value==0 || value==3;
-    case 5:case 0xd:return !(value&0x000f000fULL);
+    case 4:case 5:case 0xc:case 0xd:return !(value&0x000f000fULL);
     default:return false;
     }
 }
@@ -369,6 +375,12 @@ bool GifGs::write_register(u8 address,u64 value) {
     case 0x0f:return true; // Selected NOP.
     case 3:case 6:case 8:case 0xa:case 0x14:case 0x18:case 0x3d:case 0x3f:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:
     case 0x50:case 0x51:case 0x52:case 0x53:break;
+    case 4:case 0xc:
+        // Both forms replace current F before the vertex kick, even when
+        // XYZF3/ADC suppresses drawing. XYZ2/3 keep that F unchanged.
+        regs_[0xa]=value&0xff00000000000000ULL;
+        value &= 0x00ffffffffffffffULL;
+        vertex(value,address==0xc);regs_[5]=value;return true;
     case 5:case 0xd:
         vertex(value,address==0xd);
         // XYZ2/XYZ3 feed the same current coordinate latch. Suppression is

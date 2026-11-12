@@ -88,4 +88,8 @@ TestStats gif_fog_tests(Cpu&,const std::shared_ptr<GifGs>&,Emit,void*,unsigned);
 bool prepare_gif_fog_smoke(Cpu&,const std::shared_ptr<GifGs>&,const std::shared_ptr<GifDma>&);
 bool verify_gif_fog_smoke(const Cpu&,const GifGs&,const GifDma&);
 bool gif_fog_smoke(Cpu&,const std::shared_ptr<GifGs>&,Emit,void*);
+TestStats gif_xyzf_tests(Cpu&,const std::shared_ptr<GifGs>&,Emit,void*,unsigned);
+bool prepare_gif_xyzf_smoke(Cpu&,const std::shared_ptr<GifGs>&,const std::shared_ptr<GifDma>&);
+bool verify_gif_xyzf_smoke(const Cpu&,const GifGs&,const GifDma&);
+bool gif_xyzf_smoke(Cpu&,const std::shared_ptr<GifGs>&,Emit,void*);
 } // namespace vitasx2
