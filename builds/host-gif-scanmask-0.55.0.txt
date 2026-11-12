@@ -1,0 +1,4 @@
+BREAK PC=00100044 OP=0000000d ADDR=00000000
+Instructions=18 v0=0000000070000005 a0=0000000000000000
+GIF SCAN DMA tags=7 qwords=136 peak=2; GS tags=5 values=68 vertices=29 prim=13 pixels=5378 zwrite=5378 samples=1280 hash=610d85c5 zhash=1bbcbc58 thash=bef5cd25
+GIF SCAN SMOKE PASS

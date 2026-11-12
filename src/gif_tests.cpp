@@ -212,7 +212,8 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     const auto sizes=gif_size_tests(c,d,emit,context,total);passed+=sizes.passed;total+=sizes.total;
     const auto fog=gif_fog_tests(c,d,emit,context,total);passed+=fog.passed;total+=fog.total;
     const auto xyzf=gif_xyzf_tests(c,d,emit,context,total);passed+=xyzf.passed;total+=xyzf.total;
+    const auto scanmask=gif_scanmask_tests(c,d,emit,context,total);passed+=scanmask.passed;total+=scanmask.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"GIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS":"FAIL");emit(context,summary);
-    return passed==total && total==568;
+    return passed==total && total==589;
 }
 } // namespace vitasx2
