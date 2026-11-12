@@ -1,0 +1,24 @@
+PASS GIF 739 FRAME accepts only fixed FBP0/BW1 PSMCT32/24; other formats reject atomically
+PASS GIF 740 Changed base/stride/reserved FRAME fields reject and the same payload can retry
+PASS GIF 741 All 65536 source/destination alpha pairs retain the previous framebuffer high byte
+PASS GIF 742 Every mask bit composes with mandatory preservation of the high byte
+PASS GIF 743 Destination-alpha blending uses 128 for every retained high byte
+PASS GIF 744 All 81 ALPHA equations match independent signed floor with clamp and wrap
+PASS GIF 745 Source alpha and PABE use original bit 7 before FBA despite the 24-bit target
+PASS GIF 746 Every source alpha and ATST comparison remains active on the PSMCT24 target
+PASS GIF 747 All AFAIL routes independently select RGB and depth; ZMSK retains depth
+PASS GIF 748 PS2-tested DATE on PSMCT24 rejects RGB and depth for both DATM and every high byte
+PASS GIF 749 24-bit DATE rejection precedes texture/fog/blend and leaves all fragment counters clear
+PASS GIF 750 FBA cannot overwrite any retained high byte in a 24-bit framebuffer
+PASS GIF 751 FRAME switches preserve pending geometry and the completing kick uses the current format
+PASS GIF 752 Points, lines, sprites, flat/IIP triangles, strips and fans share RGB24 write masking
+PASS GIF 753 Both texture views and filters remain independent of FRAME format and its alpha policy
+PASS GIF 754 CPU reset retains FRAME and storage; GS reset restores PSMCT32 and cold state
+PASS GIF 755 Guest SQ in a branch delay slot selects FRAME24 once across split execution budgets
+PASS GIF 756 Late normal DMA errors roll back FRAME and RGB writes; corrected retry commits once
+PASS GIF 757 Nested FRAME24 guest independently matches every color/depth/texture word and exact work
+PASS GIF 758 Nested scene agrees under public step, budgets 1..20, zero budget and stopped CPU
+PASS GIF 759 Late nested failure rolls back all work and verifier rejects damaged retained alpha/FRAME
+PASS GIF 760 Prior COPY24 guest retains every surface/register and exact work count
+PASS GIF 761 SCISSOR and SCANMSK still reject outside fragments before RGB24 and depth writes
+PASS GIF 762 FRAME changes cannot reinterpret a partial RGB24 IMAGE or its pending bytes

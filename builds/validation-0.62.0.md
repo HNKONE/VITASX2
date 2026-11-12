@@ -75,3 +75,5 @@ no magenta stripe and a cyan point. Return
 
 This is still a64x64 diagnostic lab without BIOS/game boot,shared GS
 VRAM,other framebuffer formats or hardware raster precision.
+
+CI publication: source `2fc93d839d10a8a7f28c7ab0094b49a0633bd84d`, [run 43240548647](https://github.com/HNKONE/VITASX2/actions/runs/43240548647). Host and Vita jobs passed. VPK SHA-256 `9295598ad9e0cf9dcefb595dc4c4bf9f588aafb13bdccbdf9c4d9bb4b0839b04`; 1015057 bytes. ZIP CRC, APP_VER 06.20, TITLE_ID HNKVITA02 and artifact checksums PASS. Physical testing remains pending.
