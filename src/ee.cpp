@@ -733,6 +733,9 @@ bool Cpu::step() {
         case 0x0b: ops::MOVN(*this); break;
         case 0x0c:
             if(!bootstrap_||!bootstrap_->call(*this,at,was_delay))raise(8,at);
+            // HLE EnableIntc may activate the raw line without a memory opcode.
+            // Yield the fast run loop before the following guest instruction.
+            if(intc_active_){std::memset(&GPR.r[0],0,sizeof(Gpr));return false;}
             break;
         case 0x0d: fail(Stop::Break, at); break; // Debug harness stop, not BIOS exception handling.
         case 0x0f: ops::SYNC(*this); break;

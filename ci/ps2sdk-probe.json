@@ -20,14 +20,14 @@
   "expected_bootstrap": {
     "stop": "kernel_syscall",
     "entry": "00100e80",
-    "pc": "00109774",
+    "pc": "00105874",
     "opcode": "0000000c",
-    "instructions": 19276,
+    "instructions": 19429,
     "fault_address": "00000000",
-    "handled_calls": 21,
+    "handled_calls": 23,
     "cache_syncs": 3,
-    "last_service": 116,
-    "last_pc": "0010788c",
+    "last_service": 20,
+    "last_pc": "001098d4",
     "root": {
       "active": true,
       "id": 1,
@@ -45,10 +45,10 @@
       "begin": "00128820",
       "end": "01fdf000"
     },
-    "syscall_id": 16,
-    "stack_pointer": "0000000001ffed00",
-    "arg0": "000000000000000b",
-    "arg1": "00000000001094c0",
+    "syscall_id": 64,
+    "stack_pointer": "0000000001ffecd0",
+    "arg0": "0000000001ffecf8",
+    "arg1": "0000000000000f82",
     "dispatch": {
       "updates": 7,
       "calls": 8,
@@ -90,7 +90,7 @@
         }
       ]
     },
-    "syscall_name": "AddIntcHandler2",
+    "syscall_name": "CreateSema",
     "intc12_dispatch": {
       "handler": "80076478",
       "updates": 1,
@@ -98,6 +98,72 @@
       "returns": 0,
       "active": false,
       "return_pc": "1fff0010"
-    }
+    },
+    "cp0": {
+      "status": "00000012",
+      "cause": "00000020",
+      "epc": "00105874",
+      "bad_vaddr": "00000000",
+      "events": 1,
+      "dispatched": false
+    },
+    "timers": {
+      "clock": "instruction_lab_1_ee_cycle",
+      "ee_cycles": 19429,
+      "reads": 3,
+      "writes": 3,
+      "irq_events": 0,
+      "counters": [
+        {
+          "index": 0,
+          "count": 0,
+          "mode": "00000000",
+          "target": 65535
+        },
+        {
+          "index": 1,
+          "count": 0,
+          "mode": "00000000",
+          "target": 65535
+        },
+        {
+          "index": 2,
+          "count": 0,
+          "mode": "00000382",
+          "target": 65535
+        },
+        {
+          "index": 3,
+          "count": 0,
+          "mode": "00000000",
+          "target": 65535
+        }
+      ]
+    },
+    "intc": {
+      "status": "00000000",
+      "mask": "00000800"
+    },
+    "intc_dispatch": {
+      "capacity": 32,
+      "updates": 1,
+      "mask_changes": 1,
+      "irqs": 0,
+      "irq_returns": 0,
+      "callback_calls": 0,
+      "callback_returns": 0,
+      "active": false,
+      "cause": "ffffffff",
+      "handlers": [
+        {
+          "id": 1,
+          "cause": 11,
+          "address": "001094c0",
+          "arg": "00000000",
+          "gp": "0012a270"
+        }
+      ]
+    },
+    "first_missing_service": "CreateSema (64) in InitThread"
   }
 }

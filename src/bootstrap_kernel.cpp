@@ -48,9 +48,12 @@ bool BootstrapKernel::leave(Cpu& c,bool delay){
 }
 bool BootstrapKernel::interrupt(Cpu& c){
     // Selected single-source HLE ABI: mixed/unknown lines retain native traps.
-    if(c.stop!=Stop::Running||!root_.active||interrupt_active_||!intc12_handler_||c.exception_mode!=ExceptionMode::Stop
-        ||(c.cp0.status&0x10407u)!=0x10401u||(c.intc_status_&c.intc_mask_)!=(1u<<12)
-        ||!callback_address(intc12_handler_))return false;
+    if(c.stop!=Stop::Running||!root_.active||interrupt_active_||c.exception_mode!=ExceptionMode::Stop
+        ||(c.cp0.status&0x10407u)!=0x10401u)return false;
+    const u32 pending=c.intc_status_&c.intc_mask_;
+    if(pending!=(1u<<12))return interrupt_list(c,pending);
+    if(!intc12_handler_||!callback_address(intc12_handler_))return false;
+    interrupt_general_=false;interrupt_cause_=12;
     capture(interrupt_frame_,c);interrupt_depth_=depth_;interrupt_active_=true;
     c.intc_status_&=~(1u<<12);c.intc_active_=c.intc_pending();
     // The explicit HLE dispatcher runs in kernel mode with IE clear. This is
@@ -62,7 +65,12 @@ bool BootstrapKernel::interrupt(Cpu& c){
 bool BootstrapKernel::leave_interrupt(Cpu& c,bool delay){
     if(delay||c.exception_mode!=ExceptionMode::Stop||!interrupt_active_||depth_!=interrupt_depth_
         ||c.exception_count!=interrupt_frame_.exceptions)return false;
-    restore(interrupt_frame_,c);interrupt_frame_={};interrupt_active_=false;++interrupt_returns_;return true;
+    if(interrupt_general_){
+        ++list_callback_returns_;
+        if(s32(c.GPR.r[2].UL[0])>=0&&next_intc_callback(c))return true;
+        ++list_returns_;pending_handlers_={};pending_size_=pending_next_=0;
+    }else ++interrupt_returns_;
+    restore(interrupt_frame_,c);interrupt_frame_={};interrupt_active_=false;interrupt_general_=false;return true;
 }
 bool BootstrapKernel::set_arguments(const std::vector<std::string>& args,std::string& error){
     error.clear();if(root_.active){error="Arguments are fixed after SetupThread";return false;}
@@ -89,9 +97,12 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     if(canonical(at)==return_pc&&c.code==return_opcode)return leave(c,delay);
     if(canonical(at)==interrupt_return_pc&&c.code==interrupt_return_opcode)return leave_interrupt(c,delay);
     if(delay||c.exception_mode!=ExceptionMode::Stop||(c.cp0.status&(Cpu::status_exl|Cpu::status_erl))||image_.ranges.empty())return false;
-    const u32 service=c.GPR.r[3].UL[0];u32 result=0;bool returns=true;
+    const u32 service=c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
     if(service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
+    case 16:case 17:case 20:case 21:case u32(-26):case u32(-27):
+        if(!intc_call(c,service,result))return false;
+        break;
     case 116:{
         const u32 id=c.GPR.r[4].UL[0],address=c.GPR.r[5].UL[0];
         if(id==300){

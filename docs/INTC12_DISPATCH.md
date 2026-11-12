@@ -1,3 +1,6 @@
+Historical 0.68.0 baseline; general INTC handler lists and the INTC11 blocker
+are covered by [0.69.0 INTC_HANDLERS](INTC_HANDLERS.md).
+
 # 0.68.0 development: selected INTC12 HLE dispatcher
 
 The explicit root-bootstrap profile now accepts SetSyscall(116) with ID 300
