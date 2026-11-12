@@ -6,7 +6,7 @@
 namespace vitasx2 {
 // Bounded PACKED/REGLIST/IMAGE subset and fixed 64x64 context-1 targets.
 // Selected fixed-UV primitives, affine triangles, filtering/TFX and fragment stages.
-// Color, depth and texture are independent arrays, without shared GS VRAM.
+// Color (PSMCT32/24), depth and texture are independent arrays, without shared GS VRAM.
 class GifGs {
 public:
     static constexpr u32 fifo=0x10006000,width=64,height=64,max_loops=64;

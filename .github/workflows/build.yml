@@ -28,6 +28,9 @@ jobs:
           ctest --test-dir build-host --output-on-failure | tee build-host/ctest-results.txt
           build-host/vitasx2_host --gif-copy24-selftest | tee build-host/gif-copy24-results.txt
           build-host/vitasx2_host --gif-copy24-smoke | tee build-host/gif-copy24-smoke.txt
+          build-host/vitasx2_host --gif-frame24-selftest | tee build-host/gif-frame24-results.txt
+          build-host/vitasx2_host --gif-frame24-smoke | tee build-host/gif-frame24-smoke.txt
+          build-host/vitasx2_host --gif-frame24-ppm build-host/gif-frame24.ppm
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -36,6 +39,9 @@ jobs:
             build-host/ctest-results.txt
             build-host/gif-copy24-results.txt
             build-host/gif-copy24-smoke.txt
+            build-host/gif-frame24-results.txt
+            build-host/gif-frame24-smoke.txt
+            build-host/gif-frame24.ppm
             build-host/Testing/Temporary/LastTest.log
           if-no-files-found: warn
           retention-days: 30
@@ -77,19 +83,19 @@ jobs:
                   key, fmt, length, capacity, offset = struct.unpack_from('<HHIII', s, 20 + i * 16)
                   name = s[keys + key:].split(b'\0', 1)[0].decode()
                   fields[name] = s[data + offset:data + offset + length].rstrip(b'\0')
-              assert fields['APP_VER'] == b'06.10', fields['APP_VER']
+              assert fields['APP_VER'] == b'06.20', fields['APP_VER']
               assert fields['TITLE_ID'] == b'HNKVITA02', fields['TITLE_ID']
-          print('VPK ZIP CRC, APP_VER 06.10 and TITLE_ID HNKVITA02: PASS')
+          print('VPK ZIP CRC, APP_VER 06.20 and TITLE_ID HNKVITA02: PASS')
           PYCODE
-          cp build-vita/VITASX2.vpk build-vita/VITASX2-0.61.0.vpk
+          cp build-vita/VITASX2.vpk build-vita/VITASX2-0.62.0.vpk
       - name: Package checksums
         working-directory: build-vita
-        run: sha256sum VITASX2-0.61.0.vpk iop_smoke.elf iop_boot.rom boot.rom smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf composed.elf horizontal.elf word_mac.elf rom_vector.elf control.elf intc.elf interrupt.elf intc_lanes.elf > SHA256SUMS
+        run: sha256sum VITASX2-0.62.0.vpk iop_smoke.elf iop_boot.rom boot.rom smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf composed.elf horizontal.elf word_mac.elf rom_vector.elf control.elf intc.elf interrupt.elf intc_lanes.elf > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: VITASX2-0.61.0-${{ github.sha }}
+          name: VITASX2-0.62.0-${{ github.sha }}
           path: |
-            build-vita/VITASX2-0.61.0.vpk
+            build-vita/VITASX2-0.62.0.vpk
             build-vita/iop_boot.rom
             build-vita/iop_smoke.elf
             build-vita/boot.rom
@@ -113,3 +119,81 @@ jobs:
             build-vita/SHA256SUMS
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    needs: [host, vita]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/gs-frame24-0.62.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Download packages from this successful build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "VITASX2-0.62.0-$GITHUB_SHA" --dir "$RUNNER_TEMP/package"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "VITASX2-host-tests-$GITHUB_SHA" --dir "$RUNNER_TEMP/host"
+      - name: Recheck package and prepare binary, logs and preview
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/package"
+          sha256sum --check SHA256SUMS
+          python3 - <<'PY'
+          import hashlib, os, shutil, struct, zipfile, zlib
+          from pathlib import Path
+          package = Path('VITASX2-0.62.0.vpk')
+          with zipfile.ZipFile(package) as z:
+              assert z.testzip() is None, 'VPK ZIP CRC failure'
+              assert len(z.read('eboot.bin')) > 0, 'Missing executable'
+              s = z.read('sce_sys/param.sfo')
+              magic, version, keys, data, count = struct.unpack_from('<5I', s)
+              assert magic == 0x46535000
+              fields = {}
+              for i in range(count):
+                  key, fmt, length, capacity, offset = struct.unpack_from('<HHIII', s, 20 + i * 16)
+                  name = s[keys + key:].split(b'\0', 1)[0].decode()
+                  fields[name] = s[data + offset:data + offset + length].rstrip(b'\0')
+              assert fields['APP_VER'] == b'06.20'
+              assert fields['TITLE_ID'] == b'HNKVITA02'
+          workspace = Path(os.environ['GITHUB_WORKSPACE'])
+          builds = workspace / 'builds'
+          shutil.copyfile(package, builds / package.name)
+          digest = hashlib.sha256(package.read_bytes()).hexdigest()
+          sums = builds / 'SHA256SUMS'
+          lines = [line for line in sums.read_text().splitlines() if not line.split() or line.split()[-1] != package.name]
+          lines.append(f'{digest}  {package.name}')
+          sums.write_text('\n'.join(lines) + '\n')
+          host = Path(os.environ['RUNNER_TEMP']) / 'host'
+          for source, target in [('ctest-results.txt', 'host-ctest-0.62.0.txt'), ('gif-frame24-results.txt', 'host-frame24-0.62.0.txt'), ('gif-frame24-smoke.txt', 'host-gif-frame24-0.62.0.txt')]:
+              shutil.copyfile(host / source, builds / target)
+          # Deterministic PNG from the tested native PPM, using only stdlib.
+          header, dimensions, maximum, rgb = (host / 'gif-frame24.ppm').read_bytes().split(b'\n', 3)
+          assert (header, dimensions, maximum, len(rgb)) == (b'P6', b'64 64', b'255', 64*64*3)
+          def chunk(kind, payload):
+              return struct.pack('>I', len(payload)) + kind + payload + struct.pack('>I', zlib.crc32(kind+payload) & 0xffffffff)
+          scan = b''.join(b'\0'+rgb[row*192:(row+1)*192] for row in range(64))
+          png = b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', struct.pack('>2I5B', 64,64,8,2,0,0,0))+chunk(b'IDAT', zlib.compress(scan,9))+chunk(b'IEND',b'')
+          (workspace / 'assets' / 'gif-frame24-0.62.0.png').write_bytes(png)
+          report = builds / 'validation-0.62.0.md'
+          with report.open('a') as f:
+              f.write(f"\nCI publication: source `{os.environ['GITHUB_SHA']}`, [run {os.environ['GITHUB_RUN_ID']}](https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}). Host and Vita jobs passed. VPK SHA-256 `{digest}`; {package.stat().st_size} bytes. ZIP CRC, APP_VER 06.20, TITLE_ID HNKVITA02 and artifact checksums PASS. Physical testing remains pending.\n")
+          print(f'Validated VPK SHA256={digest}; bytes={package.stat().st_size}')
+          PY
+      - name: Publish the actual VPK through Git
+        shell: bash
+        run: |
+          git fetch origin refs/heads/codex/gs-frame24-0.62.0
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- builds/VITASX2-0.62.0.vpk builds/SHA256SUMS builds/validation-0.62.0.md builds/host-ctest-0.62.0.txt builds/host-frame24-0.62.0.txt builds/host-gif-frame24-0.62.0.txt assets/gif-frame24-0.62.0.png
+          git commit -m '0.62.0: publish tested VPK, checksums and CI results'
+          git push origin HEAD:refs/heads/codex/gs-frame24-0.62.0
