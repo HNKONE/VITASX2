@@ -138,7 +138,13 @@ u32 GifGs::sample_texture(int u,int v) const {
     const auto fetch=[&](int x,int y){
         const unsigned tu=texture_axis(x,unsigned(clamp&3),unsigned((clamp>>4)&1023),unsigned((clamp>>14)&1023),tw);
         const unsigned tv=texture_axis(y,unsigned((clamp>>2)&3),unsigned((clamp>>24)&1023),unsigned((clamp>>34)&1023),th);
-        return texture_[tv*width+tu];
+        const u32 raw=texture_[tv*width+tu];
+        if(!(regs_[6]&(u64(1)<<20)))return raw;
+        // PSMCT24 shares word addressing with PSMCT32. Expand each
+        // fetched texel before filtering; the stored high byte is ignored.
+        const u32 rgb=raw&0xffffffu;
+        const unsigned alpha=(regs_[0x3b]&0x8000) && !rgb ? 0:unsigned(regs_[0x3b]&255);
+        return rgb|(alpha<<24);
     };
     if(!regs_[0x14])return fetch(u/16,v/16);
     // Equal base-level min/mag linear profile. Shift half a texel, select
@@ -336,7 +342,8 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x22:return value==0 || value==2 || value==3;
     case 0x1a:return value<=1;
     case 0x1b:return !(value&~u64(0x178)) && ((value&0x110)==0 || (value&0x110)==0x110);
-    case 6:return (value&~((u64(255)<<26)|(u64(7)<<34)))==(u64(128)|(u64(1)<<14))
+    case 0x3b:return !(value&~(u64(255)|u64(0x8000)|(u64(255)<<32)));
+    case 6:return (value&~((u64(1)<<20)|(u64(255)<<26)|(u64(7)<<34)))==(u64(128)|(u64(1)<<14))
         && ((value>>26)&15)<=6 && ((value>>30)&15)<=6;
     case 8:{
         if(value>>44)return false;
@@ -412,7 +419,7 @@ bool GifGs::write_register(u8 address,u64 value) {
         break;
     case 1:break; // Q retained; selected fixed-UV sprites do not use it.
     case 0x0f:return true; // Selected NOP.
-    case 3:case 6:case 8:case 0xa:case 0x14:case 0x18:case 0x1a:case 0x22:case 0x3d:case 0x3f:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:
+    case 3:case 6:case 8:case 0xa:case 0x14:case 0x18:case 0x1a:case 0x22:case 0x3b:case 0x3d:case 0x3f:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:
     case 0x50:case 0x51:case 0x52:case 0x53:break;
     case 4:case 0xc:
         // Both forms replace current F before the vertex kick, even when

@@ -1,0 +1,4 @@
+BREAK PC=00100044 OP=0000000d ADDR=00000000
+Instructions=18 v0=0000000070000005 a0=0000000000000000
+GIF TEXA DMA tags=7 qwords=138 peak=2; GS tags=5 values=70 vertices=15 prim=8 pixels=6017 zwrite=6017 samples=1920 blend=1920 hash=351c5d0f zhash=40b429a1 thash=991b3165
+GIF TEXA SMOKE PASS
