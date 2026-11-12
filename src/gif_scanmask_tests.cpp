@@ -54,7 +54,7 @@ std::array<u32,2> scene(unsigned x,unsigned y){
 }
 bool target(const GifGs& g){
     if(g.qwords()!=136||g.tags()!=5||g.packets()!=1||g.writes()!=68||g.ad_writes()!=65||g.reglist_writes()!=3||g.pre_updates()||g.vertices()!=29||g.primitives()!=13||g.pixel_writes()!=5378||g.depth_writes()!=5378||g.blended_pixels()||g.texture_samples()!=1280||g.image_qwords()!=64||g.uploaded_pixels()!=256||g.texture_uploads()!=1||g.remaining()||g.pending_vertices()||g.packet_open()||g.upload_active())return false;
-    std::array<u64,128> regs{};regs[1]=color(0xffe0f050);regs[3]=uv(128,128);regs[5]=xyz(60,60,0xffffffff);regs[0xa]=fog(255);regs[6]=tex0();regs[8]=5;
+    std::array<u64,128> regs{};regs[0x1a]=1;regs[1]=color(0xffe0f050);regs[3]=uv(128,128);regs[5]=xyz(60,60,0xffffffff);regs[0xa]=fog(255);regs[6]=tex0();regs[8]=5;
     regs[0x3d]=fog_color;regs[0x40]=(u64(63)<<16)|(u64(63)<<48);regs[0x42]=0x44;regs[0x46]=1;regs[0x47]=0x30000;regs[0x4c]=0x10000;regs[0x4e]=2;
     regs[0x50]=(u64(128)<<32)|(u64(1)<<48);regs[0x52]=16|(u64(16)<<32);
     if(g.registers()!=regs||g.format()!=1||g.register_count()!=3||g.register_index()||g.descriptors()!=0x510||g.skipped_primitives()||g.upload_remaining())return false;
