@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.56.0 — 2026-11-12
+
+- Add A+D PRMODECONT/PRMODE with write-source semantics: reset AC=1;
+  AC=0 PRIM changes only kind and active PRMODE replaces attributes.
+  AC changes retain effective state; inactive PRMODE writes are ignored,
+  not cached as a latent bank. Keep strict selected fields and all prior
+  PRIM wire paths. PRMODE/AC retain pending vertices; CPU reset retains
+  state, GS reset restores AC=1. No new storage arrays or vertex fields.
+- LEFT compares identical PRIM/PRMODE textured fog columns, then a
+  PRMODE alpha-blended sprite and IIP/fog triangles. Original nested
+  guest:18 instructions,7 DMA tags/149 quadwords,5 GIF tags/81 values,
+  28 vertices,12 primitives,6018 color/Z writes,320 blends,1280 samples.
+  Independent surfaces:bec96865/962d6998/bef5cd25.
+- 24 new groups:GIF613/613,CTest66/66 ASan/UBSan. All selected attributes,
+  inactive writes/no latent mux,AC transitions,all PRIM wires,geometry/
+  texture/fog/blend equivalence,pending IIP,reset,filter/SCANMSK/alpha/
+  IMAGE,REGLIST,normal/nested DMA rollback/retry,budgets and verifier.
+  Existing full-register oracles include the documented AC=1 reset;
+  previous surfaces and work counters remain exact.
+- Incoming physical0.55.0:all1247 groups,17 ELF and boot/IOP/SIF probes
+  pass. Photo and hashes agree. EE median242025 us (4.132 guest MIPS),
+  -222 us/-0.092% versus0.54.0,no material speed change.
+  Physical0.56.0 pending;VPK APP_VER05.60,same Title ID.
+
 ## 0.55.0 — 2026-11-12
 
 - Add selected A+D SCANMSK modes0/2/3 for all/even-suppressed/odd-suppressed

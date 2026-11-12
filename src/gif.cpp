@@ -33,6 +33,7 @@ void GifGs::reset() {
     remaining_=pending_=0;eop_=open_=false;first_x_=first_y_=second_x_=second_y_=0;
     first_color_=second_color_=first_z_=second_z_=0;depth_writes_=0;
     first_fog_=second_fog_=0;
+    regs_[0x1a]=1; // PRIM supplies attributes until PRMODECONT.AC is cleared.
     nreg_=reg_index_=format_=0;descriptors_=0;ad_writes_=pre_updates_=reglist_writes_=0;
     qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=skipped_primitives_=blended_pixels_=0;
 }
@@ -331,6 +332,8 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0xa:return !(value&0x00ffffffffffffffULL);
     case 0x3d:return value<=0xffffff;
     case 0x22:return value==0 || value==2 || value==3;
+    case 0x1a:return value<=1;
+    case 0x1b:return !(value&~u64(0x178)) && ((value&0x110)==0 || (value&0x110)==0x110);
     case 6:return (value&~((u64(255)<<26)|(u64(7)<<34)))==(u64(128)|(u64(1)<<14))
         && ((value>>26)&15)<=6 && ((value>>30)&15)<=6;
     case 8:{
@@ -374,10 +377,21 @@ bool GifGs::write_register(u8 address,u64 value) {
     }
     if(address==0x53 && value==3)upload_active_=false;
     switch(address) {
-    case 0:pending_=0;break;
+    case 0:
+        pending_=0;
+        // AC=0: PRIM still selects geometry but cannot replace attributes.
+        if(!regs_[0x1a])value=(regs_[0]&~u64(7))|(value&7);
+        break;
+    case 0x1b:
+        // Source selection controls writes, not a mux of two latent banks.
+        // Inactive PRMODE writes have no state effect; AC changes alone do
+        // not restore earlier PRIM attributes or clear pending vertices.
+        if(regs_[0x1a])return true;
+        regs_[0]=(regs_[0]&7)|value;
+        break;
     case 1:break; // Q retained; selected fixed-UV sprites do not use it.
     case 0x0f:return true; // Selected NOP.
-    case 3:case 6:case 8:case 0xa:case 0x14:case 0x18:case 0x22:case 0x3d:case 0x3f:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:
+    case 3:case 6:case 8:case 0xa:case 0x14:case 0x18:case 0x1a:case 0x22:case 0x3d:case 0x3f:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:
     case 0x50:case 0x51:case 0x52:case 0x53:break;
     case 4:case 0xc:
         // Both forms replace current F before the vertex kick, even when

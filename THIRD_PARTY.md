@@ -544,3 +544,17 @@ row-parity/closed-form reference are separately written. No upstream
 renderer or shader code is imported. Existing licenses are unchanged;
 incoming0.54.0 attachments are summarized,not redistributed. Counters
 remain lab work counters rather than hardware GS cycle timing.
+
+
+## Selected primitive attribute control in 0.56.0
+
+PCSX2 revision82cac38b2af19d593dedfd9ddaa63448e7ec493c,
+`pcsx2/GS/GSRegs.h` PRMODECONT/PRMODE layouts and
+`pcsx2/GS/GSState.cpp` constructor,ApplyPRIM,GIFRegHandlerPRMODECONT and
+GIFRegHandlerPRMODE informed reset AC=1 and write-source behavior.
+In particular,inactive PRMODE writes are ignored and AC changes do not
+restore a latent PRIM bank. The scalar strict implementation,diagnostic
+history,original guest and independent/equivalence tests are separately
+written. No upstream renderer or SIMD code is imported. Existing licenses
+are unchanged. Incoming0.55.0 attachments are summarized,not redistributed;
+this remains integer lab rasterization rather than full GS precision.
