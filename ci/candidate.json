@@ -1,6 +1,6 @@
 {
-  "version": "0.67.0",
-  "branch": "codex/syscall-dispatch-0.67.0",
+  "version": "0.68.0",
+  "branch": "codex/intc12-dispatch-0.68.0",
   "publish": false,
-  "milestone": "Development: guest syscall registration, dispatch and context return; SDK reaches special INTC12 registration"
+  "milestone": "Development: special INTC12 registration and bounded HLE interrupt dispatch/return; SDK reaches INTC11 AddIntcHandler2"
 }

@@ -53,7 +53,7 @@ for key in ('stop','entry','pc','instructions','opcode'):
 assert observed['syscall'] == {'id': expected['syscall_id'], 'name':'SetupThread'}
 assert observed['compatibility'] == 'not_established'
 assert observed['execution_profile'] == 'raw' and observed['bootstrap'] is None and observed['timers'] is None
-assert observed['syscall_dispatch'] is None
+assert observed['syscall_dispatch'] is None and observed['intc12_dispatch'] is None
 assert observed['cp0']['cause'] == '00000020' and observed['cp0']['epc'] == expected['pc']
 assert observed['cp0']['events'] == 1 and observed['cp0']['dispatched'] is False
 assert observed['graphics']['dma_transfers'] == observed['graphics']['pixel_writes'] == 0
@@ -70,7 +70,7 @@ for key in ('stop','entry','pc','opcode','instructions','fault_address'):
     assert bootstrap[key] == expected_bootstrap[key], (key,bootstrap[key],expected_bootstrap[key])
 assert bootstrap['execution_profile'] == 'root_bootstrap_hle'
 assert bootstrap['compatibility'] == 'not_established'
-assert bootstrap['syscall'] == {'id':expected_bootstrap['syscall_id'],'name':'SetSyscall'}
+assert bootstrap['syscall'] == {'id':expected_bootstrap['syscall_id'],'name':expected_bootstrap['syscall_name']}
 assert bootstrap['cp0'] == {'status':'00000002','cause':'00000020','epc':expected_bootstrap['pc'],'bad_vaddr':'00000000','events':1,'dispatched':False}
 for key in ('handled_calls','cache_syncs','last_service','last_pc','root','heap'):
     assert bootstrap['bootstrap'][key] == expected_bootstrap[key], key
@@ -85,7 +85,8 @@ assert bootstrap['graphics']['dma_transfers'] == bootstrap['graphics']['pixel_wr
 assert len(bootstrap['trace']) == 32 and bootstrap['trace'][-1]['counted']
 assert bootstrap['trace'][-1]['pc'] == expected_bootstrap['pc']
 assert bootstrap['syscall_dispatch'] == expected_bootstrap['dispatch']
-assert any(t['pc']=='1fff0000' and t['opcode']=='019f034c' and t['fetched'] and t['counted'] for t in bootstrap['trace'])
+assert bootstrap['intc12_dispatch'] == expected_bootstrap['intc12_dispatch']
+assert bootstrap['trace'][-1]['v1'] == expected_bootstrap['syscall_id']
 # Independently reconstruct work RAM from the original ELF's own SDK blobs.
 # This observes guest kCopy output; the script never writes guest RAM or code.
 elf_data = elf.read_bytes()
@@ -120,7 +121,7 @@ later_disassembly = subprocess.check_output([str(objdump),'-d','--start-address=
 later_disassembly += subprocess.check_output([str(objdump),'-d','--start-address='+hex(stop_pc-4),'--stop-address='+hex(stop_pc+12),str(elf)],text=True)
 (output/'alarm-disassembly.txt').write_text(later_disassembly.replace(str(elf),elf.name))
 compiler = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-gcc'),'--version'], text=True).splitlines()[0]
-provenance = {'archive':spec['archive'],'archive_sha256_verified':True,'sources':spec['sources'],'compiler':compiler,'elf_sha256':hashlib.sha256(elf.read_bytes()).hexdigest(),'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','raw_first_missing_service':'SetupThread (60)','bootstrap_check':'expected_later_blocker_reproduced','bootstrap_first_missing_service':'SetSyscall (116), special INTC12 registration 300 in InitAlarm','guest_copied_blobs':blobs,'guest_work_hash':f'{work_hash:08x}','timer_profile':'instruction_lab_1_ee_cycle','bootstrap_handled_calls':bootstrap['bootstrap']['handled_calls'],'sdk_source_modified':False,'guest_patch_applied':False,'core_pc_or_opcode_patch_applied':False,'execution_profiles':['raw','root_bootstrap_hle']}
+provenance = {'archive':spec['archive'],'archive_sha256_verified':True,'sources':spec['sources'],'compiler':compiler,'elf_sha256':hashlib.sha256(elf.read_bytes()).hexdigest(),'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','raw_first_missing_service':'SetupThread (60)','bootstrap_check':'expected_later_blocker_reproduced','bootstrap_first_missing_service':'AddIntcHandler2 (16), INTC11 registration in InitTimer','guest_copied_blobs':blobs,'guest_work_hash':f'{work_hash:08x}','timer_profile':'instruction_lab_1_ee_cycle','bootstrap_handled_calls':bootstrap['bootstrap']['handled_calls'],'sdk_source_modified':False,'guest_patch_applied':False,'core_pc_or_opcode_patch_applied':False,'execution_profiles':['raw','root_bootstrap_hle']}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','service':'SetupThread','id':60,'pc':observed['pc'],'instructions':observed['instructions']},sort_keys=True))
 print(json.dumps({'bootstrap_check':'expected_later_blocker_reproduced','emulation_status':'blocked','pc':bootstrap['pc'],'fault_address':bootstrap['fault_address'],'instructions':bootstrap['instructions'],'handled_calls':bootstrap['bootstrap']['handled_calls']},sort_keys=True))

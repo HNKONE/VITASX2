@@ -42,8 +42,8 @@ int main(int argc,char** argv){
     fresh();c.GPR.r[2].UD[1]=0xabcdef1234567890ULL;
     check("SetSyscall installs a file-backed function and preserves return upper lane",install(90,callback)&&s.kernel()->handler(90)==callback&&s.kernel()->table_updates()==1&&c.GPR.r[2].UD[0]==0&&c.GPR.r[2].UD[1]==0xabcdef1234567890ULL);
     check("Replacing and unregistering a handler update the table explicitly",install(90,second)&&s.kernel()->handler(90)==second&&install(90,0)&&!s.kernel()->handler(90)&&s.kernel()->table_updates()==3);
-    ok=true;for(u32 id:{256u,300u,116u,0xffffffffu}){fresh();ok &= !install(id,callback)&&c.stop==Stop::Exception&&!s.kernel()->table_updates()&&!s.kernel()->depth();}
-    check("Bounds, protected SetSyscall and special INTC12 ID reject without table changes",ok);
+    ok=true;for(u32 id:{256u,299u,301u,116u,0xffffffffu}){fresh();ok &= !install(id,callback)&&c.stop==Stop::Exception&&!s.kernel()->table_updates()&&!s.kernel()->depth();}
+    check("Bounds and protected SetSyscall reject without table changes",ok);
     ok=true;for(u32 target:{callback+1,0x101000u,0x200000u,0x90000u,0x10000000u,Cpu::scratch_base,Cpu::rom_base,BootstrapKernel::return_pc}){fresh();ok &= !install(90,target)&&!s.kernel()->handler(90)&&!s.kernel()->table_updates();}
     check("Misaligned, data/BSS, ordinary RAM, MMIO, scratch and ROM callbacks reject",ok);
     fresh();ok=install(255,callback+0x80000000u)&&s.kernel()->handler(255)==callback+0x80000000u;ok &= install(254,callback+0xa0000000u);

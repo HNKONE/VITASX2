@@ -20,14 +20,14 @@
   "expected_bootstrap": {
     "stop": "kernel_syscall",
     "entry": "00100e80",
-    "pc": "0010788c",
+    "pc": "00109774",
     "opcode": "0000000c",
-    "instructions": 14797,
+    "instructions": 19276,
     "fault_address": "00000000",
-    "handled_calls": 18,
+    "handled_calls": 21,
     "cache_syncs": 3,
-    "last_service": 91,
-    "last_pc": "001078b4",
+    "last_service": 116,
+    "last_pc": "0010788c",
     "root": {
       "active": true,
       "id": 1,
@@ -45,14 +45,14 @@
       "begin": "00128820",
       "end": "01fdf000"
     },
-    "syscall_id": 116,
+    "syscall_id": 16,
     "stack_pointer": "0000000001ffed00",
-    "arg0": "000000000000012c",
-    "arg1": "ffffffff80076478",
+    "arg0": "000000000000000b",
+    "arg1": "00000000001094c0",
     "dispatch": {
-      "updates": 6,
-      "calls": 7,
-      "returns": 7,
+      "updates": 7,
+      "calls": 8,
+      "returns": 8,
       "depth": 0,
       "peak_depth": 1,
       "return_pc": "1fff0000",
@@ -60,6 +60,10 @@
       "work_end": "00090000",
       "work_hash": "b962f3d4",
       "handlers": [
+        {
+          "id": 8,
+          "address": "800766a4"
+        },
         {
           "id": 90,
           "address": "00107838"
@@ -85,6 +89,15 @@
           "address": "80076098"
         }
       ]
+    },
+    "syscall_name": "AddIntcHandler2",
+    "intc12_dispatch": {
+      "handler": "80076478",
+      "updates": 1,
+      "calls": 0,
+      "returns": 0,
+      "active": false,
+      "return_pc": "1fff0010"
     }
   }
 }

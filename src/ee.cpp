@@ -634,6 +634,7 @@ bool Cpu::instruction_word(u32 address,u32& value) const {
 // the raw line is clear, and stores yield when they can activate that line.
 [[gnu::noinline, gnu::cold]] bool Cpu::take_intc_interrupt() {
     if ((cp0.status & 0x10401u) != 0x10401u || (cp0.status & (status_exl | status_erl))) return false;
+    if(bootstrap_&&bootstrap_->interrupt(*this))return true;
     const u32 at = pc;
     ++exception_count;
     exception.valid = true;

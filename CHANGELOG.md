@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.68.0 development — 2026-11-12 (no VPK candidate)
+
+- Add separate SetSyscall ID300 registration and selected INTC12 HLE entry,
+  single interrupt capsule, I_STAT acknowledgement and immutable return gate.
+  Restore all register lanes and the exact interrupted PC/delay-slot pair.
+- Support IRQ suspension of an existing syscall and bounded nested calls;
+  guard return-depth ownership, unknown/mixed sources and new exceptions.
+- Add36 interrupt groups and4 black-box gate checks. Require intc12_dispatch
+  in automated checks; the complete suite now contains81 CTest cases.
+- The unchanged pinned SDK completes INTC12 setup and reaches AddIntcHandler2
+  for INTC11 after19276 instructions; main remains unreached. Keep independent
+  guest work-RAM reconstruction and raw11349-instruction baseline.
+- No physical Vita candidate or retest requested at this intermediate stage.
+
+
 ## 0.67.0 development — 2026-11-12 (no VPK candidate)
 
 - Add selected256-slot SetSyscall installation/override/removal and real

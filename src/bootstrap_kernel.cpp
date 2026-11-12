@@ -8,7 +8,10 @@ u32 canonical(u32 a){return a>=0x80000000u&&a<0xc0000000u?a&0x1fffffffu:a;}
 }
 const u8* BootstrapKernel::gate(u32 address,std::size_t bytes) const {
     static constexpr u8 code[]={u8(return_opcode),u8(return_opcode>>8),u8(return_opcode>>16),u8(return_opcode>>24)};
-    return !image_.ranges.empty()&&bytes==4&&canonical(address)==return_pc?code:nullptr;
+    static constexpr u8 irq[]={u8(interrupt_return_opcode),u8(interrupt_return_opcode>>8),u8(interrupt_return_opcode>>16),u8(interrupt_return_opcode>>24)};
+    if(image_.ranges.empty()||bytes!=4)return nullptr;
+    if(canonical(address)==return_pc)return code;
+    return canonical(address)==interrupt_return_pc?irq:nullptr;
 }
 bool BootstrapKernel::callback_address(u32 address) const {
     const u32 a=canonical(address);if(a&3)return false;
@@ -18,24 +21,48 @@ bool BootstrapKernel::callback_address(u32 address) const {
     for(const auto& r:image_.ranges)if(a<r.end&&u64(a)+4>r.begin)return false;
     return true;
 }
-bool BootstrapKernel::enter(Cpu& c,u32 service,u32 at){
-    if(!root_.active||depth_==max_depth||!callback_address(handlers_[service]))return false;
-    auto& f=frames_[depth_];
+void BootstrapKernel::capture(Frame& f,const Cpu& c){
     std::memcpy(f.gpr.data(),c.GPR.r,sizeof(c.GPR.r));f.hi=c.HI;f.lo=c.LO;
     std::memcpy(f.fpr.data(),c.fpr,sizeof(c.fpr));f.cp0=c.cp0;f.exception=c.exception;f.exceptions=c.exception_count;
-    f.pc=c.pc;f.next_pc=c.next_pc;f.sa=c.sa;f.fcr31=c.fcr31;f.fpu_acc=c.fpu_acc;f.config=c.cp0_config_;f.service=service;f.at=at;
+    f.pc=c.pc;f.next_pc=c.next_pc;f.sa=c.sa;f.fcr31=c.fcr31;f.fpu_acc=c.fpu_acc;f.config=c.cp0_config_;f.delay=c.delay_slot;
+}
+void BootstrapKernel::restore(const Frame& f,Cpu& c){
+    std::memcpy(c.GPR.r,f.gpr.data(),sizeof(c.GPR.r));c.HI=f.hi;c.LO=f.lo;
+    std::memcpy(c.fpr,f.fpr.data(),sizeof(c.fpr));c.cp0=f.cp0;c.exception=f.exception;
+    c.pc=f.pc;c.next_pc=f.next_pc;c.delay_slot=f.delay;c.sa=f.sa;c.fcr31=f.fcr31;c.fpu_acc=f.fpu_acc;c.cp0_config_=f.config;
+}
+bool BootstrapKernel::enter(Cpu& c,u32 service,u32 at){
+    if(!root_.active||depth_==max_depth||!callback_address(handlers_[service]))return false;
+    auto& f=frames_[depth_];capture(f,c);f.service=service;f.at=at;
     ++depth_;if(depth_>peak_depth_)peak_depth_=depth_;
     c.GPR.r[31].UD[0]=return_pc;c.pc=handlers_[service];c.next_pc=c.pc+4;c.delay_slot=false;
     ++dispatches_;++handled_;last_service_=service;last_pc_=at;return true;
 }
 bool BootstrapKernel::leave(Cpu& c,bool delay){
     if(delay||c.exception_mode!=ExceptionMode::Stop||!depth_)return false;
+    if(interrupt_active_&&depth_<=interrupt_depth_)return false;
     const auto& f=frames_[depth_-1];if(c.exception_count!=f.exceptions)return false;
     const u64 result=c.GPR.r[2].UD[0];
-    std::memcpy(c.GPR.r,f.gpr.data(),sizeof(c.GPR.r));c.GPR.r[2].UD[0]=result;c.HI=f.hi;c.LO=f.lo;
-    std::memcpy(c.fpr,f.fpr.data(),sizeof(c.fpr));c.cp0=f.cp0;c.exception=f.exception;
-    c.pc=f.pc;c.next_pc=f.next_pc;c.delay_slot=false;c.sa=f.sa;c.fcr31=f.fcr31;c.fpu_acc=f.fpu_acc;c.cp0_config_=f.config;
+    restore(f,c);c.GPR.r[2].UD[0]=result;
     frames_[--depth_]={};++returns_;return true;
+}
+bool BootstrapKernel::interrupt(Cpu& c){
+    // Selected single-source HLE ABI: mixed/unknown lines retain native traps.
+    if(c.stop!=Stop::Running||!root_.active||interrupt_active_||!intc12_handler_||c.exception_mode!=ExceptionMode::Stop
+        ||(c.cp0.status&0x10407u)!=0x10401u||(c.intc_status_&c.intc_mask_)!=(1u<<12)
+        ||!callback_address(intc12_handler_))return false;
+    capture(interrupt_frame_,c);interrupt_depth_=depth_;interrupt_active_=true;
+    c.intc_status_&=~(1u<<12);c.intc_active_=c.intc_pending();
+    // The explicit HLE dispatcher runs in kernel mode with IE clear. This is
+    // not native BIOS exception entry; the complete interrupted PC pair is saved.
+    c.cp0.status&=~0x1bu;
+    c.GPR.r[31].UD[0]=interrupt_return_pc;c.pc=intc12_handler_;c.next_pc=c.pc+4;c.delay_slot=false;
+    c.code=0;++interrupts_;return true;
+}
+bool BootstrapKernel::leave_interrupt(Cpu& c,bool delay){
+    if(delay||c.exception_mode!=ExceptionMode::Stop||!interrupt_active_||depth_!=interrupt_depth_
+        ||c.exception_count!=interrupt_frame_.exceptions)return false;
+    restore(interrupt_frame_,c);interrupt_frame_={};interrupt_active_=false;++interrupt_returns_;return true;
 }
 bool BootstrapKernel::set_arguments(const std::vector<std::string>& args,std::string& error){
     error.clear();if(root_.active){error="Arguments are fixed after SetupThread";return false;}
@@ -60,12 +87,17 @@ bool BootstrapKernel::argument_storage(u32 address) const {
 }
 bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     if(canonical(at)==return_pc&&c.code==return_opcode)return leave(c,delay);
+    if(canonical(at)==interrupt_return_pc&&c.code==interrupt_return_opcode)return leave_interrupt(c,delay);
     if(delay||c.exception_mode!=ExceptionMode::Stop||(c.cp0.status&(Cpu::status_exl|Cpu::status_erl))||image_.ranges.empty())return false;
     const u32 service=c.GPR.r[3].UL[0];u32 result=0;bool returns=true;
     if(service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
     case 116:{
         const u32 id=c.GPR.r[4].UL[0],address=c.GPR.r[5].UL[0];
+        if(id==300){
+            if(!root_.active||(address&&!callback_address(address)))return false;
+            intc12_handler_=address;++interrupt_updates_;result=0;break;
+        }
         if(!root_.active||id>=syscall_slots||id==116||(address&&!callback_address(address)))return false;
         handlers_[id]=address;++table_updates_;result=0;break;
     }
