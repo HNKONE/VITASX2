@@ -98,11 +98,24 @@ jobs:
         run: |
           cmake --build build-host --parallel 2
           python3 tools/ci_checks.py --build build-host --profile ${{ matrix.profile }}
+      - name: Qualify unchanged standard PS2SDK sample
+        shell: bash
+        run: |
+          url=$(python3 -c 'import json; print(json.load(open("ci/ps2sdk-probe.json"))["archive"]["url"])')
+          digest=$(python3 -c 'import json; print(json.load(open("ci/ps2sdk-probe.json"))["archive"]["sha256"])')
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/ps2dev.tar.gz" "$url"
+          printf '%s  %s\n' "$digest" "$RUNNER_TEMP/ps2dev.tar.gz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/ps2sdk-probe"
+          tar -xzf "$RUNNER_TEMP/ps2dev.tar.gz" -C "$RUNNER_TEMP/ps2sdk-probe" ps2dev/ee ps2dev/ps2sdk
+          python3 tools/qualify_ps2sdk.py --archive "$RUNNER_TEMP/ps2dev.tar.gz" --ps2dev "$RUNNER_TEMP/ps2sdk-probe/ps2dev" --host build-host/vitasx2_host --output build-host/sdk-qualification
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: VITASX2-checks-${{ matrix.profile }}-${{ github.sha }}
           path: |
+            build-host/sdk-qualification/qualification.json
+            build-host/sdk-qualification/provenance.json
+            build-host/sdk-qualification/startup-disassembly.txt
             build-host/checks.json
             build-host/checks.xml
             build-host/ctest-results.txt
