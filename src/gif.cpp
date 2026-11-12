@@ -155,6 +155,9 @@ void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v,unsigned fog) {
     const u64 scissor=regs_[0x40];
     if(x<0 || y<0 || x>=int(width) || y>=int(height) || x<int(scissor&0x7ff) || x>int((scissor>>16)&0x7ff)
         || y<int((scissor>>32)&0x7ff) || y>int((scissor>>48)&0x7ff))return;
+    // SCANMSK tests target-space Y after XYOFFSET, before any fragment work.
+    const unsigned scan=unsigned(regs_[0x22]);
+    if((scan&2) && (unsigned(y)&1)==(scan&1))return;
     if(regs_[0]&0x10){
         const u32 texel=sample_texture(u,v);
         const unsigned tfx=unsigned((regs_[6]>>35)&3),va=rgba>>24,ta=texel>>24;
@@ -327,6 +330,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 3:return !(value&~u64(0x3fff3fff));
     case 0xa:return !(value&0x00ffffffffffffffULL);
     case 0x3d:return value<=0xffffff;
+    case 0x22:return value==0 || value==2 || value==3;
     case 6:return (value&~((u64(255)<<26)|(u64(7)<<34)))==(u64(128)|(u64(1)<<14))
         && ((value>>26)&15)<=6 && ((value>>30)&15)<=6;
     case 8:{
@@ -373,7 +377,7 @@ bool GifGs::write_register(u8 address,u64 value) {
     case 0:pending_=0;break;
     case 1:break; // Q retained; selected fixed-UV sprites do not use it.
     case 0x0f:return true; // Selected NOP.
-    case 3:case 6:case 8:case 0xa:case 0x14:case 0x18:case 0x3d:case 0x3f:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:
+    case 3:case 6:case 8:case 0xa:case 0x14:case 0x18:case 0x22:case 0x3d:case 0x3f:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:
     case 0x50:case 0x51:case 0x52:case 0x53:break;
     case 4:case 0xc:
         // Both forms replace current F before the vertex kick, even when

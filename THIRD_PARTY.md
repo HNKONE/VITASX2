@@ -531,3 +531,16 @@ written. No upstream renderer, SIMD code or additional assets are
 imported. Existing licenses remain unchanged. This retains integer lab
 rasterization rather than claiming full hardware GS precision. Incoming
 0.53.0 attachments are summarized rather than redistributed.
+
+
+## Selected scanline masking in 0.55.0
+
+PCSX2 revision82cac38b2af19d593dedfd9ddaa63448e7ec493c informed the
+SCANMSK register/address in `pcsx2/GS/GSRegs.h`, software renderer state
+in `pcsx2/GS/Renderers/SW/GSRendererSW.cpp` and prohibited-line parity
+in `bin/resources/shaders/opengl/tfx_fs.glsl`. The selected scalar early
+fragment gate, strict0/2/3 profile, original guest and independent
+row-parity/closed-form reference are separately written. No upstream
+renderer or shader code is imported. Existing licenses are unchanged;
+incoming0.54.0 attachments are summarized,not redistributed. Counters
+remain lab work counters rather than hardware GS cycle timing.

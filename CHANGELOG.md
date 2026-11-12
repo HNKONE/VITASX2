@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.55.0 — 2026-11-12
+
+- Add selected A+D SCANMSK modes0/2/3 for all/even-suppressed/odd-suppressed
+  target rows. Apply parity after XYOFFSET and before fragment sampling,
+  fog/tests/blend and color/Z writes. Preserve vertex/primitive assembly,
+  pending attributes and IMAGE uploads. Mode1/high bits stay unsupported.
+  CPU reset retains mask; GS reset clears it. No new storage/counters.
+- LEFT compares three textured/fog columns with all/odd/even rows and
+  masked/surviving points. Original nested DMA guest:18 instructions,
+  seven DMA tags/136 quadwords,five GIF tags/68 values,29 vertices,
+  13 primitives,5378 color/Z writes,1280 texture samples. Full independent
+  surfaces:610d85c5/1bbcbc58/bef5cd25.
+- 21 new groups:GIF589/589,CTest65/65 ASan/UBSan. Every row and reserved
+  field, geometry/IIP/fog/filter matrices,offset/scissor,pending mask
+  changes,AFAIL/DATE/Z/blend/FRAME,reset/live IMAGE,REGLIST and normal/
+  nested DMA rollback/retry,step/budgets,negative verifier and prior scene.
+- Incoming physical0.54.0:all1226 groups,17 ELF and boot/IOP/SIF probes
+  pass. Photo and scene hashes agree. EE median242247 us (4.128 guest
+  MIPS),+10 us/+0.004% versus0.53.0,no material speed change.
+  Physical0.55.0 execution pending;VPK APP_VER05.50,same Title ID.
+
 ## 0.54.0 — 2026-11-12
 
 - Add A+D/PACKED/REGLIST XYZF2 and XYZF3. Decode XY, unsigned 24-bit Z
