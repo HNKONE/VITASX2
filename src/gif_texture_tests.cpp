@@ -110,7 +110,7 @@ TestStats gif_texture_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,voi
     check("Fixed-UV textured sprites retain all wire paths; STQ/IIP-point/IIP-sprite/unsupported flags reject",prims);
     bool transfer_fields=true;for(unsigned bit=0;bit<64;++bit){g->reset();g->push(tag(),0xe);auto before=state(*g);transfer_fields &= !g->push(bitblt()^(u64(1)<<bit),0x50) && state(*g)==before;}
     for(u64 bad:{u64(0),u64(65)|(u64(1)<<32),u64(1)|(u64(65)<<32),u64(1)|(u64(1)<<12)|(u64(1)<<32)}){g->reset();g->push(tag(),0xe);auto before=state(*g);transfer_fields &= !g->push(bad,0x52) && state(*g)==before;}
-    for(unsigned bit=0;bit<64;++bit)if(!(bit>=32 && bit<38) && !(bit>=48 && bit<54)){g->reset();g->push(tag(),0xe);auto before=state(*g);transfer_fields &= !g->push(u64(1)<<bit,0x51) && state(*g)==before;}
+    for(unsigned bit=0;bit<64;++bit)if(!(bit<6) && !(bit>=16 && bit<22) && !(bit>=32 && bit<38) && !(bit>=48 && bit<54)){g->reset();g->push(tag(),0xe);auto before=state(*g);transfer_fields &= !g->push(u64(1)<<bit,0x51) && state(*g)==before;}
     check("BITBLT/TRX fields enforce the fixed PSMCT32 destination, bounded positive sizes and forward coordinates",transfer_fields);
     g->reset();g->push(tag(),0xe);auto before=state(*g);bool start=!g->push(0,0x53) && state(*g)==before;g->push(3,0x53);ad(*g,0x50,bitblt());ad(*g,0x51,u64(63)<<32);ad(*g,0x52,2|(u64(1)<<32));g->push(tag(),0xe);before=state(*g);start &= !g->push(0,0x53) && state(*g)==before && g->push(3,0x53);
     check("TRXDIR start validates complete configuration and rectangle bounds before cursor changes",start && !g->upload_active());

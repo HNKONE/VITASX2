@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.57.0 — 2026-11-12
+
+- Add selected synchronous TRXDIR=2 local copies within the isolated
+  PSMCT32 texture slot: fixed BP128/BW1 source and destination, six-bit
+  source/destination coordinates, bounded1..64 rectangle dimensions.
+  Validate both spans before effects; accept disjoint/exact-self copies,
+  reject partial overlap/direction flags. No temporary copy surface.
+- Keep color/Z arrays, IMAGE counters and pending geometry independent.
+  Add copy/texel counters retained by CPU reset and cleared by GS reset.
+  Busy IMAGE rejects copy reconfiguration/trigger; whole DMA staging
+  rolls back copied data/counters. Upload retains zero source fields.
+- LEFT builds four tiles through three chained16x16 copies, then compares
+  nearest/bilinear sprites. Guest:18 instructions,7 DMA tags/105 quadwords,
+  5 GIF tags/37 values,7 vertices,4 primitives,6561 color/Z writes,
+  2464 samples,3 copies/768 texels. Surfaces:a56484e5/2cc96ba1/db44f1c5.
+- 24 new groups:GIF637/637,CTest67/67 ASan/UBSan. Fields/axes/bounds,
+  disjoint/self/overlap/chain cases,size independence,separate arrays/
+  counters,IMAGE/pending UV,geometry/filter equivalence,reset,REGLIST,
+  normal/nested DMA rollback/retry,budgets,negative verifier and prior scene.
+- Incoming physical0.56.0:all1271 groups,17 ELF and boot/IOP/SIF probes
+  pass. Photo and hashes agree. EE median242024 us (4.132 guest MIPS),
+  -1 us versus0.55.0,no material speed change. Physical0.57.0 pending;
+  VPK APP_VER05.70,same Title ID. Still no shared GS VRAM or game boot.
+
 ## 0.56.0 — 2026-11-12
 
 - Add A+D PRMODECONT/PRMODE with write-source semantics: reset AC=1;
