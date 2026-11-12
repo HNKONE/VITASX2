@@ -359,7 +359,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x4c:return u32(value)==0x10000;
     case 0x4e:return u32(value)==2 && !(value&~((u64(1)<<32)|u64(2)));
     case 0x50:return value==upload_config || value==copy_config;
-    case 0x51:return !(value&~(u64(63)|(u64(63)<<16)|(u64(63)<<32)|(u64(63)<<48)));
+    case 0x51:return !(value&~(u64(63)|(u64(63)<<16)|(u64(63)<<32)|(u64(63)<<48)|(u64(3)<<59)));
     case 0x52:return !(value&~0x00000fff00000fffULL) && u32(value)>=1 && u32(value)<=64 && (value>>32)>=1 && (value>>32)<=64;
     case 0x53:return value==0 || value==2 || value==3;
     case 4:case 5:case 0xc:case 0xd:return !(value&0x000f000fULL);
@@ -374,7 +374,7 @@ bool GifGs::write_register(u8 address,u64 value) {
     if(address==0x53 && value==0){
         const unsigned x=unsigned((regs_[0x51]>>32)&63),y=unsigned((regs_[0x51]>>48)&63);
         const unsigned w=u32(regs_[0x52]),h=unsigned(regs_[0x52]>>32);
-        if(regs_[0x50]!=upload_config || u32(regs_[0x51]) || !w || !h || w>64-x || h>64-y)return false;
+        if(regs_[0x50]!=upload_config || u32(regs_[0x51]) || (regs_[0x51]&(u64(3)<<59)) || !w || !h || w>64-x || h>64-y)return false;
         upload_x_=x;upload_y_=y;upload_width_=w;upload_total_=w*h;upload_done_=0;upload_active_=true;
     }
     if(address==0x53 && value==2){
@@ -382,12 +382,18 @@ bool GifGs::write_register(u8 address,u64 value) {
         const unsigned sx=unsigned(pos&63),sy=unsigned((pos>>16)&63),dx=unsigned((pos>>32)&63),dy=unsigned((pos>>48)&63);
         const unsigned w=u32(regs_[0x52]),h=unsigned(regs_[0x52]>>32);
         if(regs_[0x50]!=copy_config || !w || !h || w>64-sx || w>64-dx || h>64-sy || h>64-dy)return false;
-        // Only disjoint rectangles (or exact self copies) are selected.
-        // Full preflight keeps every rejected trigger atomic without a
-        // temporary surface or assumptions about GS overlap hazards.
-        if((sx!=dx || sy!=dy) && sx<dx+w && dx<sx+w && sy<dy+h && dy<sy+h)return false;
-        for(unsigned y=0;y<h;++y)for(unsigned x=0;x<w;++x)
-            texture_[(dy+y)*width+dx+x]=texture_[(sy+y)*width+sx+x];
+        const bool overlap=sx<dx+w && dx<sx+w && sy<dy+h && dy<sy+h;
+        // Match the selected PCSX2 direction normalization: overlapping
+        // moves reverse an axis only toward a larger destination coordinate.
+        const bool reverse_x=(pos&(u64(1)<<60)) && (!overlap || sx<dx);
+        const bool reverse_y=(pos&(u64(1)<<59)) && (!overlap || sy<dy);
+        // Require an overlap-safe traversal; buffered GS hazard behavior
+        // for other direction choices remains outside this isolated slot.
+        if(overlap && ((dy>sy && !reverse_y) || (dy==sy && dx>sx && !reverse_x)))return false;
+        for(unsigned y=0;y<h;++y)for(unsigned x=0;x<w;++x){
+            const unsigned yy=reverse_y ? h-1-y:y,xx=reverse_x ? w-1-x:x;
+            texture_[(dy+yy)*width+dx+xx]=texture_[(sy+yy)*width+sx+xx];
+        }
         ++texture_copies_;copied_texels_+=u64(w)*h;
     }
     if(address==0x53 && value==3)upload_active_=false;

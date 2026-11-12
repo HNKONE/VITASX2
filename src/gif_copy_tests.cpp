@@ -83,8 +83,8 @@ TestStats gif_copy_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* 
     check("All four six-bit source/destination axes and fixed copy BITBLTBUF fields retain state",fields);
     bool strict=true;for(unsigned bit=0;bit<64;++bit){g->reset();g->push(tag(),0xe);auto before=state(*g);strict &= !g->push(copy_config^(u64(1)<<bit),0x50)&&state(*g)==before&&g->push(copy_config,0x50);}
     check("Every changed copy base/stride/format/reserved bit rejects atomically",strict);
-    strict=true;for(unsigned bit=0;bit<64;++bit)if(bit%16>=6){g->reset();g->push(tag(),0xe);auto before=state(*g);strict &= !g->push(u64(1)<<bit,0x51)&&state(*g)==before&&g->push(0,0x51);}
-    check("TRXPOS rejects out-of-slot coordinates, direction flags and every reserved bit",strict);
+    strict=true;for(unsigned bit=0;bit<64;++bit)if(bit%16>=6 && bit!=59 && bit!=60){g->reset();g->push(tag(),0xe);auto before=state(*g);strict &= !g->push(u64(1)<<bit,0x51)&&state(*g)==before&&g->push(0,0x51);}
+    check("TRXPOS rejects out-of-slot coordinates and every reserved bit around selected directions",strict);
     bool rectangles=true;
     for(auto r:std::vector<std::array<unsigned,6>>{{0,0,32,32,16,16},{48,48,0,0,16,16},{0,0,0,63,64,1},{0,0,63,0,1,64},{63,63,0,0,1,1},{0,63,63,0,1,1},{0,0,16,0,16,64},{0,0,0,32,64,32}}){
         fresh();rectangles &= local_copy(*g,r[0],r[1],r[2],r[3],r[4],r[5])&&texture_equals(*g,reference(r[0],r[1],r[2],r[3],r[4],r[5]))&&g->texture_copies()==1&&g->copied_texels()==r[4]*r[5];
@@ -93,8 +93,8 @@ TestStats gif_copy_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* 
     bool bounds=true;for(auto r:std::vector<std::array<unsigned,6>>{{63,0,0,32,2,1},{0,63,32,0,1,2},{0,0,63,32,2,1},{0,0,32,63,1,2}}){fresh();ad(*g,0x50,copy_config);ad(*g,0x51,position(r[0],r[1],r[2],r[3]));ad(*g,0x52,r[4]|(u64(r[5])<<32));g->push(tag(),0xe);auto before=state(*g);bounds &= !g->push(2,0x53)&&state(*g)==before&&g->push(3,0x53);}
     g->reset();ad(*g,0x50,copy_config);g->push(tag(),0xe);auto before=state(*g);bounds &= !g->push(2,0x53)&&state(*g)==before&&g->push(3,0x53);
     check("Incomplete or overflowing source/destination spans reject before any copy or counter",bounds);
-    bool overlap=true;for(auto p:std::vector<std::array<unsigned,4>>{{8,8,9,8},{8,8,7,8},{8,8,8,9},{8,8,8,7},{8,8,9,9},{8,8,7,7}}){fresh();ad(*g,0x50,copy_config);ad(*g,0x51,position(p[0],p[1],p[2],p[3]));ad(*g,0x52,16|(u64(16)<<32));g->push(tag(),0xe);before=state(*g);overlap &= !g->push(2,0x53)&&state(*g)==before&&g->push(3,0x53);}
-    check("Partial overlap in every relative direction rejects atomically rather than assuming memmove",overlap);
+    bool overlap=true;for(auto p:std::vector<std::array<unsigned,4>>{{8,8,9,8},{8,8,8,9},{8,8,9,9},{8,8,7,9}}){fresh();ad(*g,0x50,copy_config);ad(*g,0x51,position(p[0],p[1],p[2],p[3]));ad(*g,0x52,16|(u64(16)<<32));g->push(tag(),0xe);before=state(*g);overlap &= !g->push(2,0x53)&&state(*g)==before&&g->push(3,0x53);}
+    check("Unsafe overlapping forward copies reject atomically without changing source or destination",overlap);
     fresh();const auto unchanged=g->texture();bool self=local_copy(*g,0,0,0,0,64,64);
     check("Exact full-slot self copy preserves all texels and counts one bounded 4096-word transfer",self&&g->texture()==unchanged&&g->texture_copies()==1&&g->copied_texels()==4096);
     g->reset();std::vector<u32> tile;for(unsigned y=0;y<16;++y)for(unsigned x=0;x<16;++x)tile.push_back(pattern(x,y));upload(*g,0,0,16,16,tile);

@@ -571,3 +571,17 @@ independent reference are separately written. No upstream GS memory
 implementation,renderer or SIMD routine is imported. Overlap/directions
 and arbitrary shared/swizzled VRAM remain unsupported. Existing licenses
 are unchanged;incoming0.56.0 attachments are summarized,not redistributed.
+
+
+## Selected directed local copies in 0.58.0
+
+PCSX2 revision82cac38b2af19d593dedfd9ddaa63448e7ec493c,
+`pcsx2/GS/GSRegs.h` TRXPOS DIRX/DIRY and
+`pcsx2/GS/GSState.cpp` Move direction normalization informed this change.
+The full upstream routine also handles GS buffered page overlap hazards;
+those behaviors remain outside this traversal-safe isolated-slot profile.
+The bounded scalar traversal, preflight rejection policy, original guest,
+immutable source-snapshot corpus and independent before/after scene
+reference are separately written. No upstream memory/SIMD code is imported.
+Existing licenses are unchanged. Incoming0.57.0 attachments are summarized,
+not redistributed. No arbitrary shared/swizzled GS VRAM is introduced.
