@@ -585,3 +585,17 @@ immutable source-snapshot corpus and independent before/after scene
 reference are separately written. No upstream memory/SIMD code is imported.
 Existing licenses are unchanged. Incoming0.57.0 attachments are summarized,
 not redistributed. No arbitrary shared/swizzled GS VRAM is introduced.
+
+
+## Selected PSMCT24/TEXA reads in 0.59.0
+
+PCSX2 revision82cac38b2af19d593dedfd9ddaa63448e7ec493c,
+`pcsx2/GS/GSRegs.h` TEX0/TEXA layouts and
+`pcsx2/GS/GSLocalMemory.h` Expand24To32/ReadTexel24 informed the selected
+format and alpha behavior. PSMCT24 shares32-bit word addressing; TA0/AEM
+replace stored alpha before filtering. The scalar fetch,strict register
+profile,original guest and independent expansion/filter/scene oracles are
+separately written. No upstream memory/SIMD routine is imported. TA1 is
+retained but unused; packed24-bit transfers,PSMCT16 and arbitrary shared/
+swizzled VRAM remain excluded. Existing licenses are unchanged;incoming
+0.58.0 attachments are summarized,not redistributed.

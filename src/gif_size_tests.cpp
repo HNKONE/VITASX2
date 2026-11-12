@@ -135,7 +135,7 @@ TestStats gif_size_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* 
     check("All 49 TW/TH pairs including 1x1 and rectangular textures retain every TFX/TCC value",fields);
     bool strict=true;for(unsigned axis=0;axis<2;++axis)for(unsigned bad=7;bad<16;++bad){g->reset();g->push(tag(),0xe);auto before=state(*g);strict &= !g->push(tex0(axis ? 0:bad,axis ? bad:0),6) && state(*g)==before && g->push(tex0(0,0),6);}
     check("Oversized TW/TH exponents 7..15 reject atomically and a corrected 1x1 value retries",strict);
-    strict=true;for(unsigned bit=0;bit<64;++bit)if(bit<26 || bit>36){g->reset();g->push(tag(),0xe);auto before=state(*g);strict &= !g->push(tex0(0,0)^(u64(1)<<bit),6) && state(*g)==before && g->push(tex0(0,0),6);}
+    strict=true;for(unsigned bit=0;bit<64;++bit)if((bit<26 || bit>36) && bit!=20){g->reset();g->push(tag(),0xe);auto before=state(*g);strict &= !g->push(tex0(0,0)^(u64(1)<<bit),6) && state(*g)==before && g->push(tex0(0,0),6);}
     check("Texture base/stride/PSM and CLUT/reserved fields remain strict around the new dimensions",strict);
     bool matrix=true;for(unsigned tw=0;tw<7;++tw)for(unsigned th=0;th<7;++th)for(bool linear:{false,true}){setup(*g,tw,th,linear);
         for(unsigned um=0;um<4;++um)for(unsigned vm=0;vm<4;++vm){const u64 cfg=clamp_config(um,vm,12,43,21,53);matrix &= ad(*g,8,cfg);

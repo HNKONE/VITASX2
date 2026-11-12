@@ -216,7 +216,8 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
     const auto prmode=gif_prmode_tests(c,d,emit,context,total);passed+=prmode.passed;total+=prmode.total;
     const auto copies=gif_copy_tests(c,d,emit,context,total);passed+=copies.passed;total+=copies.total;
     const auto directions=gif_direction_tests(c,d,emit,context,total);passed+=directions.passed;total+=directions.total;
+    const auto texa=gif_texa_tests(c,d,emit,context,total);passed+=texa.passed;total+=texa.total;
     char summary[100];std::snprintf(summary,sizeof(summary),"GIF SELFTEST %u/%u %s",passed,total,passed==total ? "PASS":"FAIL");emit(context,summary);
-    return passed==total && total==661;
+    return passed==total && total==687;
 }
 } // namespace vitasx2

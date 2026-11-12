@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.59.0 — 2026-11-12
+
+- Add selected TEX0 PSMCT24 reads sharing the existing32-bit texture
+  words. Ignore stored high bytes; TEXA TA0 supplies alpha, AEM makes
+  black RGB transparent. Expand addressed neighbors before filtering,
+  then retain the established TFX/fog/fragment pipeline. PSMCT32 ignores
+  TEXA; TA1 is retained but unused without PSMCT16. Raw uploads/copies
+  remain PSMCT32. No new storage arrays or counters.
+- LEFT compares PSMCT32 and PSMCT24 TA0=64/128. Top nearest without AEM;
+  bottom bilinear with AEM for24-bit views. Guest:18 instructions,
+  7 DMA tags/138 qwords,5 GIF tags/70 values,15 vertices,8 primitives,
+  6017 color/Z writes,1920 samples/blends. Original raw tile and independent
+  scene reference; hashes351c5d0f/40b429a1/991b3165.
+- 26 new groups:GIF687/687,CTest69/69 ASan/UBSan. Exhaust all TA0 bytes,
+  stored alpha bytes,AEM and single RGB bits,all256 bilinear weight pairs,
+  TFX/TCC,addressing,ATST,PABE/FBA,DATE/Z,pending UV,all geometry/filters,
+  live IMAGE,raw copies,reset,normal/nested DMA rollback,budgets and
+  negative verifier probes. Previous directed-copy scene remains exact.
+- Incoming physical0.58.0:all1319 groups,17 ELF and boot/IOP/SIF probes
+  pass; photo and hashes agree. EE median242072 us (4.131 guest MIPS),
+  -299 us/-0.123% versus0.57.0,no material conclusion from one series.
+  Physical0.59.0 pending;VPK APP_VER05.90,same Title ID. No game boot.
+
+
 ## 0.58.0 — 2026-11-12
 
 - Add TRXPOS DIRX/DIRY traversal to the fixed PSMCT32 local-copy slot.
