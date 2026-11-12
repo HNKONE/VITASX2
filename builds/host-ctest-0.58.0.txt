@@ -1,0 +1,141 @@
+Test project /workspace/scratch/a5a084127467/VITASX2/build-host
+      Start  1: ee_selftest
+ 1/68 Test  #1: ee_selftest ......................   Passed    2.56 sec
+      Start  2: benchmark
+ 2/68 Test  #2: benchmark ........................   Passed    0.69 sec
+      Start  3: iop_elf_smoke
+ 3/68 Test  #3: iop_elf_smoke ....................   Passed    0.03 sec
+      Start  4: iop_elf_file_io
+ 4/68 Test  #4: iop_elf_file_io ..................   Passed    0.60 sec
+      Start  5: iop_local_smoke
+ 5/68 Test  #5: iop_local_smoke ..................   Passed    0.03 sec
+      Start  6: iop_merge_smoke
+ 6/68 Test  #6: iop_merge_smoke ..................   Passed    0.05 sec
+      Start  7: iop_selftest
+ 7/68 Test  #7: iop_selftest .....................   Passed    0.68 sec
+      Start  8: gif_dma_selftest
+ 8/68 Test  #8: gif_dma_selftest .................   Passed    0.89 sec
+      Start  9: gif_textured_triangle_smoke
+ 9/68 Test  #9: gif_textured_triangle_smoke ......   Passed    0.04 sec
+      Start 10: gif_textured_line_smoke
+10/68 Test #10: gif_textured_line_smoke ..........   Passed    0.04 sec
+      Start 11: gif_direction_smoke
+11/68 Test #11: gif_direction_smoke ..............   Passed    0.04 sec
+      Start 12: gif_copy_smoke
+12/68 Test #12: gif_copy_smoke ...................   Passed    0.03 sec
+      Start 13: gif_prmode_smoke
+13/68 Test #13: gif_prmode_smoke .................   Passed    0.04 sec
+      Start 14: gif_scanmask_smoke
+14/68 Test #14: gif_scanmask_smoke ...............   Passed    0.04 sec
+      Start 15: gif_xyzf_smoke
+15/68 Test #15: gif_xyzf_smoke ...................   Passed    0.04 sec
+      Start 16: gif_fog_smoke
+16/68 Test #16: gif_fog_smoke ....................   Passed    0.04 sec
+      Start 17: gif_size_smoke
+17/68 Test #17: gif_size_smoke ...................   Passed    0.03 sec
+      Start 18: gif_filter_smoke
+18/68 Test #18: gif_filter_smoke .................   Passed    0.04 sec
+      Start 19: gif_uv_smoke
+19/68 Test #19: gif_uv_smoke .....................   Passed    0.03 sec
+      Start 20: gif_address_smoke
+20/68 Test #20: gif_address_smoke ................   Passed    0.04 sec
+      Start 21: gif_tfx_smoke
+21/68 Test #21: gif_tfx_smoke ....................   Passed    0.04 sec
+      Start 22: gif_texture_smoke
+22/68 Test #22: gif_texture_smoke ................   Passed    0.04 sec
+      Start 23: gif_depth_smoke
+23/68 Test #23: gif_depth_smoke ..................   Passed    0.04 sec
+      Start 24: gif_destination_alpha_smoke
+24/68 Test #24: gif_destination_alpha_smoke ......   Passed    0.04 sec
+      Start 25: gif_alpha_test_smoke
+25/68 Test #25: gif_alpha_test_smoke .............   Passed    0.04 sec
+      Start 26: gif_blend_smoke
+26/68 Test #26: gif_blend_smoke ..................   Passed    0.04 sec
+      Start 27: gif_line_smoke
+27/68 Test #27: gif_line_smoke ...................   Passed    0.04 sec
+      Start 28: gif_adc_smoke
+28/68 Test #28: gif_adc_smoke ....................   Passed    0.04 sec
+      Start 29: gif_strip_fan_smoke
+29/68 Test #29: gif_strip_fan_smoke ..............   Passed    0.03 sec
+      Start 30: gif_gouraud_smoke
+30/68 Test #30: gif_gouraud_smoke ................   Passed    0.03 sec
+      Start 31: gif_triangle_smoke
+31/68 Test #31: gif_triangle_smoke ...............   Passed    0.04 sec
+      Start 32: gif_callret_smoke
+32/68 Test #32: gif_callret_smoke ................   Passed    0.03 sec
+      Start 33: gif_chain_smoke
+33/68 Test #33: gif_chain_smoke ..................   Passed    0.04 sec
+      Start 34: gif_dma_smoke
+34/68 Test #34: gif_dma_smoke ....................   Passed    0.04 sec
+      Start 35: gif_selftest
+35/68 Test #35: gif_selftest .....................   Passed   64.46 sec
+      Start 36: gif_reglist_smoke
+36/68 Test #36: gif_reglist_smoke ................   Passed    0.04 sec
+      Start 37: gif_packed_smoke
+37/68 Test #37: gif_packed_smoke .................   Passed    0.03 sec
+      Start 38: gif_smoke
+38/68 Test #38: gif_smoke ........................   Passed    0.04 sec
+      Start 39: sif_selftest
+39/68 Test #39: sif_selftest .....................   Passed    0.37 sec
+      Start 40: sif_smoke
+40/68 Test #40: sif_smoke ........................   Passed    0.03 sec
+      Start 41: sif_runner_smoke
+41/68 Test #41: sif_runner_smoke .................   Passed    0.04 sec
+      Start 42: sif_irq_smoke
+42/68 Test #42: sif_irq_smoke ....................   Passed    0.03 sec
+      Start 43: iop_smoke
+43/68 Test #43: iop_smoke ........................   Passed    0.03 sec
+      Start 44: iop_system_smoke
+44/68 Test #44: iop_system_smoke .................   Passed    0.03 sec
+      Start 45: iop_interrupt_smoke
+45/68 Test #45: iop_interrupt_smoke ..............   Passed    0.04 sec
+      Start 46: iop_boot_smoke
+46/68 Test #46: iop_boot_smoke ...................   Passed    0.04 sec
+      Start 47: iop_boot_file
+47/68 Test #47: iop_boot_file ....................   Passed    0.04 sec
+      Start 48: iop_rom_file_io
+48/68 Test #48: iop_rom_file_io ..................   Passed    0.38 sec
+      Start 49: boot_rom
+49/68 Test #49: boot_rom .........................   Passed    0.04 sec
+      Start 50: boot_file
+50/68 Test #50: boot_file ........................   Passed    0.04 sec
+      Start 51: rom_file_io
+51/68 Test #51: rom_file_io ......................   Passed    0.37 sec
+      Start 52: smoke_elf
+52/68 Test #52: smoke_elf ........................   Passed    0.03 sec
+      Start 53: extended_elf
+53/68 Test #53: extended_elf .....................   Passed    0.03 sec
+      Start 54: system_elf
+54/68 Test #54: system_elf .......................   Passed    0.03 sec
+      Start 55: packed_elf
+55/68 Test #55: packed_elf .......................   Passed    0.18 sec
+      Start 56: accumulator_elf
+56/68 Test #56: accumulator_elf ..................   Passed    0.03 sec
+      Start 57: cop1_elf
+57/68 Test #57: cop1_elf .........................   Passed    0.04 sec
+      Start 58: convert_elf
+58/68 Test #58: convert_elf ......................   Passed    0.04 sec
+      Start 59: arithmetic_elf
+59/68 Test #59: arithmetic_elf ...................   Passed    0.04 sec
+      Start 60: divide_unit_elf
+60/68 Test #60: divide_unit_elf ..................   Passed    0.03 sec
+      Start 61: composed_elf
+61/68 Test #61: composed_elf .....................   Passed    0.04 sec
+      Start 62: horizontal_elf
+62/68 Test #62: horizontal_elf ...................   Passed    0.04 sec
+      Start 63: word_mac_elf
+63/68 Test #63: word_mac_elf .....................   Passed    0.04 sec
+      Start 64: rom_vector_elf
+64/68 Test #64: rom_vector_elf ...................   Passed    0.09 sec
+      Start 65: control_elf
+65/68 Test #65: control_elf ......................   Passed    0.03 sec
+      Start 66: intc_elf
+66/68 Test #66: intc_elf .........................   Passed    0.04 sec
+      Start 67: interrupt_elf
+67/68 Test #67: interrupt_elf ....................   Passed    0.04 sec
+      Start 68: intc_lanes_elf
+68/68 Test #68: intc_lanes_elf ...................   Passed    0.03 sec
+
+100% tests passed out of 68
+
+Total Test time (real) =  73.39 sec

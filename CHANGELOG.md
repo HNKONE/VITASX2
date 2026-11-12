@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.58.0 — 2026-11-12
+
+- Add TRXPOS DIRX/DIRY traversal to the fixed PSMCT32 local-copy slot.
+  Normalize overlapping reverse axes as in the inspected PCSX2 Move
+  setup; reject unsafe traversals before any effect. Accepted copies
+  equal an immutable source snapshot without a temporary core surface.
+  Keep strict uploads, bounds, counters, pending geometry and DMA rollback.
+- LEFT draws nearest tiles before right/down overlap copies and a
+  bilinear sprite afterward. Guest:18 instructions,7 DMA tags/111 qwords,
+  5 GIF tags/43 values,7 vertices,4 primitives,6561 color/Z writes,
+  2464 samples,5 copies/2560 texels. Hashes:2dbeb4c9/2cc96ba1/68d3c485.
+- 24 new groups:GIF661/661,CTest68/68 ASan/UBSan. Independent snapshot
+  references cover4160 horizontal and4160 vertical cases plus2D matrices,
+  all flags, normalization, bounds, atomic rejection/retry, IMAGE, pending
+  UV, geometry/filters, reset, normal/nested DMA rollback and budgets.
+  The previous scene remains exact. GS buffered page hazards are excluded.
+- Incoming physical0.57.0:all1295 groups,17 ELF and boot/IOP/SIF probes
+  pass; photo and hashes agree. EE median242371 us (4.126 guest MIPS),
+  +347 us/+0.143% versus0.56.0; no material conclusion from one series.
+  Physical0.58.0 pending;VPK APP_VER05.80,same Title ID. No game boot.
+
+
 ## 0.57.0 — 2026-11-12
 
 - Add selected synchronous TRXDIR=2 local copies within the isolated
