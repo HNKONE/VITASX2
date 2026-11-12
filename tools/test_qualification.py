@@ -16,10 +16,13 @@ host = a.host.resolve(); elf = a.elf.read_bytes()
 entry, phoff = struct.unpack_from('<II',elf,24)
 count = struct.unpack_from('<H',elf,44)[0]
 code = None
+argument_storage = None
 for n in range(count):
-    kind, offset, address, _, size, _, _, _ = struct.unpack_from('<8I',elf,phoff+n*32)
+    kind, offset, address, _, size, memsize, flags, _ = struct.unpack_from('<8I',elf,phoff+n*32)
     if kind==1 and address<=entry<address+size:
         code = offset+entry-address
+    if kind==1 and flags&2 and memsize-size>=328:
+        argument_storage = (address+size+3)&~3
 assert code is not None
 checks = 0
 with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualification-') as temp:
@@ -46,6 +49,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert (report['timers'] is not None)==bootstrap
         assert (report['syscall_dispatch'] is not None)==bootstrap
         assert (report['intc12_dispatch'] is not None)==bootstrap
+        assert (report['intc_dispatch'] is not None)==bootstrap
         if bootstrap:assert report['timers']['ee_cycles']==report['instructions']
         assert len(report['gpr'])==32 and len(report['trace'])<=32
         assert all(len(r['low'])==len(r['high'])==16 for r in report['gpr'])
@@ -114,6 +118,21 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert r['stop']=='address_or_device_access' and r['fault_address']=='1fff0010'
     r=run([0x3c081fff,0x35080010,0x01000008,0])
     assert r['stop']=='address_or_device_access' and r['trace'][-1]['fetched'] is False
+    assert argument_storage is not None
+    def load32(rt,value):return [0x3c000000|(rt<<16)|(value>>16),0x34000000|(rt<<21)|(rt<<16)|(value&65535)]
+    handler = entry+0x100
+    prefix = load32(4,0x200000)+load32(5,0xffffffff)+load32(6,0x20000)+load32(7,argument_storage)+load32(8,handler)+[0x2403003c,12,0x0040e825,0x3c1c0020]
+    registration = [0x24030010,0x2404000b]+load32(5,handler)+[0x2406ffff,0x2407002a,12]
+    r=run(prefix+registration+[13],bootstrap=True,expected=0)
+    assert r['intc_dispatch']['handlers']==[{'id':1,'cause':11,'address':f'{handler:08x}','arg':'0000002a','gp':'00200000'}]
+    assert r['intc_dispatch']['updates']==1 and r['intc_dispatch']['irqs']==0
+    r=run(prefix+[0x24030014,0x2404000b,12,12,13],bootstrap=True,expected=0)
+    assert r['intc']=={'status':'00000000','mask':'00000800'} and r['gpr'][2]['low']=='0000000000000000'
+    assert r['intc_dispatch']['mask_changes']==1
+    r=run(prefix+registration+[0x24030011,0x2404000b,0x24050001,12,13],bootstrap=True,expected=0)
+    assert r['intc_dispatch']['handlers']==[] and r['intc_dispatch']['updates']==2
+    r=run(prefix+[0x2403ffe6,0x2404001f,12,13],bootstrap=True,expected=0)
+    assert r['gpr'][2]['low']=='ffffffffffffffff' and r['intc_dispatch']['mask_changes']==0
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()

@@ -11,6 +11,8 @@ public:
     static constexpr u32 return_pc=0x1fff0000,return_opcode=(0x67c0du<<6)|0x0cu;
     static constexpr u32 interrupt_return_pc=0x1fff0010,interrupt_return_opcode=(0x68c0du<<6)|0x0cu;
     static constexpr unsigned syscall_slots=256,max_depth=4;
+    static constexpr unsigned intc_slots=32;
+    struct IntcHandler {u32 id=0,cause=0,address=0,arg=0,gp=0;};
     struct Root {
         bool active=false;
         u32 id=0,gp=0,stack_base=0,stack_size=0,stack_top=0,initial_sp=0,args=0,exit=0,priority=0;
@@ -40,6 +42,17 @@ public:
     u64 interrupts() const {return interrupts_;}
     u64 interrupt_returns() const {return interrupt_returns_;}
     bool interrupt_active() const {return interrupt_active_;}
+    const IntcHandler* intc_handler(u32 id) const;
+    const std::array<u32,intc_slots>& intc_order() const {return intc_order_;}
+    unsigned intc_size() const {return intc_size_;}
+    u64 intc_updates() const {return intc_updates_;}
+    u64 intc_mask_changes() const {return intc_mask_changes_;}
+    u64 list_interrupts() const {return list_interrupts_;}
+    u64 list_returns() const {return list_returns_;}
+    u64 list_callbacks() const {return list_callbacks_;}
+    u64 list_callback_returns() const {return list_callback_returns_;}
+    bool list_active() const {return interrupt_active_&&interrupt_general_;}
+    u32 interrupt_cause() const {return interrupt_active_?interrupt_cause_:0xffffffffu;}
 private:
     friend class GraphicsElfSession;
     void set_image(ElfImage image){image_=std::move(image);}
@@ -49,6 +62,9 @@ private:
     bool enter(Cpu& cpu,u32 service,u32 at);
     bool leave(Cpu& cpu,bool delay);
     bool leave_interrupt(Cpu& cpu,bool delay);
+    bool intc_call(Cpu& cpu,u32 service,u64& result);
+    bool interrupt_list(Cpu& cpu,u32 pending);
+    bool next_intc_callback(Cpu& cpu);
     struct Frame {
         std::array<Gpr,32> gpr{};
         Gpr hi{},lo{};
@@ -77,5 +93,11 @@ private:
     unsigned interrupt_depth_=0;
     bool interrupt_active_=false;
     u64 interrupt_updates_=0,interrupts_=0,interrupt_returns_=0;
+    std::array<IntcHandler,intc_slots> intc_handlers_{};
+    std::array<u32,intc_slots> intc_order_{},pending_handlers_{};
+    unsigned intc_size_=0,pending_size_=0,pending_next_=0;
+    u32 next_intc_id_=1,interrupt_cause_=12;
+    bool interrupt_general_=false;
+    u64 intc_updates_=0,intc_mask_changes_=0,list_interrupts_=0,list_returns_=0,list_callbacks_=0,list_callback_returns_=0;
 };
 } // namespace vitasx2

@@ -1,6 +1,6 @@
 {
-  "version": "0.68.0",
-  "branch": "codex/intc12-dispatch-0.68.0",
+  "version": "0.69.0",
+  "branch": "codex/intc-handlers-0.69.0",
   "publish": false,
-  "milestone": "Development: special INTC12 registration and bounded HLE interrupt dispatch/return; SDK reaches INTC11 AddIntcHandler2"
+  "milestone": "Development: bounded INTC handler lists, mask services and chained IRQ callbacks; SDK completes timer2 startup and reaches CreateSema"
 }
