@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.64.0 development — 2026-11-12 (no VPK candidate)
+
+- Add bounded external ELF qualification with exact128-bit GPR/CP0 state,
+  a32-entry pre-step trace and explicit runtime-stop outcomes. No syscall
+  interception or compatibility success is inferred.
+- Validate selected EE ELF ISA/ABI/machine profiles,table and segment bounds,
+  permissions,file-backed entry,size and file-read errors transactionally.
+  Preserve legacy R5900 EABI and official PS2DEV v2.0.0 R5900 ABI2 files.
+- Add14 black-box report checks and15 ELF profile groups;both host profiles
+  pass77 CTest cases. Automate the unchanged standard SDK Hello World build
+  and its current SetupThread60 blocker. Preserve source/archive provenance.
+- Accept targeted physical0.63.0 compiled-ELF results. Keep candidate
+  publication disabled until a substantial new execution path is ready.
+
 ## 0.63.0 — 2026-11-12
 
 - Add a reusable external graphics ELF session with isolated GIF/GS and DMA,

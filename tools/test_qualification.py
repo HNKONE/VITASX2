@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Black-box report, stop and bounded trace checks using small guest variants."""
+import argparse
+import json
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+
+p = argparse.ArgumentParser()
+p.add_argument('--host',type=Path,required=True)
+p.add_argument('--elf',type=Path,required=True)
+a = p.parse_args()
+host = a.host.resolve(); elf = a.elf.read_bytes()
+entry, phoff = struct.unpack_from('<II',elf,24)
+count = struct.unpack_from('<H',elf,44)[0]
+code = None
+for n in range(count):
+    kind, offset, address, _, size, _, _, _ = struct.unpack_from('<8I',elf,phoff+n*32)
+    if kind==1 and address<=entry<address+size:
+        code = offset+entry-address
+assert code is not None
+checks = 0
+with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualification-') as temp:
+    temp = Path(temp)
+    def run(words=None,budget=None,expected=2):
+        global checks
+        checks += 1
+        source = temp/f'{checks}.elf'; output = temp/f'{checks}.json'
+        data = bytearray(elf)
+        if words is not None:
+            for i,word in enumerate(words): struct.pack_into('<I',data,code+i*4,word)
+        source.write_bytes(data)
+        command = [str(host),'--qualify-elf',str(source),str(output)]
+        if budget is not None:command.append(str(budget))
+        child = subprocess.run(command,text=True,capture_output=True)
+        assert child.returncode==expected, child.stdout+child.stderr
+        if expected==1:
+            assert not output.exists()
+            return None
+        report = json.loads(output.read_text())
+        assert report['schema']==1 and report['compatibility']=='not_established'
+        assert len(report['gpr'])==32 and len(report['trace'])<=32
+        assert all(len(r['low'])==len(r['high'])==16 for r in report['gpr'])
+        return report
+    r=run(expected=0)
+    assert r['stop']=='diagnostic_break' and r['instructions']==9844
+    assert r['graphics']['color_hash']=='951421c6' and r['graphics']['depth_hash']=='a267a7a2'
+    assert len(r['trace'])==32 and r['trace'][-1]['opcode']=='0000000d'
+    r=run(budget=0)
+    assert r['stop']=='instruction_limit' and r['instructions']==r['attempts']==0 and r['trace']==[]
+    r=run([0x2403003c,12,13])
+    assert r['syscall']=={'id':60,'name':'SetupThread'} and r['instructions']==2
+    assert r['trace'][-1]['pc']==f'{entry+4:08x}' and r['trace'][-1]['v1']==60
+    r=run([0x2403003c,0x10000001,12,13])
+    assert r['stop']=='kernel_syscall' and r['cp0']['cause']=='80000020'
+    assert r['cp0']['epc']==f'{entry+4:08x}' and r['trace'][-1]['delay'] is True
+    r=run([0x3403ffff,12,13])
+    assert r['syscall']=={'id':65535,'name':'unimplemented'}
+    r=run([0x48000000,13])
+    assert r['stop']=='unsupported_instruction' and r['syscall'] is None and r['pc']==f'{entry:08x}'
+    r=run([0x3c081000,0x01000008,0,13])
+    assert r['stop']=='address_or_device_access' and r['fault_address']=='10000000'
+    assert r['trace'][-1]['fetched'] is False and r['trace'][-1]['counted'] is False
+    r=run([0x1000ffff,0],budget=300)
+    assert r['stop']=='instruction_limit' and r['instructions']==r['attempts']==300
+    assert len(r['trace'])==32 and all(t['pc'] in (f'{entry:08x}',f'{entry+4:08x}') for t in r['trace'])
+    assert r['graphics']['dma_transfers']==0
+    for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
+    child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
+    checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()
+    child=subprocess.run([str(host),'--qualify-elf',str(a.elf.resolve()),str(temp/'missing'/'out.json')],capture_output=True)
+    checks+=1;assert child.returncode==1
+print(f'QUALIFICATION REPORT {checks}/{checks} PASS (diagnostic checks, not SDK compatibility)')

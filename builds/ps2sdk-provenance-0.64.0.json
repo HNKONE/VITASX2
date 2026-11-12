@@ -1,0 +1,19 @@
+{
+  "archive": {
+    "sha256": "c8e5dedccf62084d476894e88cd0451b57f1ed288e741eb3c1263010aaffc028",
+    "tag": "v2.0.0",
+    "url": "https://github.com/ps2dev/ps2dev/releases/download/v2.0.0/ps2dev-ubuntu-latest.tar.gz"
+  },
+  "archive_sha256_verified": true,
+  "baseline_check": "expected_blocker_reproduced",
+  "compiler": "mips64r5900el-ps2-elf-gcc (GCC) 15.2.0",
+  "core_or_guest_patch_applied": false,
+  "elf_sha256": "6efd41a9811542a99708a899a3f42e76b5aa24d9d3b003be98d398f1f1673409",
+  "emulation_status": "blocked",
+  "first_missing_service": "SetupThread (60)",
+  "sdk_source_modified": false,
+  "sources": {
+    "Makefile": "cdaa0fd8cee909d402256b35f7e0bc75e7fd3d8e7e1e043c24f3c8cf16509f7e",
+    "helloworld.c": "5afd87d12574e64d7669266a9445f41371654d3d9305d657b0b616ba68d3440b"
+  }
+}

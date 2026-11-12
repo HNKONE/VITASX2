@@ -74,3 +74,7 @@ Full CROSS diagnostics remain optional;the previous long manual sequence
 is not requested for this milestone.
 
 CI publication: source `309828459c0aa5cd1bfc0f155fb4ad56c8eef735`, [run 43248393979](https://github.com/HNKONE/VITASX2/actions/runs/43248393979). Both host profiles, compiled guest and Vita jobs passed. VPK SHA-256 `c2f36c349d861b77668a3184bc6d4dc7bd25b7e521f389aacd99644e0e24eb3c`, 1019587 bytes; guest SHA-256 `6791aa24adefe05fe84174e93719410fbf07dfc0c882e0e9ee21abe3c6716ffa`. ZIP CRC, SFO and bundled guest equality PASS. Physical testing remains pending.
+
+## Physical 0.63.0 acceptance — 2026-11-12
+
+Incoming test-0.63.0.log reports COMPILED HOMEBREW PASS:9844 instructions,26 DMA transfers/610 qwords,26 GIF packets,193 primitives,12289 color writes,color951421c6/deptha267a7a2. The photo agrees with the8x8 colored tile grid and cyan point. The file-based guest path is accepted on Vita. This targeted log does not rerun the full regression suites and does not establish ordinary PS2SDK or game compatibility. Time12162 us /0.809 guest MIPS measures this graphics fixture only,not the integer benchmark or game FPS. Earlier pending statements above are historical. Attachments are summarized without republishing them.
