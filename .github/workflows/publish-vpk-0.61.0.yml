@@ -1,0 +1,94 @@
+name: Publish validated VPK 0.61.0 to builds
+
+on:
+  push:
+    branches: [codex/gs-copy24-0.61.0]
+    paths: [.github/workflows/publish-vpk-0.61.0.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/codex/gs-copy24-0.61.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      SOURCE_COMMIT: f9e039cf5afa7a8cbbdf7cbeaa10e6ecd9b28a83
+      SOURCE_RUN: '43233878505'
+      TARGET_BRANCH: codex/gs-copy24-0.61.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: codex/gs-copy24-0.61.0
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Verify successful source build and unchanged implementation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/source-run.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          run = json.loads((Path(os.environ['RUNNER_TEMP']) / 'source-run.json').read_text())
+          assert run['head_sha'] == os.environ['SOURCE_COMMIT'], 'Unexpected source commit'
+          assert run['conclusion'] == 'success', 'Source build did not pass'
+          assert run['head_repository']['full_name'] == os.environ['GITHUB_REPOSITORY']
+          PY
+          git diff --exit-code "$SOURCE_COMMIT" HEAD -- CMakeLists.txt src include cmake tools tests third_party assets LICENSE THIRD_PARTY.md
+      - name: Download previously validated VPK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --name "VITASX2-0.61.0-$SOURCE_COMMIT" --dir "$RUNNER_TEMP/validated-vpk"
+      - name: Verify checksums, package metadata and copy to builds
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/validated-vpk"
+          sha256sum --check SHA256SUMS
+          python3 - <<'PY'
+          import hashlib, os, struct, zipfile
+          from pathlib import Path
+          package = Path('VITASX2-0.61.0.vpk')
+          with zipfile.ZipFile(package) as z:
+              assert z.testzip() is None, 'VPK ZIP CRC failure'
+              s = z.read('sce_sys/param.sfo')
+              magic, version, keys, data, count = struct.unpack_from('<5I', s)
+              assert magic == 0x46535000, 'Invalid SFO magic'
+              fields = {}
+              for i in range(count):
+                  key, fmt, length, capacity, offset = struct.unpack_from('<HHIII', s, 20 + i * 16)
+                  name = s[keys + key:].split(b'\0', 1)[0].decode()
+                  fields[name] = s[data + offset:data + offset + length].rstrip(b'\0')
+              assert fields['APP_VER'] == b'06.10', fields['APP_VER']
+              assert fields['TITLE_ID'] == b'HNKVITA02', fields['TITLE_ID']
+          payload = package.read_bytes()
+          builds = Path(os.environ['GITHUB_WORKSPACE']) / 'builds'
+          (builds / package.name).write_bytes(payload)
+          checksums = builds / 'SHA256SUMS'
+          lines = [line for line in checksums.read_text().splitlines() if not line.split() or line.split()[-1] != package.name]
+          digest = hashlib.sha256(payload).hexdigest()
+          lines.append(f'{digest}  {package.name}')
+          checksums.write_text('\n'.join(lines) + '\n')
+          print(f'VPK ZIP CRC, APP_VER 06.10, TITLE_ID HNKVITA02: PASS; SHA256={digest}; bytes={len(payload)}')
+          PY
+      - name: Commit VPK and checksum through Git
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- builds/VITASX2-0.61.0.vpk builds/SHA256SUMS
+          if git diff --cached --quiet; then
+            echo 'Validated VPK is already published.'
+            exit 0
+          fi
+          git commit -m '0.61.0: publish validated VPK in builds'
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+          printf 'Published commit: %s\n' "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"

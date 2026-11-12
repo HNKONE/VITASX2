@@ -83,9 +83,13 @@ matches `801f483928523fe63547faf58a7dfdaca7482b26c33af0064acea96a906f7662`.
 VPK ZIP CRCs pass;SFO APP_VER `06.10`,Title ID `HNKVITA02`.
 The locally prepared VPK SHA-256 was
 `10d17d463f68aa2c6db1eea8bd14028eb978356646eb3c31ce731c2c4a246faf`.
-That binary is not uploaded in this publication. GitHub Actions rebuilds
-the VPK from the published sources; its own SHA256SUMS travels with the
-versioned VPK artifact. ZIP CRCs, APP_VER and TITLE_ID are checked in CI.
+That historical local binary is not used for this publication. GitHub Actions
+rebuilt the VPK from published source commit
+`f9e039cf5afa7a8cbbdf7cbeaa10e6ecd9b28a83` in successful run
+[43233878505](https://github.com/HNKONE/VITASX2/actions/runs/43233878505).
+The publication workflow downloads that validated package, verifies artifact
+checksums, ZIP CRCs, APP_VER and TITLE_ID, and commits the actual binary as
+`builds/VITASX2-0.61.0.vpk` through Git, with its checksum in `builds/SHA256SUMS`.
 Host CTest logs are also retained as an artifact. The local results above
 are historical; the Actions run supplies independent publication checks.
 
