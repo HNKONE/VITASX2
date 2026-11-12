@@ -1,6 +1,6 @@
 {
-  "version": "0.66.0",
-  "branch": "codex/ee-timers-0.66.0",
+  "version": "0.67.0",
+  "branch": "codex/syscall-dispatch-0.67.0",
   "publish": false,
-  "milestone": "Development: EE counters with deterministic instruction clock and INTC IRQ; SDK reaches SetSyscall in InitAlarm"
+  "milestone": "Development: guest syscall registration, dispatch and context return; SDK reaches special INTC12 registration"
 }

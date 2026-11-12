@@ -76,6 +76,8 @@ public:
     // Selected reset-vector profile; requires an installed ROM. Not a full PS2 reset.
     bool reset_boot();
     bool read(u32 address, unsigned bytes, u64& value) const;
+    // Side-effect-free observer of the same RAM/ROM/HLE instruction sources.
+    bool instruction_word(u32 address,u32& value) const;
     bool write(u32 address, unsigned bytes, u64 value);
     bool copy_to_ram(u32 address, const u8* bytes, std::size_t count);
     bool zero_ram(u32 address, std::size_t count);
@@ -127,6 +129,7 @@ public:
     Stop stop = Stop::Running;
 
 private:
+    friend class BootstrapKernel;
     static bool physical(u32 address, std::size_t count, u32& offset);
     static bool rom_physical(u32 address, std::size_t count, u32& offset);
     static int intc_register(u32 address);

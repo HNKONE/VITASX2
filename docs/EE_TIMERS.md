@@ -1,3 +1,8 @@
+# Historical 0.66.0 timer milestone
+
+Version 0.67.0 retains this timer model and adds the guest syscall path in
+[SYSCALL_DISPATCH.md](SYSCALL_DISPATCH.md). The startup stop below is historical.
+
 # 0.66.0 development: selected EE counters and INTC routing
 
 No physical Vita candidate is selected. The standard Vita/host ELF path

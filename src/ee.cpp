@@ -128,7 +128,8 @@ bool Cpu::mapped(u32 address, std::size_t count) const {
     return memory(address, count) != nullptr || intc_access(address, count, reg, shift)
         || (sif_ && SifRegisters::ee_mapped(address,count))
         || (gif_dma_ && GifDma::mapped(address,count))
-        || (timers_ && EeTimers::mapped(address,count));
+        || (timers_ && EeTimers::mapped(address,count))
+        || (bootstrap_ && bootstrap_->gate(address,count));
 }
 
 bool Cpu::writable_mapped(u32 address, std::size_t count) const {
@@ -201,6 +202,7 @@ u8* Cpu::memory(u32 address, std::size_t count) {
 bool Cpu::read(u32 address, unsigned bytes, u64& value) const {
     if (bytes == 0 || bytes > 8) return false;
     const u8* ptr = memory(address, bytes);
+    if(!ptr&&bootstrap_)ptr=bootstrap_->gate(address,bytes);
     if (!ptr) {
         int reg;unsigned shift;
         if (!intc_access(address, bytes, reg, shift)) {
@@ -613,8 +615,18 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
 // Keep ROM lookup out of the RAM instruction path. Inlining the two address
 // decoders together changed ARMv7 branch layout in 0.13.0's per-step hot loop.
 [[gnu::noinline]] const u8* Cpu::rom_instruction(u32 address) const {
+    if(bootstrap_)if(const auto p=bootstrap_->gate(address,4))return p;
     u32 offset;
     return rom_ && rom_physical(address,4,offset) ? rom_.get()+offset : nullptr;
+}
+
+bool Cpu::instruction_word(u32 address,u32& value) const {
+    if(address&3)return false;
+    u32 offset;const u8* p=nullptr;
+    if(ram_&&physical(address,4,offset))p=ram_.get()+offset;
+    else p=rom_instruction(address);
+    if(!p)return false;
+    value=u32(p[0])|(u32(p[1])<<8)|(u32(p[2])<<16)|(u32(p[3])<<24);return true;
 }
 
 // Instruction-boundary lab profile, without the upstream cycle/event scheduler.

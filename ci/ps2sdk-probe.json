@@ -22,12 +22,12 @@
     "entry": "00100e80",
     "pc": "0010788c",
     "opcode": "0000000c",
-    "instructions": 11395,
+    "instructions": 14797,
     "fault_address": "00000000",
-    "handled_calls": 3,
-    "cache_syncs": 1,
-    "last_service": 100,
-    "last_pc": "001058c4",
+    "handled_calls": 18,
+    "cache_syncs": 3,
+    "last_service": 91,
+    "last_pc": "001078b4",
     "root": {
       "active": true,
       "id": 1,
@@ -47,7 +47,44 @@
     },
     "syscall_id": 116,
     "stack_pointer": "0000000001ffed00",
-    "arg0": "000000000000005a",
-    "arg1": "0000000000107838"
+    "arg0": "000000000000012c",
+    "arg1": "ffffffff80076478",
+    "dispatch": {
+      "updates": 6,
+      "calls": 7,
+      "returns": 7,
+      "depth": 0,
+      "peak_depth": 1,
+      "return_pc": "1fff0000",
+      "work_begin": "00070000",
+      "work_end": "00090000",
+      "work_hash": "b962f3d4",
+      "handlers": [
+        {
+          "id": 90,
+          "address": "00107838"
+        },
+        {
+          "id": 91,
+          "address": "80076000"
+        },
+        {
+          "id": 252,
+          "address": "80076278"
+        },
+        {
+          "id": 253,
+          "address": "80076278"
+        },
+        {
+          "id": 254,
+          "address": "80076098"
+        },
+        {
+          "id": 255,
+          "address": "80076098"
+        }
+      ]
+    }
   }
 }
