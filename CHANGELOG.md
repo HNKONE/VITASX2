@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.65.0 development — 2026-11-12 (no VPK candidate)
+
+- Add explicit single-root bootstrap HLE: validated stack/context, SDK
+  argc/argv, finite/default heap boundaries and six selected kernel services.
+  Preserve ordinary syscall exceptions outside the supported contract.
+- Retain validated ELF range metadata transactionally and isolate process
+  lifetime from rejected loads, CPU reset and raw/Vector execution.
+- Add35 bootstrap test groups and4 qualification checks; require the
+  unchanged official SDK executable in both raw and HLE profiles. It now
+  handles SetupThread, SetupHeap and FlushCache and reaches a T3_MODE
+  read after11382 instructions; main is still blocked.
+- Keep physical candidate publication disabled; no Vita retest requested.
+
 ## 0.64.0 development — 2026-11-12 (no VPK candidate)
 
 - Add bounded external ELF qualification with exact128-bit GPR/CP0 state,

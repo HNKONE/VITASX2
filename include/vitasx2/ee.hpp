@@ -7,6 +7,7 @@
 
 namespace vitasx2 {
 class SifRegisters;
+class BootstrapKernel;
 class GifGs;
 class GifDma;
 using u8 = std::uint8_t;
@@ -97,6 +98,8 @@ public:
     std::shared_ptr<GifGs> gif() const {return gif_;}
     void attach_gif_dma(const std::shared_ptr<GifDma>& device){gif_dma_=device;}
     std::shared_ptr<GifDma> gif_dma() const {return gif_dma_;}
+    void attach_bootstrap(const std::shared_ptr<BootstrapKernel>& kernel){bootstrap_=kernel;}
+    std::shared_ptr<BootstrapKernel> bootstrap() const {return bootstrap_;}
     bool step();
     Stop run(u64 budget);
 
@@ -150,5 +153,6 @@ private:
     std::shared_ptr<SifRegisters> sif_;
     std::shared_ptr<GifGs> gif_;
     std::shared_ptr<GifDma> gif_dma_;
+    std::shared_ptr<BootstrapKernel> bootstrap_; // Opt-in process state; reset detaches.
 };
 } // namespace vitasx2

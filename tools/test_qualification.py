@@ -24,7 +24,7 @@ assert code is not None
 checks = 0
 with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualification-') as temp:
     temp = Path(temp)
-    def run(words=None,budget=None,expected=2):
+    def run(words=None,budget=None,expected=2,bootstrap=False):
         global checks
         checks += 1
         source = temp/f'{checks}.elf'; output = temp/f'{checks}.json'
@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         if words is not None:
             for i,word in enumerate(words): struct.pack_into('<I',data,code+i*4,word)
         source.write_bytes(data)
-        command = [str(host),'--qualify-elf',str(source),str(output)]
+        command = [str(host),'--qualify-bootstrap' if bootstrap else '--qualify-elf',str(source),str(output)]
         if budget is not None:command.append(str(budget))
         child = subprocess.run(command,text=True,capture_output=True)
         assert child.returncode==expected, child.stdout+child.stderr
@@ -41,6 +41,8 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
             return None
         report = json.loads(output.read_text())
         assert report['schema']==1 and report['compatibility']=='not_established'
+        assert report['execution_profile']==('root_bootstrap_hle' if bootstrap else 'raw')
+        assert (report['bootstrap'] is not None)==bootstrap
         assert len(report['gpr'])==32 and len(report['trace'])<=32
         assert all(len(r['low'])==len(r['high'])==16 for r in report['gpr'])
         return report
@@ -67,6 +69,15 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert r['stop']=='instruction_limit' and r['instructions']==r['attempts']==300
     assert len(r['trace'])==32 and all(t['pc'] in (f'{entry:08x}',f'{entry+4:08x}') for t in r['trace'])
     assert r['graphics']['dma_transfers']==0
+    r=run(expected=0,bootstrap=True)
+    assert r['instructions']==9844 and r['bootstrap']['handled_calls']==0
+    assert r['graphics']['color_hash']=='951421c6' and r['graphics']['depth_hash']=='a267a7a2'
+    r=run([0x2403007f,12,13],bootstrap=True,expected=0)
+    assert r['bootstrap']['handled_calls']==1 and r['gpr'][2]['low']=='0000000002000000'
+    r=run([0x2403007f,0x10000001,12,13],bootstrap=True)
+    assert r['cp0']['cause']=='80000020' and r['bootstrap']['handled_calls']==0
+    r=run([0x2403003c,12,13],bootstrap=True)
+    assert r['stop']=='kernel_syscall' and r['bootstrap']['handled_calls']==0
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()

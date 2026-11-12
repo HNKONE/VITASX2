@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "vitasx2/elf.hpp"
+#include "vitasx2/bootstrap_kernel.hpp"
 #include "vitasx2/gif.hpp"
 #include "vitasx2/gif_dma.hpp"
 
@@ -13,12 +14,14 @@ public:
     ~GraphicsElfSession();
     GraphicsElfSession(const GraphicsElfSession&)=delete;
     GraphicsElfSession& operator=(const GraphicsElfSession&)=delete;
-    bool load_file(const char* path,ExceptionMode mode,std::string& error);
+    bool load_file(const char* path,ExceptionMode mode,std::string& error,bool bootstrap=false,const std::vector<std::string>& args={});
+    const std::shared_ptr<BootstrapKernel>& kernel() const {return kernel_;}
     const std::shared_ptr<GifGs>& gs() const { return gs_; }
     const std::shared_ptr<GifDma>& dma() const { return dma_; }
     bool loaded() const { return bool(gs_); }
 private:
     Cpu& cpu_;
+    std::shared_ptr<BootstrapKernel> kernel_;
     std::shared_ptr<GifGs> prior_gs_,gs_;
     std::shared_ptr<GifDma> prior_dma_,dma_;
 };

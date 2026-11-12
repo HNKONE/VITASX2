@@ -1,3 +1,8 @@
+# Historical 0.64.0 baseline
+
+The raw baseline below is retained in 0.65.0. The opt-in HLE progress and
+current next blocker are documented in [ROOT_BOOTSTRAP.md](ROOT_BOOTSTRAP.md).
+
 # Unchanged PS2SDK startup qualification — 0.64.0 development
 
 The compiled original fixture from0.63.0 passed its targeted Vita check.

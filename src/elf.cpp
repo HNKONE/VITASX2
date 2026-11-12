@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <utility>
 
 namespace vitasx2 {
 namespace {
@@ -30,7 +31,7 @@ u32 canonical(u32 address) {
 }
 } // namespace
 
-bool load_elf(Cpu& cpu, const std::vector<u8>& file, std::string& error) {
+bool load_elf(Cpu& cpu, const std::vector<u8>& file, std::string& error,ElfImage* image) {
     error.clear();
     auto bad = [&](const char* message) { error = message; return false; };
     if (!cpu.ready()) return bad("Could not allocate 32 MiB EE RAM");
@@ -76,6 +77,11 @@ bool load_elf(Cpu& cpu, const std::vector<u8>& file, std::string& error) {
         segments.push_back(seg);
     }
     if (!entry_executable) return bad("Entry needs four file-backed bytes in an executable PT_LOAD segment");
+    ElfImage prepared;
+    if(image){
+        prepared.entry=entry;
+        for(const auto& seg:segments){const u32 begin=canonical(seg.address),end=begin+seg.memsz;prepared.ranges.push_back({begin,begin+seg.filesz,end,seg.flags});if(end>prepared.end)prepared.end=end;}
+    }
     // The validated ELF starts an isolated RAM lab session. Rejected ELFs leave
     // an installed ROM and all execution state intact.
     cpu.clear_rom();
@@ -83,10 +89,11 @@ bool load_elf(Cpu& cpu, const std::vector<u8>& file, std::string& error) {
     // reset zeroes BSS too; all segments have already been validated.
     for (const auto& seg : segments)
         if (seg.filesz) cpu.copy_to_ram(seg.address, h + seg.offset, seg.filesz);
+    if(image)*image=std::move(prepared);
     return true;
 }
 
-bool load_elf_file(Cpu& cpu, const char* path, std::string& error) {
+bool load_elf_file(Cpu& cpu, const char* path, std::string& error,ElfImage* image) {
     error.clear();
     if(!path||!*path){error="EE ELF path is empty";return false;}
     FILE* fp = std::fopen(path, "rb");
@@ -105,6 +112,6 @@ bool load_elf_file(Cpu& cpu, const char* path, std::string& error) {
     const bool complete=ok&&std::fgetc(fp)==EOF&&!std::ferror(fp);
     const bool closed=std::fclose(fp)==0;
     if (!complete||!closed) { error = "Could not read complete ELF file"; return false; }
-    return load_elf(cpu, bytes, error);
+    return load_elf(cpu, bytes, error,image);
 }
 } // namespace vitasx2

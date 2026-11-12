@@ -16,5 +16,34 @@
     "pc": "00100eec",
     "instructions": 11349,
     "opcode": "0000000c"
+  },
+  "expected_bootstrap": {
+    "stop": "address_or_device_access",
+    "entry": "00100e80",
+    "pc": "00101174",
+    "opcode": "8c421810",
+    "instructions": 11382,
+    "fault_address": "10001810",
+    "handled_calls": 3,
+    "cache_syncs": 1,
+    "last_service": 100,
+    "last_pc": "001058c4",
+    "root": {
+      "active": true,
+      "id": 1,
+      "gp": "0012a270",
+      "stack_base": "01fdf000",
+      "stack_size": "00020000",
+      "stack_top": "01fff000",
+      "initial_sp": "01ffed60",
+      "args": "00122438",
+      "exit": "001098f0",
+      "priority": 0
+    },
+    "heap": {
+      "active": true,
+      "begin": "00128820",
+      "end": "01fdf000"
+    }
   }
 }
