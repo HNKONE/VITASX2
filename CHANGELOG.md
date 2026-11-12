@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.66.0 development — 2026-11-12 (no VPK candidate)
+
+- Add an opt-in four-counter EE register bank with 16-bit COUNT/TARGET,
+  selected MODE/W1C semantics, BUSCLK dividers, target/overflow events,
+  zero return and live INTC IRQ routing. Unsupported modes/accesses reject.
+- Add a deterministic instruction-clock CPU path and timer/INTC state in
+  qualification JSON; preserve the raw fast run loop without attachment.
+  This remains a timing lab rather than a cycle-accurate PS2 scheduler.
+- Add43 timer groups, including a scalar oracle, guest IRQ/ERET handler,
+  bounds, clock phase, masks, BD/EPC and execution-budget equivalence.
+  Add4 black-box checks (22 total); the suite configures79 CTest cases.
+- The unchanged official SDK executable now passes T3_MODE and stops at
+  SetSyscall116 in InitAlarm after11395 instructions, before main.
+  Keep candidate publication disabled; no physical Vita retest requested.
+
 ## 0.65.0 development — 2026-11-12 (no VPK candidate)
 
 - Add explicit single-root bootstrap HLE: validated stack/context, SDK

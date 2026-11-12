@@ -44,8 +44,15 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
             r.active?"true":"false",r.id,r.gp,r.stack_base,r.stack_size,r.stack_top,r.initial_sp,r.args,r.exit,r.priority);
         std::fprintf(f,"\"heap\": {\"active\": %s, \"begin\": \"%08x\", \"end\": \"%08x\"}},\n",h.active?"true":"false",h.begin,h.end);
     }else std::fputs("  \"bootstrap\": null,\n",f);
+    std::fprintf(f,"  \"intc\": {\"status\": \"%08x\", \"mask\": \"%08x\"},\n",c.intc_status(),c.intc_mask());
+    if(const auto t=c.timers()){
+        std::fprintf(f,"  \"timers\": {\"clock\": \"instruction_lab_1_ee_cycle\", \"ee_cycles\": %llu, \"reads\": %llu, \"writes\": %llu, \"irq_events\": %llu, \"counters\": [",
+            (unsigned long long)t->cycles(),(unsigned long long)t->reads(),(unsigned long long)t->writes(),(unsigned long long)t->irq_events());
+        for(unsigned n=0;n<4;++n){const auto& r=t->counters()[n];std::fprintf(f,"{\"index\": %u, \"count\": %u, \"mode\": \"%08x\", \"target\": %u}%s",n,unsigned(r.count),unsigned(r.mode),unsigned(r.target),n==3?"":",");}
+        std::fputs("]},\n",f);
+    }else std::fputs("  \"timers\": null,\n",f);
     const char* name="unimplemented";
-    switch(service){case 60:name="SetupThread";break;case 61:name="SetupHeap";break;case 62:name="EndOfHeap";break;case 47:name="GetThreadId";break;case 100:name="FlushCache";break;case 127:name="GetMemorySize";break;}
+    switch(service){case 60:name="SetupThread";break;case 61:name="SetupHeap";break;case 62:name="EndOfHeap";break;case 47:name="GetThreadId";break;case 100:name="FlushCache";break;case 116:name="SetSyscall";break;case 127:name="GetMemorySize";break;}
     if(syscall)std::fprintf(f,"  \"syscall\": {\"id\": %u, \"name\": \"%s\"},\n",service,name);
     else std::fputs("  \"syscall\": null,\n",f);
     std::fprintf(f,"  \"cp0\": {\"status\": \"%08x\", \"cause\": \"%08x\", \"epc\": \"%08x\", \"bad_vaddr\": \"%08x\", \"events\": %llu, \"dispatched\": %s},\n",c.cp0.status,c.cp0.cause,c.cp0.epc,c.cp0.bad_vaddr,(unsigned long long)c.exception_count,c.exception.dispatched?"true":"false");

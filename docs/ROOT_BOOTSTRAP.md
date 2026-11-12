@@ -1,3 +1,8 @@
+# Historical 0.65.0 bootstrap baseline
+
+Version 0.66.0 retains these root services and adds the timer path described
+in [EE_TIMERS.md](EE_TIMERS.md). The 0.65.0 runtime stop below is historical.
+
 # 0.65.0 development: selected root bootstrap HLE
 
 This intermediate source branch does not publish a VPK candidate. No physical

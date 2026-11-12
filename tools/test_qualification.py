@@ -43,6 +43,8 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert report['schema']==1 and report['compatibility']=='not_established'
         assert report['execution_profile']==('root_bootstrap_hle' if bootstrap else 'raw')
         assert (report['bootstrap'] is not None)==bootstrap
+        assert (report['timers'] is not None)==bootstrap
+        if bootstrap:assert report['timers']['ee_cycles']==report['instructions']
         assert len(report['gpr'])==32 and len(report['trace'])<=32
         assert all(len(r['low'])==len(r['high'])==16 for r in report['gpr'])
         return report
@@ -78,6 +80,18 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert r['cp0']['cause']=='80000020' and r['bootstrap']['handled_calls']==0
     r=run([0x2403003c,12,13],bootstrap=True)
     assert r['stop']=='kernel_syscall' and r['bootstrap']['handled_calls']==0
+    r=run([0x3c081000,0x8d091810,13])
+    assert r['stop']=='address_or_device_access' and r['fault_address']=='10001810'
+    r=run([0x3c081000,0x8d091810,13],bootstrap=True,expected=0)
+    assert r['timers']['reads']==1 and r['gpr'][9]['low']=='0000000000000000'
+    r=run([0x3c081000,0x35081800,0x24090003,0xad090020,0x240901c0,0xad090010]+[0]*8+[0x8d0a0000,0x8d0b0010,13],bootstrap=True,expected=0)
+    assert r['timers']['reads']==2 and r['timers']['writes']==2 and r['timers']['irq_events']==1
+    assert r['timers']['counters'][3]=={'index':3,'count':0,'mode':'000005c0','target':3}
+    assert r['intc']=={'status':'00001000','mask':'00000000'} and r['cp0']['events']==0
+    assert r['gpr'][10]['low']=='0000000000000002' and r['gpr'][11]['low']=='00000000000005c0'
+    r=run([0x3c081000,0x24090004,0xad091810,13],bootstrap=True)
+    assert r['stop']=='address_or_device_access' and r['timers']['writes']==0
+    assert r['timers']['counters'][3]['mode']=='00000000'
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()

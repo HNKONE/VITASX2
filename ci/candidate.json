@@ -1,6 +1,6 @@
 {
-  "version": "0.65.0",
-  "branch": "codex/bootstrap-kernel-0.65.0",
+  "version": "0.66.0",
+  "branch": "codex/ee-timers-0.66.0",
   "publish": false,
-  "milestone": "Development: explicit root bootstrap HLE; unchanged SDK reaches unmapped T3_MODE read"
+  "milestone": "Development: EE counters with deterministic instruction clock and INTC IRQ; SDK reaches SetSyscall in InitAlarm"
 }
