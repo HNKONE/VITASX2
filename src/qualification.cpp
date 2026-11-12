@@ -8,7 +8,7 @@ Qualification qualify_elf(Cpu& c,u64 budget) {
     if(c.stop==Stop::Budget)c.stop=Stop::Running;
     while(out.attempts<budget&&c.stop==Stop::Running){
         auto& t=ring[next];t.pc=c.pc;t.delay=c.delay_slot;t.service=c.GPR.r[3].UL[0];
-        u64 op=0;t.fetched=c.main_ram_mapped(c.pc,4)&&c.read(c.pc,4,op);t.opcode=t.fetched?u32(op):0;
+        u32 op=0;t.fetched=c.instruction_word(c.pc,op);t.opcode=t.fetched?op:0;
         next=(next+1)%ring.size();if(out.count<ring.size())++out.count;
         const u64 before=c.instructions;c.step();t.counted=c.instructions!=before;++out.attempts;
     }
@@ -44,6 +44,16 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
             r.active?"true":"false",r.id,r.gp,r.stack_base,r.stack_size,r.stack_top,r.initial_sp,r.args,r.exit,r.priority);
         std::fprintf(f,"\"heap\": {\"active\": %s, \"begin\": \"%08x\", \"end\": \"%08x\"}},\n",h.active?"true":"false",h.begin,h.end);
     }else std::fputs("  \"bootstrap\": null,\n",f);
+    if(const auto k=c.bootstrap()){
+        u32 hash=2166136261u;
+        for(u32 a=0x70000;a<0x90000;a+=4){u64 word=0;c.read(a,4,word);for(unsigned n=0;n<4;++n){hash^=u8(word>>(n*8));hash*=16777619u;}}
+        std::fprintf(f,"  \"syscall_dispatch\": {\"updates\": %llu, \"calls\": %llu, \"returns\": %llu, \"depth\": %u, \"peak_depth\": %u, \"return_pc\": \"%08x\", \"work_begin\": \"00070000\", \"work_end\": \"00090000\", \"work_hash\": \"%08x\", \"handlers\": [",
+            (unsigned long long)k->table_updates(),(unsigned long long)k->dispatches(),(unsigned long long)k->returns(),k->depth(),k->peak_depth(),BootstrapKernel::return_pc,hash);
+        bool comma=false;for(unsigned id=0;id<BootstrapKernel::syscall_slots;++id)if(const u32 target=k->handler(id)){
+            std::fprintf(f,"%s{\"id\": %u, \"address\": \"%08x\"}",comma?",":"",id,target);comma=true;
+        }
+        std::fputs("]},\n",f);
+    }else std::fputs("  \"syscall_dispatch\": null,\n",f);
     std::fprintf(f,"  \"intc\": {\"status\": \"%08x\", \"mask\": \"%08x\"},\n",c.intc_status(),c.intc_mask());
     if(const auto t=c.timers()){
         std::fprintf(f,"  \"timers\": {\"clock\": \"instruction_lab_1_ee_cycle\", \"ee_cycles\": %llu, \"reads\": %llu, \"writes\": %llu, \"irq_events\": %llu, \"counters\": [",

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.67.0 development — 2026-11-12 (no VPK candidate)
+
+- Add selected256-slot SetSyscall installation/override/removal and real
+  guest handler execution with four bounded context capsules. Preserve128-bit
+  registers, COP1/HI/LO/SA/CP0 context and scalar return values.
+- Add an immutable one-instruction HLE return gate and side-effect-free
+  instruction observation across RAM/ROM/gate sources. No guest instruction
+  patch or host substitute for SDK kCopy is used.
+- Add35 dispatch groups and4 black-box gate checks (26 qualification checks);
+  all80 CTest cases pass locally in Debug ASan/UBSan and Release.
+- Unmodified SDK startup completes six table updates and seven guest calls,
+  copies/executes its own kernel work blocks, and stops at special INTC12
+  registration300 after14797 instructions. Verify work RAM against an
+  independent reconstruction from original ELF symbols and blob bytes.
+- Keep publication disabled; no physical Vita retest requested.
+
 ## 0.66.0 development — 2026-11-12 (no VPK candidate)
 
 - Add an opt-in four-counter EE register bank with 16-bit COUNT/TARGET,
