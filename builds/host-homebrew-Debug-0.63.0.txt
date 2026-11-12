@@ -1,0 +1,36 @@
+
+		
+			
+		
+		GRAPHICS ELF entry=00100000; fixed 64x64 GS, synchronous GIF DMA; no kernel services
+BREAK PC=0010000c OP=0000000d ADDR=00000000
+Instructions=9844 v0=0000000000000000 a0=0000000010000000
+GRAPHICS ELF DMA transfers=26 qwords=610; GS packets=26 prim=193 pixels=12289 hash=951421c6 zhash=a267a7a2
+COMPILED HOMEBREW PASS
+
+	
+
+		
+			
+		
+		PASS GRAPHICS-ELF 01 Missing file retains CPU, RAM and caller devices
+PASS GRAPHICS-ELF 02 Truncated file is rejected transactionally
+PASS GRAPHICS-ELF 03 Compiled ELF attaches fresh graphics and DMA without changing old targets
+PASS GRAPHICS-ELF 04 Zero budget reports its boundary without executing or changing loaded devices
+PASS GRAPHICS-ELF 05 Compiled C performs 26 DMA transfers and matches every reference surface word
+PASS GRAPHICS-ELF 06 Execution budgets 1..4096 agree in CPU lanes, mailbox, parser and complete surfaces
+PASS GRAPHICS-ELF 07 Public step agrees with full execution
+PASS GRAPHICS-ELF 08 All 24 row checkpoints independently verify intermediate frames before completion
+PASS GRAPHICS-ELF 09 Rejected reload retains a completed frame, mailbox and device ownership
+PASS GRAPHICS-ELF 10 Successful reload resets CPU, BSS and session devices
+PASS GRAPHICS-ELF 11 Cancellation and stopped work cannot publish additional frames
+PASS GRAPHICS-ELF 12 Image export contains the complete native RGB frame
+PASS GRAPHICS-ELF 13 Image output error is reported without changing execution or surfaces
+PASS GRAPHICS-ELF 14 Reference rejects damaged color, depth, mailbox or attachment
+PASS GRAPHICS-ELF 15 Unsupported guest COP2 stops at the original PC without pretending success
+PASS GRAPHICS-ELF 16 Unimplemented kernel syscall is reported instead of emulated as a successful service
+PASS GRAPHICS-ELF 17 A spinning external ELF is instruction-bounded without graphics side effects
+PASS GRAPHICS-ELF 18 Session exit restores the caller's original GIF/DMA attachments
+GRAPHICS ELF SELFTEST 18/18 PASS
+
+	

@@ -72,3 +72,5 @@ an8x8 colored tile grid and a cyan point,with `COMPILED HOMEBREW PASS`.
 LEFT repeats the file-based run. Return `test-0.63.0.log` and a photo.
 Full CROSS diagnostics remain optional;the previous long manual sequence
 is not requested for this milestone.
+
+CI publication: source `309828459c0aa5cd1bfc0f155fb4ad56c8eef735`, [run 43248393979](https://github.com/HNKONE/VITASX2/actions/runs/43248393979). Both host profiles, compiled guest and Vita jobs passed. VPK SHA-256 `c2f36c349d861b77668a3184bc6d4dc7bd25b7e521f389aacd99644e0e24eb3c`, 1019587 bytes; guest SHA-256 `6791aa24adefe05fe84174e93719410fbf07dfc0c882e0e9ee21abe3c6716ffa`. ZIP CRC, SFO and bundled guest equality PASS. Physical testing remains pending.
