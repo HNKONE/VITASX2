@@ -2,5 +2,5 @@
   "version": "0.65.0",
   "branch": "codex/bootstrap-kernel-0.65.0",
   "publish": false,
-  "milestone": "Development: explicit root bootstrap HLE; unchanged SDK reaches unmapped VIF1_STAT read"
+  "milestone": "Development: explicit root bootstrap HLE; unchanged SDK reaches unmapped T3_MODE read"
 }

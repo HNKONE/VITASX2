@@ -60,7 +60,8 @@ and Makefile from that archive and runs the same executable in both profiles.
 | Raw | 11349 | SetupThread syscall at 00100eec | Ordinary CP0 SYSCALL exception |
 | Root bootstrap HLE | 11382 | LW at 00101174, address 10001810 | Root stack, heap and one cache sync |
 
-The latter address is VIF1_STAT. Exactly three calls (60, 61, 100) were
+The latter address is timer 3's T3_MODE (PS2SDK ee/include/timer.h); the
+faulting instruction belongs to InitAlarm. Exactly three calls (60, 61, 100) were
 handled; no CP0 exception, GIF DMA or pixel write occurred. GP is 0012a270,
 initial returned SP 01ffed60, current guest SP 01ffed30, stack base/heap
 limit 01fdf000, and heap begin 00128820. The program has not reached main
@@ -74,7 +75,7 @@ exceptions, profile isolation and run/step/budget equivalence. The existing
 compiled graphics fixture must still match all reference pixels and depths
 with zero intercepted calls.
 
-Next work is an evidence-based VIF register/device path and the remaining
+Next work is an evidence-based EE timer/alarm device path and the remaining
 SDK startup facilities. This is not a BIOS boot implementation; VU programs,
 SIF RPC, IOP modules, multiple threads, games and real PS2 graphics remain
 outside this milestone. A new hardware candidate will be selected after a
