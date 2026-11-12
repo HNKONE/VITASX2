@@ -9,7 +9,7 @@
   lifetime from rejected loads, CPU reset and raw/Vector execution.
 - Add35 bootstrap test groups and4 qualification checks; require the
   unchanged official SDK executable in both raw and HLE profiles. It now
-  handles SetupThread, SetupHeap and FlushCache and reaches a VIF1_STAT
+  handles SetupThread, SetupHeap and FlushCache and reaches a T3_MODE
   read after11382 instructions; main is still blocked.
 - Keep physical candidate publication disabled; no Vita retest requested.
 
