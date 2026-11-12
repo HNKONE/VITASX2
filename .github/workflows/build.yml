@@ -23,7 +23,22 @@ jobs:
       - name: Build
         run: cmake --build build-host --parallel 2
       - name: Test EE, IOP, ROM files, benchmark and ELF
-        run: ctest --test-dir build-host --output-on-failure
+        shell: bash
+        run: |
+          ctest --test-dir build-host --output-on-failure | tee build-host/ctest-results.txt
+          build-host/vitasx2_host --gif-copy24-selftest | tee build-host/gif-copy24-results.txt
+          build-host/vitasx2_host --gif-copy24-smoke | tee build-host/gif-copy24-smoke.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: VITASX2-host-tests-${{ github.sha }}
+          path: |
+            build-host/ctest-results.txt
+            build-host/gif-copy24-results.txt
+            build-host/gif-copy24-smoke.txt
+            build-host/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
+          retention-days: 30
 
   vita:
     runs-on: ubuntu-24.04
@@ -46,14 +61,36 @@ jobs:
         run: cmake -S . -B build-vita -DVITASX2_VITA=ON -DCMAKE_BUILD_TYPE=Release
       - name: Build VPK
         run: cmake --build build-vita --parallel 2
+      - name: Verify VPK metadata and ZIP integrity
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          import struct
+          import zipfile
+          with zipfile.ZipFile('build-vita/VITASX2.vpk') as z:
+              assert z.testzip() is None, 'VPK ZIP CRC failure'
+              s = z.read('sce_sys/param.sfo')
+              magic, version, keys, data, count = struct.unpack_from('<5I', s)
+              assert magic == 0x46535000, 'Invalid SFO magic'
+              fields = {}
+              for i in range(count):
+                  key, fmt, length, capacity, offset = struct.unpack_from('<HHIII', s, 20 + i * 16)
+                  name = s[keys + key:].split(b'\0', 1)[0].decode()
+                  fields[name] = s[data + offset:data + offset + length].rstrip(b'\0')
+              assert fields['APP_VER'] == b'06.10', fields['APP_VER']
+              assert fields['TITLE_ID'] == b'HNKVITA02', fields['TITLE_ID']
+          print('VPK ZIP CRC, APP_VER 06.10 and TITLE_ID HNKVITA02: PASS')
+          PYCODE
+          cp build-vita/VITASX2.vpk build-vita/VITASX2-0.61.0.vpk
       - name: Package checksums
         working-directory: build-vita
-        run: sha256sum VITASX2.vpk iop_smoke.elf boot.rom smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf composed.elf horizontal.elf word_mac.elf rom_vector.elf control.elf intc.elf interrupt.elf intc_lanes.elf > SHA256SUMS
+        run: sha256sum VITASX2-0.61.0.vpk iop_smoke.elf iop_boot.rom boot.rom smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf composed.elf horizontal.elf word_mac.elf rom_vector.elf control.elf intc.elf interrupt.elf intc_lanes.elf > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: VITASX2-EE-Lab-${{ github.sha }}
+          name: VITASX2-0.61.0-${{ github.sha }}
           path: |
-            build-vita/VITASX2.vpk
+            build-vita/VITASX2-0.61.0.vpk
+            build-vita/iop_boot.rom
             build-vita/iop_smoke.elf
             build-vita/boot.rom
             build-vita/smoke.elf
