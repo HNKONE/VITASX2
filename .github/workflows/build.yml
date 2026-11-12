@@ -114,6 +114,7 @@ jobs:
           name: VITASX2-checks-${{ matrix.profile }}-${{ github.sha }}
           path: |
             build-host/sdk-qualification/qualification.json
+            build-host/sdk-qualification/bootstrap-qualification.json
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt
             build-host/checks.json

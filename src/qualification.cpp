@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/qualification.hpp"
+#include "vitasx2/bootstrap_kernel.hpp"
 #include <cstdio>
 namespace vitasx2 {
 Qualification qualify_elf(Cpu& c,u64 budget) {
@@ -34,7 +35,18 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
     const bool syscall=c.stop==Stop::Exception&&((c.cp0.cause>>2)&31)==8;
     const u32 service=c.GPR.r[3].UL[0];
     std::fprintf(f,"{\n  \"schema\": 1,\n  \"compatibility\": \"not_established\",\n  \"stop\": \"%s\",\n  \"entry\": \"%08x\",\n  \"pc\": \"%08x\",\n  \"opcode\": \"%08x\",\n  \"instructions\": %llu,\n  \"attempts\": %llu,\n  \"fault_address\": \"%08x\",\n",qualification_stop(c),q.entry,c.fault_pc,c.code,(unsigned long long)c.instructions,(unsigned long long)q.attempts,c.fault_address);
-    if(syscall)std::fprintf(f,"  \"syscall\": {\"id\": %u, \"name\": \"%s\"},\n",service,service==60?"SetupThread":"unimplemented");
+    std::fprintf(f,"  \"execution_profile\": \"%s\",\n",c.bootstrap()?"root_bootstrap_hle":"raw");
+    if(const auto k=c.bootstrap()){
+        const auto& r=k->root();const auto& h=k->heap();
+        std::fprintf(f,"  \"bootstrap\": {\"handled_calls\": %llu, \"cache_syncs\": %llu, \"last_service\": %u, \"last_pc\": \"%08x\", \"argc\": %u, ",
+            (unsigned long long)k->handled_calls(),(unsigned long long)k->cache_syncs(),k->last_service(),k->last_pc(),k->argc());
+        std::fprintf(f,"\"root\": {\"active\": %s, \"id\": %u, \"gp\": \"%08x\", \"stack_base\": \"%08x\", \"stack_size\": \"%08x\", \"stack_top\": \"%08x\", \"initial_sp\": \"%08x\", \"args\": \"%08x\", \"exit\": \"%08x\", \"priority\": %u}, ",
+            r.active?"true":"false",r.id,r.gp,r.stack_base,r.stack_size,r.stack_top,r.initial_sp,r.args,r.exit,r.priority);
+        std::fprintf(f,"\"heap\": {\"active\": %s, \"begin\": \"%08x\", \"end\": \"%08x\"}},\n",h.active?"true":"false",h.begin,h.end);
+    }else std::fputs("  \"bootstrap\": null,\n",f);
+    const char* name="unimplemented";
+    switch(service){case 60:name="SetupThread";break;case 61:name="SetupHeap";break;case 62:name="EndOfHeap";break;case 47:name="GetThreadId";break;case 100:name="FlushCache";break;case 127:name="GetMemorySize";break;}
+    if(syscall)std::fprintf(f,"  \"syscall\": {\"id\": %u, \"name\": \"%s\"},\n",service,name);
     else std::fputs("  \"syscall\": null,\n",f);
     std::fprintf(f,"  \"cp0\": {\"status\": \"%08x\", \"cause\": \"%08x\", \"epc\": \"%08x\", \"bad_vaddr\": \"%08x\", \"events\": %llu, \"dispatched\": %s},\n",c.cp0.status,c.cp0.cause,c.cp0.epc,c.cp0.bad_vaddr,(unsigned long long)c.exception_count,c.exception.dispatched?"true":"false");
     std::fprintf(f,"  \"graphics\": {\"dma_transfers\": %llu, \"dma_qwords\": %llu, \"gif_packets\": %llu, \"pixel_writes\": %llu, \"color_hash\": \"%08x\", \"depth_hash\": \"%08x\"},\n",(unsigned long long)d.transfers(),(unsigned long long)d.qwords(),(unsigned long long)g.packets(),(unsigned long long)g.pixel_writes(),g.checksum(),g.depth_checksum());

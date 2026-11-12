@@ -44,12 +44,13 @@ int main(int argc, char** argv) {
     using namespace vitasx2;
     Cpu cpu;
     if (!cpu.ready()) { std::fputs("EE RAM allocation failed\n", stderr); return 1; }
-    if(argc>1&&!std::strcmp(argv[1],"--qualify-elf")) {
-        if(argc<4||argc>5){std::fputs("Usage: vitasx2_host --qualify-elf FILE REPORT.json [BUDGET 0..1000000]\n",stderr);return 1;}
+    if(argc>1&&(!std::strcmp(argv[1],"--qualify-elf")||!std::strcmp(argv[1],"--qualify-bootstrap"))) {
+        const bool bootstrap=!std::strcmp(argv[1],"--qualify-bootstrap");
+        if(argc<4||argc>5){std::fputs("Usage: vitasx2_host --qualify-elf|--qualify-bootstrap FILE REPORT.json [BUDGET 0..1000000]\n",stderr);return 1;}
         u64 budget=1000000;
         if(argc==5){const auto* end=argv[4]+std::strlen(argv[4]);const auto value=std::from_chars(argv[4],end,budget);if(value.ec!=std::errc{}||value.ptr!=end||budget>1000000){std::fputs("Invalid qualification budget\n",stderr);return 1;}}
         GraphicsElfSession session(cpu);std::string error;
-        if(!session.load_file(argv[2],ExceptionMode::Stop,error)){std::fprintf(stderr,"ELF REJECTED: %s\n",error.c_str());return 1;}
+        if(!session.load_file(argv[2],ExceptionMode::Stop,error,bootstrap)){std::fprintf(stderr,"ELF REJECTED: %s\n",error.c_str());return 1;}
         const auto observed=qualify_elf(cpu,budget);report_cpu(cpu,print_line,nullptr);
         if(!write_qualification(cpu,*session.gs(),*session.dma(),observed,argv[3],error)){std::fprintf(stderr,"REPORT ERROR: %s\n",error.c_str());return 1;}
         std::printf("QUALIFICATION stop=%s; compatibility not established; report=%s\n",qualification_stop(cpu),argv[3]);

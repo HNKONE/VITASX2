@@ -10,7 +10,7 @@ struct Qualification {
     unsigned count=0;
     std::array<TraceEntry,32> trace{}; // Chronological, most recent entries only.
 };
-// Diagnostic execution only; no syscall interception or instruction replacement.
+// Observer never replaces instructions; CPU may have an explicit HLE profile.
 Qualification qualify_elf(Cpu& cpu,u64 budget);
 const char* qualification_stop(const Cpu& cpu);
 bool write_qualification(const Cpu& cpu,const GifGs& gs,const GifDma& dma,

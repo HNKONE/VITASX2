@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/ee.hpp"
+#include "vitasx2/bootstrap_kernel.hpp"
 #include "vitasx2/fpu_math.hpp"
 #include "vitasx2/sif.hpp"
 #include "vitasx2/gif.hpp"
@@ -77,6 +78,7 @@ const char* stop_name(Stop reason) {
 Cpu::Cpu() : ram_(new (std::nothrow) u8[ram_size]) { reset(); }
 
 void Cpu::reset(u32 entry) {
+    bootstrap_.reset();
     std::memset(&GPR, 0, sizeof(GPR));
     std::memset(&HI, 0, sizeof(HI));
     std::memset(&LO, 0, sizeof(LO));
@@ -702,7 +704,9 @@ bool Cpu::step() {
         }
         case 0x0a: ops::MOVZ(*this); break;
         case 0x0b: ops::MOVN(*this); break;
-        case 0x0c: raise(8, at); break; // SYSCALL: snapshot, not a BIOS service.
+        case 0x0c:
+            if(!bootstrap_||!bootstrap_->call(*this,at,was_delay))raise(8,at);
+            break;
         case 0x0d: fail(Stop::Break, at); break; // Debug harness stop, not BIOS exception handling.
         case 0x0f: ops::SYNC(*this); break;
         case 0x10: ops::MFHI(*this); break;
