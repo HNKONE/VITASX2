@@ -18,12 +18,12 @@
     "opcode": "0000000c"
   },
   "expected_bootstrap": {
-    "stop": "address_or_device_access",
+    "stop": "kernel_syscall",
     "entry": "00100e80",
-    "pc": "00101174",
-    "opcode": "8c421810",
-    "instructions": 11382,
-    "fault_address": "10001810",
+    "pc": "0010788c",
+    "opcode": "0000000c",
+    "instructions": 11395,
+    "fault_address": "00000000",
     "handled_calls": 3,
     "cache_syncs": 1,
     "last_service": 100,
@@ -44,6 +44,10 @@
       "active": true,
       "begin": "00128820",
       "end": "01fdf000"
-    }
+    },
+    "syscall_id": 116,
+    "stack_pointer": "0000000001ffed00",
+    "arg0": "000000000000005a",
+    "arg1": "0000000000107838"
   }
 }

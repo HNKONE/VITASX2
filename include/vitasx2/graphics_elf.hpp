@@ -2,6 +2,7 @@
 #pragma once
 #include "vitasx2/elf.hpp"
 #include "vitasx2/bootstrap_kernel.hpp"
+#include "vitasx2/ee_timers.hpp"
 #include "vitasx2/gif.hpp"
 #include "vitasx2/gif_dma.hpp"
 

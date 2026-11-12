@@ -6,12 +6,13 @@ namespace vitasx2 {
 GraphicsElfSession::GraphicsElfSession(Cpu& cpu)
     :cpu_(cpu),prior_gs_(cpu.gif()),prior_dma_(cpu.gif_dma()) {}
 GraphicsElfSession::~GraphicsElfSession() {
-    if(loaded()){cpu_.attach_bootstrap({});cpu_.attach_gif(prior_gs_);cpu_.attach_gif_dma(prior_dma_);}
+    if(loaded()){cpu_.attach_bootstrap({});cpu_.attach_timers({});cpu_.attach_gif(prior_gs_);cpu_.attach_gif_dma(prior_dma_);}
 }
 bool GraphicsElfSession::load_file(const char* path,ExceptionMode mode,std::string& error,bool bootstrap,const std::vector<std::string>& args) {
     error.clear();
     if((bootstrap&&mode!=ExceptionMode::Stop)||(!bootstrap&&!args.empty())){error="Bootstrap requires diagnostic exception mode; arguments require bootstrap";return false;}
     auto kernel=bootstrap?std::make_shared<BootstrapKernel>():nullptr;
+    auto timers=bootstrap?std::make_shared<EeTimers>():nullptr;
     if(kernel&&!kernel->set_arguments(args,error))return false;
     ElfImage image;
     auto gs=std::make_shared<GifGs>();auto dma=std::make_shared<GifDma>();
@@ -19,6 +20,7 @@ bool GraphicsElfSession::load_file(const char* path,ExceptionMode mode,std::stri
     if(!load_elf_file(cpu_,path,error,kernel?&image:nullptr))return false;
     if(kernel)kernel->set_image(std::move(image));
     kernel_=std::move(kernel);cpu_.attach_bootstrap(kernel_);
+    cpu_.attach_timers(timers);
     gs_=std::move(gs);dma_=std::move(dma);
     cpu_.attach_gif(gs_);cpu_.attach_gif_dma(dma_);cpu_.exception_mode=mode;
     return true;

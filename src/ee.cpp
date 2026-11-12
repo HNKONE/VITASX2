@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/ee.hpp"
 #include "vitasx2/bootstrap_kernel.hpp"
+#include "vitasx2/ee_timers.hpp"
 #include "vitasx2/fpu_math.hpp"
 #include "vitasx2/sif.hpp"
 #include "vitasx2/gif.hpp"
@@ -79,6 +80,7 @@ Cpu::Cpu() : ram_(new (std::nothrow) u8[ram_size]) { reset(); }
 
 void Cpu::reset(u32 entry) {
     bootstrap_.reset();
+    timers_.reset();
     std::memset(&GPR, 0, sizeof(GPR));
     std::memset(&HI, 0, sizeof(HI));
     std::memset(&LO, 0, sizeof(LO));
@@ -125,7 +127,8 @@ bool Cpu::mapped(u32 address, std::size_t count) const {
     int reg;unsigned shift;
     return memory(address, count) != nullptr || intc_access(address, count, reg, shift)
         || (sif_ && SifRegisters::ee_mapped(address,count))
-        || (gif_dma_ && GifDma::mapped(address,count));
+        || (gif_dma_ && GifDma::mapped(address,count))
+        || (timers_ && EeTimers::mapped(address,count));
 }
 
 bool Cpu::writable_mapped(u32 address, std::size_t count) const {
@@ -133,7 +136,8 @@ bool Cpu::writable_mapped(u32 address, std::size_t count) const {
     return memory(address, count, true) != nullptr || intc_access(address, count, reg, shift)
         || (sif_ && SifRegisters::ee_writable_mapped(address,count))
         || (gif_ && count==16 && GifGs::port(address))
-        || (gif_dma_ && GifDma::mapped(address,count));
+        || (gif_dma_ && GifDma::mapped(address,count))
+        || (timers_ && EeTimers::mapped(address,count));
 }
 
 int Cpu::intc_register(u32 address) {
@@ -201,7 +205,8 @@ bool Cpu::read(u32 address, unsigned bytes, u64& value) const {
         int reg;unsigned shift;
         if (!intc_access(address, bytes, reg, shift)) {
             u32 word;
-            if(!(sif_ && sif_->read_ee(address,bytes,word)) && !(gif_dma_ && gif_dma_->read(address,bytes,word)))return false;
+            if(!(sif_ && sif_->read_ee(address,bytes,word)) && !(gif_dma_ && gif_dma_->read(address,bytes,word))
+                && !(timers_ && timers_->read(address,bytes,word)))return false;
             value=word;return true;
         }
         const u32 lane_mask = bytes == 4 ? ~u32(0) : (u32(1) << (bytes * 8)) - 1;
@@ -219,7 +224,8 @@ bool Cpu::write(u32 address, unsigned bytes, u64 value) {
     if (!ptr) {
         int reg;unsigned shift;
         if (!intc_access(address, bytes, reg, shift))return (sif_ && sif_->write_ee(address,bytes,u32(value)))
-            || (gif_dma_ && gif_dma_->write(address,bytes,u32(value),*this));
+            || (gif_dma_ && gif_dma_->write(address,bytes,u32(value),*this))
+            || (timers_ && timers_->write(address,bytes,u32(value)));
         const u32 lane_mask = bytes == 4 ? ~u32(0) : (u32(1) << (bytes * 8)) - 1;
         const u32 command = (u32(value) & lane_mask) << shift;
         // Subword command writes contain zeroes in all other lanes. They must
@@ -536,7 +542,8 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
         // Merge accesses need a separate bus-width model for command registers.
         // Do not apply RAM read/modify/write semantics to INTC W1C/XOR writes.
         if (intc_register(aligned) >= 0 || (sif_ && SifRegisters::ee_mapped(aligned,4))
-            || (gif_dma_ && GifDma::mapped(aligned,4))) {
+            || (gif_dma_ && GifDma::mapped(aligned,4))
+            || (timers_ && EeTimers::mapped(aligned,4))) {
             fail(Stop::AddressError, at, address); return false;
         }
         u64 memory;
@@ -639,7 +646,14 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
 bool Cpu::step() {
     if (stop != Stop::Running) return false;
     if (intc_active_ && take_intc_interrupt()) return stop == Stop::Running;
+    const u64 before=instructions;
     execute_instruction();
+    if(timers_&&instructions!=before){
+        // Deterministic lab clock: one EE cycle per counted instruction.
+        // No cycle is added for an unfetched fault or an IRQ-only boundary.
+        intc_status_|=timers_->advance(1);
+        intc_active_=intc_pending();
+    }
     return stop == Stop::Running;
 }
 
@@ -815,7 +829,7 @@ bool Cpu::step() {
 Stop Cpu::run(u64 budget) {
     if (stop == Stop::Budget) stop = Stop::Running;
     while (budget && stop == Stop::Running) {
-        if (intc_active_) {
+        if (timers_ || intc_active_) {
             step();
             --budget;
         } else {

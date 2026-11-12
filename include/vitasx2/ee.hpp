@@ -8,6 +8,7 @@
 namespace vitasx2 {
 class SifRegisters;
 class BootstrapKernel;
+class EeTimers;
 class GifGs;
 class GifDma;
 using u8 = std::uint8_t;
@@ -100,6 +101,9 @@ public:
     std::shared_ptr<GifDma> gif_dma() const {return gif_dma_;}
     void attach_bootstrap(const std::shared_ptr<BootstrapKernel>& kernel){bootstrap_=kernel;}
     std::shared_ptr<BootstrapKernel> bootstrap() const {return bootstrap_;}
+    // Opt-in instruction-clock lab device; reset detaches the process clock.
+    void attach_timers(const std::shared_ptr<EeTimers>& timers){timers_=timers;}
+    std::shared_ptr<EeTimers> timers() const {return timers_;}
     bool step();
     Stop run(u64 budget);
 
@@ -154,5 +158,6 @@ private:
     std::shared_ptr<GifGs> gif_;
     std::shared_ptr<GifDma> gif_dma_;
     std::shared_ptr<BootstrapKernel> bootstrap_; // Opt-in process state; reset detaches.
+    std::shared_ptr<EeTimers> timers_;
 };
 } // namespace vitasx2

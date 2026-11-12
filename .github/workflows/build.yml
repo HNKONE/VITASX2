@@ -117,6 +117,7 @@ jobs:
             build-host/sdk-qualification/bootstrap-qualification.json
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt
+            build-host/sdk-qualification/alarm-disassembly.txt
             build-host/checks.json
             build-host/checks.xml
             build-host/ctest-results.txt

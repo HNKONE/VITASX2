@@ -51,7 +51,7 @@ for key in ('stop','entry','pc','instructions','opcode'):
     assert observed[key] == expected[key], (key,observed[key],expected[key])
 assert observed['syscall'] == {'id': expected['syscall_id'], 'name':'SetupThread'}
 assert observed['compatibility'] == 'not_established'
-assert observed['execution_profile'] == 'raw' and observed['bootstrap'] is None
+assert observed['execution_profile'] == 'raw' and observed['bootstrap'] is None and observed['timers'] is None
 assert observed['cp0']['cause'] == '00000020' and observed['cp0']['epc'] == expected['pc']
 assert observed['cp0']['events'] == 1 and observed['cp0']['dispatched'] is False
 assert observed['graphics']['dma_transfers'] == observed['graphics']['pixel_writes'] == 0
@@ -67,13 +67,19 @@ assert child.returncode == 2, 'Review changed bootstrap execution outcome'
 for key in ('stop','entry','pc','opcode','instructions','fault_address'):
     assert bootstrap[key] == expected_bootstrap[key], (key,bootstrap[key],expected_bootstrap[key])
 assert bootstrap['execution_profile'] == 'root_bootstrap_hle'
-assert bootstrap['compatibility'] == 'not_established' and bootstrap['syscall'] is None
-assert bootstrap['cp0'] == {'status':'00000000','cause':'00000000','epc':'00000000','bad_vaddr':'00000000','events':0,'dispatched':False}
+assert bootstrap['compatibility'] == 'not_established'
+assert bootstrap['syscall'] == {'id':expected_bootstrap['syscall_id'],'name':'SetSyscall'}
+assert bootstrap['cp0'] == {'status':'00000002','cause':'00000020','epc':expected_bootstrap['pc'],'bad_vaddr':'00000000','events':1,'dispatched':False}
 for key in ('handled_calls','cache_syncs','last_service','last_pc','root','heap'):
     assert bootstrap['bootstrap'][key] == expected_bootstrap[key], key
 assert bootstrap['bootstrap']['argc'] == 0
 assert bootstrap['gpr'][28]['low'] == '000000000012a270'
-assert bootstrap['gpr'][29]['low'] == '0000000001ffed30'
+assert bootstrap['gpr'][29]['low'] == expected_bootstrap['stack_pointer']
+assert bootstrap['gpr'][4]['low'] == expected_bootstrap['arg0']
+assert bootstrap['gpr'][5]['low'] == expected_bootstrap['arg1']
+assert bootstrap['timers'] == {'clock':'instruction_lab_1_ee_cycle','ee_cycles':expected_bootstrap['instructions'],'reads':1,'writes':0,'irq_events':0,'counters':[{'index':i,'count':0,'mode':'00000000','target':65535} for i in range(4)]}
+assert bootstrap['intc'] == {'status':'00000000','mask':'00000000'}
+assert any(t['pc']=='00101174' and t['opcode']=='8c421810' and t['fetched'] and t['counted'] for t in bootstrap['trace'])
 assert bootstrap['graphics']['dma_transfers'] == bootstrap['graphics']['pixel_writes'] == 0
 assert len(bootstrap['trace']) == 32 and bootstrap['trace'][-1]['counted']
 assert bootstrap['trace'][-1]['pc'] == expected_bootstrap['pc']
@@ -81,8 +87,12 @@ objdump = dev/'ee/bin/mips64r5900el-ps2-elf-objdump'
 start = int(expected['entry'],16)
 disassembly = subprocess.check_output([str(objdump),'-d','--start-address='+hex(start),'--stop-address='+hex(start+128),str(elf)], text=True)
 (output/'startup-disassembly.txt').write_text(disassembly.replace(str(elf),elf.name))
+stop_pc = int(expected_bootstrap['pc'],16)
+later_disassembly = subprocess.check_output([str(objdump),'-d','--start-address='+hex(0x101170),'--stop-address='+hex(0x1011b0),str(elf)],text=True)
+later_disassembly += subprocess.check_output([str(objdump),'-d','--start-address='+hex(stop_pc-4),'--stop-address='+hex(stop_pc+12),str(elf)],text=True)
+(output/'alarm-disassembly.txt').write_text(later_disassembly.replace(str(elf),elf.name))
 compiler = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-gcc'),'--version'], text=True).splitlines()[0]
-provenance = {'archive':spec['archive'],'archive_sha256_verified':True,'sources':spec['sources'],'compiler':compiler,'elf_sha256':hashlib.sha256(elf.read_bytes()).hexdigest(),'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','raw_first_missing_service':'SetupThread (60)','bootstrap_check':'expected_later_blocker_reproduced','bootstrap_first_missing_device':'T3_MODE read at 10001810','bootstrap_handled_calls':3,'sdk_source_modified':False,'guest_patch_applied':False,'core_pc_or_opcode_patch_applied':False,'execution_profiles':['raw','root_bootstrap_hle']}
+provenance = {'archive':spec['archive'],'archive_sha256_verified':True,'sources':spec['sources'],'compiler':compiler,'elf_sha256':hashlib.sha256(elf.read_bytes()).hexdigest(),'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','raw_first_missing_service':'SetupThread (60)','bootstrap_check':'expected_later_blocker_reproduced','bootstrap_first_missing_service':'SetSyscall (116) in InitAlarm','timer_profile':'instruction_lab_1_ee_cycle','bootstrap_handled_calls':3,'sdk_source_modified':False,'guest_patch_applied':False,'core_pc_or_opcode_patch_applied':False,'execution_profiles':['raw','root_bootstrap_hle']}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','service':'SetupThread','id':60,'pc':observed['pc'],'instructions':observed['instructions']},sort_keys=True))
 print(json.dumps({'bootstrap_check':'expected_later_blocker_reproduced','emulation_status':'blocked','pc':bootstrap['pc'],'fault_address':bootstrap['fault_address'],'instructions':bootstrap['instructions'],'handled_calls':bootstrap['bootstrap']['handled_calls']},sort_keys=True))
