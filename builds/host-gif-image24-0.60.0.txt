@@ -1,0 +1,5 @@
+BREAK PC=00100044 OP=0000000d ADDR=00000000
+Instructions=18 v0=0000000070000005 a0=0000000000000000
+GIF IMAGE24 DMA tags=7 qwords=192 peak=2; GS tags=7 values=74 vertices=15 prim=8 pixels=6017 zwrite=6017 samples=1920 blend=1920 hash=811d17ed zhash=40b429a1 thash=0f8a4665
+GIF IMAGE24 UPLOAD image=112 texels=512 uploads=2 pending=0 rgb=000000
+GIF IMAGE24 SMOKE PASS

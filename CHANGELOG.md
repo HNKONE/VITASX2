@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.60.0 — 2026-11-12
+
+- Add fixed-slot BITBLTBUF DPSM=PSMCT24 host-to-local IMAGE uploads.
+  Consume continuous little-endian RGB triples across row/qword/tag
+  boundaries; preserve each destination high byte. Carry up to two bytes
+  until a complete texel. Validate byte-based header bounds before effects;
+  ignore final padding. Cancel clears only carry, retaining committed RGB.
+  Keep the32-bit upload path,raw32 local copies and selected bounds strict.
+- Include RGB carry in normal/nested DMA staging and CPU/GS reset behavior.
+  TEX0/TEXA cannot reinterpret transfer bytes. Two small cursor fields,
+  no new arrays or counters. Uploaded-texel counts include complete words.
+- LEFT shows gray panels before RGB24 upload and colored panels afterward.
+  Original nested guest:18 instructions,7 DMA tags/192 qwords,7 GIF tags/
+  74 values,15 vertices,8 primitives,6017 color/Z writes,1920 samples/blends.
+  IMAGE112 payloads/512 texels/2 uploads. Hashes811d17ed/40b429a1/0f8a4665.
+- 26 new groups:GIF713/713,CTest70/70 ASan/UBSan. All channel/destination
+  alpha bytes,widths1..64,full4096-texel surface,tail alignments,carry phases,
+  endian/row crossings,every IMAGE chunk1..64,atomic header/busy rejection,
+  cancel/restart,pending UV,views/copies,reset,normal/nested rollback,
+  budgets and negative verifier. Previous TEXA scene remains exact.
+- Incoming physical0.59.0:all1345 groups,17 ELF and boot/IOP/SIF probes
+  pass; photo and hashes agree. EE median242012 us (4.132 guest MIPS),
+  -60 us/-0.025% versus0.58.0,no material speed change in this series.
+  Physical0.60.0 pending;VPK APP_VER06.00,same Title ID. No game boot.
+
+
 ## 0.59.0 — 2026-11-12
 
 - Add selected TEX0 PSMCT24 reads sharing the existing32-bit texture
