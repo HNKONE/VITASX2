@@ -54,7 +54,7 @@ private:
     bool write_register(u8 address,u64 value);
     bool write_packed(unsigned descriptor,u64 low,u64 high);
     void vertex(u64 value,bool skip);
-    void pixel(int x,int y,u32 rgba,u32 z,int u=0,int v=0);
+    void pixel(int x,int y,u32 rgba,u32 z,int u=0,int v=0,unsigned fog=0);
     u32 sample_texture(int u,int v) const; // Raw nonnegative 10.4 coordinates.
     void triangle(int x,int y,u32 z);
     void line(int x,int y,u32 z);
@@ -73,6 +73,7 @@ private:
     u32 first_z_=0,second_z_=0;
     unsigned first_u_=0,first_v_=0; // Raw unsigned 10.4 UV, not integer texels.
     unsigned second_u_=0,second_v_=0;
+    unsigned first_fog_=0,second_fog_=0;
     u64 qwords_=0,tags_=0,packets_=0,writes_=0,vertices_=0,primitives_=0,pixel_writes_=0;
     u64 ad_writes_=0,pre_updates_=0;
     u64 reglist_writes_=0;

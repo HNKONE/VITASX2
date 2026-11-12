@@ -502,3 +502,18 @@ oracles are separately written. No upstream renderer or SIMD routine
 is imported. Logical TW/TH change repeat/clamp sampling, not the existing
 64-stride isolated upload slot or region-address bounds. Incoming 0.51.0
 attachments are summarized, not redistributed; licenses remain unchanged.
+
+
+## Selected GS fog in 0.53.0
+
+PCSX2 revision 82cac38b2af19d593dedfd9ddaa63448e7ec493c informed the
+FOG/FOGCOL layouts and current-vertex attribute handling in
+`pcsx2/GS/GSRegs.h` and `pcsx2/GS/GSState.cpp`. The RGB-only fog stage
+and denominator 256 are consistent with `bin/resources/shaders/opengl/tfx_fs.glsl`
+and `pcsx2/GS/Renderers/SW/GSDrawScanlineCodeGenerator.all.cpp`.
+The bounded scalar implementation, byte-quantized integer lab interpolation,
+strict padding validation, original guest and signed-delta/closed-form
+reference equations are separately written. No upstream renderer,
+shader or SIMD routine is imported. This is not a claim of hardware GS
+subpixel/fog-interpolation accuracy. Existing licenses remain unchanged;
+incoming 0.52.0 attachments are summarized, not redistributed.

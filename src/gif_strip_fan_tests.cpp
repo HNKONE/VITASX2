@@ -92,7 +92,7 @@ bool gif_strip_fan_smoke(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* 
 TestStats gif_strip_fan_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* context,unsigned first_index){
     Restore restore(c);auto d=std::make_shared<GifDma>();TestStats stats;auto check=[&](const char* name,bool ok){++stats.total;stats.passed+=ok;char line[210];std::snprintf(line,sizeof(line),"%s GIF %02u %s",ok ? "PASS":"FAIL",first_index+stats.total,name);emit(context,line);};
     bool modes=true;for(unsigned prim:{4u,5u,12u,13u})for(unsigned wire=0;wire<4;++wire){g->reset();if(!wire)modes &= ad(*g,0,prim);else if(wire<3)modes &= g->push(tag(1,1,wire==1 ? 0:1),0) && g->push(prim,0);else modes &= g->push(tag(1,1,0,true,true,prim),0xf) && g->push(0,0);modes &= g->registers()[0]==prim && !g->pending_vertices();}
-    for(unsigned prim:{4u,5u,12u,13u})for(unsigned flag:{16u,32u,128u,256u,512u,1024u,2048u}){
+    for(unsigned prim:{4u,5u,12u,13u})for(unsigned flag:{16u,128u,256u,512u,1024u,2048u}){
         g->reset();ad(*g,0,prim);vertex(*g,{2,2,0xff0000ff});g->push(tag(),0xe);const auto before=state(*g);
         modes &= !g->push(prim|flag,0) && state(*g)==before;
     }
