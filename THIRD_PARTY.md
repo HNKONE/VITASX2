@@ -599,3 +599,17 @@ separately written. No upstream memory/SIMD routine is imported. TA1 is
 retained but unused; packed24-bit transfers,PSMCT16 and arbitrary shared/
 swizzled VRAM remain excluded. Existing licenses are unchanged;incoming
 0.58.0 attachments are summarized,not redistributed.
+
+
+## Selected packed PSMCT24 uploads in 0.60.0
+
+PCSX2 revision82cac38b2af19d593dedfd9ddaa63448e7ec493c,
+`pcsx2/GS/GSRegs.h` BITBLTBUF DPSM and
+`pcsx2/GS/GSLocalMemoryMultiISA.cpp` WriteImageX PSMCT24 handling informed
+three-byte RGB advancement. `GSLocalMemory.h` WritePixel24 preserves the
+stored high byte. The bounded byte-stream parser,partial-texel cursor,
+strict preflight/abort policy,original guest and independent per-word
+surface references are separately written. No upstream memory/SIMD
+routine is imported. Arbitrary/swizzled GS VRAM,other transfer formats,
+24-bit local copies and readback remain excluded. Existing licenses are
+unchanged;incoming0.59.0 attachments are summarized,not redistributed.

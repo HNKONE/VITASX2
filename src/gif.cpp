@@ -6,6 +6,7 @@ namespace vitasx2 {
 namespace {
 constexpr u64 texture_config=u64(128)|(u64(1)<<14)|(u64(6)<<26)|(u64(6)<<30)|(u64(1)<<35);
 constexpr u64 upload_config=(u64(128)<<32)|(u64(1)<<48);
+constexpr u64 upload24_config=upload_config|(u64(1)<<56);
 constexpr u64 copy_config=upload_config|u64(128)|(u64(1)<<16);
 unsigned texture_axis(int coordinate,unsigned mode,unsigned minimum,unsigned maximum,unsigned size){
     // Bilinear half-texel adjustment can produce a -1 neighbor.
@@ -27,6 +28,7 @@ void GifGs::reset() {
     pixels_.fill(0xff000000);depth_.fill(0);texture_.fill(0);regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
     regs_[6]=texture_config|(u64(1)<<34);regs_[8]=5; // Fixed 64x64 nearest/clamped DECAL slot.
     upload_x_=upload_y_=upload_width_=upload_total_=upload_done_=0;upload_active_=false;
+    upload_partial_bytes_=upload_partial_rgb_=0;
     image_qwords_=uploaded_pixels_=texture_uploads_=texture_samples_=0;first_u_=first_v_=second_u_=second_v_=0;
     texture_copies_=copied_texels_=0;
     regs_[0x4e]=(u64(1)<<32)|2; // Fixed lab ZBP=2, PSMZ32, writes masked.
@@ -47,8 +49,9 @@ bool GifGs::push(u64 low,u64 high) {
         if(format==2){
             // Selected IMAGE headers have only NLOOP/EOP/FLG. NREG/PRE,
             // PRIM and descriptors are not interpreted as register data.
+            const unsigned bytes=(upload_total_-upload_done_)*(regs_[0x50]==upload24_config ? 3u:4u)-upload_partial_bytes_;
             if(loops>max_loops || (low&~((u64(2)<<58)|u64(0xffff))) || high
-                || (loops && (!upload_active_ || loops>(upload_total_-upload_done_+3)/4)))return false;
+                || (loops && (!upload_active_ || loops>(bytes+15)/16)))return false;
             remaining_=loops;nreg_=reg_index_=0;descriptors_=0;format_=2;
             eop_=(low&0x8000)!=0;open_=true;++qwords_;++tags_;
             if(!remaining_ && eop_){++packets_;open_=false;}return true;
@@ -68,13 +71,27 @@ bool GifGs::push(u64 low,u64 high) {
     }
     if(format_==2){
         if(!upload_active_)return false;
-        const unsigned count=std::min(4u,upload_total_-upload_done_);
-        for(unsigned n=0;n<count;++n){
-            const unsigned p=upload_done_+n;
-            const u32 rgba=u32((n<2 ? low:high)>>(32*(n&1)));
-            texture_[(upload_y_+p/upload_width_)*width+upload_x_+p%upload_width_]=rgba;
+        if(regs_[0x50]==upload24_config){
+            const unsigned bytes=std::min(16u,(upload_total_-upload_done_)*3-upload_partial_bytes_);
+            for(unsigned n=0;n<bytes;++n){
+                const u32 byte=u32((n<8 ? low:high)>>(8*(n&7)))&255;
+                upload_partial_rgb_|=byte<<(8*upload_partial_bytes_++);
+                if(upload_partial_bytes_==3){
+                    auto& word=texture_[(upload_y_+upload_done_/upload_width_)*width+upload_x_+upload_done_%upload_width_];
+                    word=(word&0xff000000u)|upload_partial_rgb_;
+                    ++upload_done_;++uploaded_pixels_;upload_partial_bytes_=upload_partial_rgb_=0;
+                }
+            }
+        }else{
+            const unsigned count=std::min(4u,upload_total_-upload_done_);
+            for(unsigned n=0;n<count;++n){
+                const unsigned p=upload_done_+n;
+                const u32 rgba=u32((n<2 ? low:high)>>(32*(n&1)));
+                texture_[(upload_y_+p/upload_width_)*width+upload_x_+p%upload_width_]=rgba;
+            }
+            upload_done_+=count;uploaded_pixels_+=count;
         }
-        upload_done_+=count;uploaded_pixels_+=count;++image_qwords_;++qwords_;--remaining_;
+        ++image_qwords_;++qwords_;--remaining_;
         if(upload_done_==upload_total_){upload_active_=false;++texture_uploads_;}
         if(!remaining_ && eop_){++packets_;open_=false;}return true;
     }
@@ -365,7 +382,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x47:return !(value&~u64(0x7ffff)); // Alpha and selected Z tests.
     case 0x4c:return u32(value)==0x10000;
     case 0x4e:return u32(value)==2 && !(value&~((u64(1)<<32)|u64(2)));
-    case 0x50:return value==upload_config || value==copy_config;
+    case 0x50:return value==upload_config || value==upload24_config || value==copy_config;
     case 0x51:return !(value&~(u64(63)|(u64(63)<<16)|(u64(63)<<32)|(u64(63)<<48)|(u64(3)<<59)));
     case 0x52:return !(value&~0x00000fff00000fffULL) && u32(value)>=1 && u32(value)<=64 && (value>>32)>=1 && (value>>32)<=64;
     case 0x53:return value==0 || value==2 || value==3;
@@ -381,8 +398,8 @@ bool GifGs::write_register(u8 address,u64 value) {
     if(address==0x53 && value==0){
         const unsigned x=unsigned((regs_[0x51]>>32)&63),y=unsigned((regs_[0x51]>>48)&63);
         const unsigned w=u32(regs_[0x52]),h=unsigned(regs_[0x52]>>32);
-        if(regs_[0x50]!=upload_config || u32(regs_[0x51]) || (regs_[0x51]&(u64(3)<<59)) || !w || !h || w>64-x || h>64-y)return false;
-        upload_x_=x;upload_y_=y;upload_width_=w;upload_total_=w*h;upload_done_=0;upload_active_=true;
+        if((regs_[0x50]!=upload_config && regs_[0x50]!=upload24_config) || u32(regs_[0x51]) || (regs_[0x51]&(u64(3)<<59)) || !w || !h || w>64-x || h>64-y)return false;
+        upload_x_=x;upload_y_=y;upload_width_=w;upload_total_=w*h;upload_done_=0;upload_partial_bytes_=upload_partial_rgb_=0;upload_active_=true;
     }
     if(address==0x53 && value==2){
         const u64 pos=regs_[0x51];
@@ -403,7 +420,7 @@ bool GifGs::write_register(u8 address,u64 value) {
         }
         ++texture_copies_;copied_texels_+=u64(w)*h;
     }
-    if(address==0x53 && value==3)upload_active_=false;
+    if(address==0x53 && value==3){upload_active_=false;upload_partial_bytes_=upload_partial_rgb_=0;}
     switch(address) {
     case 0:
         pending_=0;

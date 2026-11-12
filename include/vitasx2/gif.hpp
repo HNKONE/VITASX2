@@ -50,6 +50,8 @@ public:
     u64 texture_copies() const {return texture_copies_;}
     u64 copied_texels() const {return copied_texels_;}
     bool upload_active() const {return upload_active_;}
+    unsigned upload_pending_bytes() const {return upload_partial_bytes_;}
+    u32 upload_pending_rgb() const {return upload_partial_rgb_;}
     unsigned upload_remaining() const {return upload_active_ ? upload_total_-upload_done_:0;}
 private:
     static bool valid_register(u8 address,u64 value);
@@ -84,6 +86,8 @@ private:
     u64 depth_writes_=0;
     unsigned upload_x_=0,upload_y_=0,upload_width_=0,upload_total_=0,upload_done_=0;
     bool upload_active_=false;
+    unsigned upload_partial_bytes_=0;
+    u32 upload_partial_rgb_=0;
     u64 image_qwords_=0,uploaded_pixels_=0,texture_uploads_=0,texture_samples_=0;
     u64 texture_copies_=0,copied_texels_=0;
 };
