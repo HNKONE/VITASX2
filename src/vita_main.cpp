@@ -5,6 +5,7 @@
 #include "vitasx2/gif_diagnostics.hpp"
 #include "vitasx2/gif_dma_diagnostics.hpp"
 #include "vitasx2/elf.hpp"
+#include "vitasx2/graphics_elf.hpp"
 #include "vitasx2/rom.hpp"
 #include "debugScreen.h"
 
@@ -24,7 +25,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.62.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.63.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -43,22 +44,22 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.62.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.63.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
 }
 void controls() {
     line(nullptr, "");
-    line(nullptr, "CROSS: tests  CIRCLE: benchmark  TRIANGLE: seventeen EE ELFs");
+    line(nullptr, "CROSS: optional tests  CIRCLE: benchmark  TRIANGLE: seventeen EE ELFs");
     line(nullptr, "SQUARE: ux0:data/VITASX2/test.elf   START: exit");
     line(nullptr, "L: built-in boot ROM (no BIOS file needed)");
     line(nullptr, "DOWN: IOP ELF/stack/IRQ tests and SIF execution (no BIOS needed)");
     line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
     line(nullptr, "RIGHT: static IOP ELF ux0:data/VITASX2/iop.elf");
-    line(nullptr, "LEFT: GIF PSMCT24 framebuffer demo via nested DMA (software 64x64 lab)");
+    line(nullptr, "LEFT: compiled C homebrew.elf via ELF loader + GIF DMA (64x64 profile)");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.62.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.63.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -113,18 +114,32 @@ void benchmark_suite(vitasx2::Cpu& cpu) {
         double(cpu.instructions)/double(times.front()));
     line(nullptr,text); line(nullptr,"BENCHMARK PASS");
 }
-void run_elf(vitasx2::Cpu& cpu, const char* path) {
-    heading(path);
-    std::string error;
-    if (vitasx2::load_elf_file(cpu, path, error)) {
-        cpu.exception_mode = external_vectors ? vitasx2::ExceptionMode::Vector : vitasx2::ExceptionMode::Stop;
-        line(nullptr, external_vectors ? "General exceptions dispatch to CP0 vector." : "General exceptions stop for diagnostics.");
-        line(nullptr, "ELF loaded. SELECT cancels; limit 1,000,000 instructions.");
-        run(cpu, false);
-    } else {
-        line(nullptr, "ELF REJECTED"); line(nullptr, error.c_str());
-    }
-    controls();
+bool display_graphics(const vitasx2::GifGs& device) {
+    SceDisplayFrameBuf frame{};frame.size=sizeof(frame);
+    constexpr unsigned scale=4,x0=352,y0=160;
+    if(sceDisplayGetFrameBuf(&frame,SCE_DISPLAY_SETBUF_IMMEDIATE)<0 || !frame.base || frame.pixelformat!=0
+        || frame.width<x0+64*scale || frame.height<y0+64*scale || frame.pitch<frame.width)return false;
+    auto* screen=static_cast<vitasx2::u32*>(frame.base);
+    for(unsigned y=0;y<64*scale;++y)for(unsigned x=0;x<64*scale;++x)
+        screen[(y0+y)*frame.pitch+x0+x]=device.pixels()[(y/scale)*64+x/scale];
+    sceDisplayWaitVblankStart();return true;
+}
+void run_elf(vitasx2::Cpu& cpu,const char* path,bool compiled_homebrew=false) {
+    heading(path);std::string error;vitasx2::GraphicsElfSession session(cpu);
+    const auto mode=external_vectors?vitasx2::ExceptionMode::Vector:vitasx2::ExceptionMode::Stop;
+    if(!session.load_file(path,mode,error)){line(nullptr,"ELF REJECTED");line(nullptr,error.c_str());controls();return;}
+    line(nullptr,"External ELF + GIF/DMA loaded; fixed 64x64 GS, no kernel services.");
+    line(nullptr,"SELECT cancels; limit 1,000,000 instructions.");run(cpu,false);
+    const auto& g=*session.gs();const auto& d=*session.dma();char text[250];
+    std::snprintf(text,sizeof(text),"GRAPHICS ELF DMA transfers=%llu qwords=%llu; GS packets=%llu prim=%llu pixels=%llu hash=%08x zhash=%08x",
+        (unsigned long long)d.transfers(),(unsigned long long)d.qwords(),(unsigned long long)g.packets(),(unsigned long long)g.primitives(),(unsigned long long)g.pixel_writes(),g.checksum(),g.depth_checksum());line(nullptr,text);
+    if(compiled_homebrew)line(nullptr,vitasx2::verify_compiled_homebrew(cpu,g,d)?"COMPILED HOMEBREW PASS":"COMPILED HOMEBREW FAIL");
+    else line(nullptr,"GRAPHICS ELF STOP (no compatibility verdict)");
+    if(g.pixel_writes()){
+        if(!display_graphics(g)){line(nullptr,"GRAPHICS DISPLAY FAIL: framebuffer access");controls();return;}
+        line(nullptr,"GRAPHICS DISPLAY READY: external ELF framebuffer");
+        int x=0,y=480;psvDebugScreenSetCoordsXY(&x,&y);line(nullptr,"LEFT: compiled ELF / SQUARE: test.elf / START: exit");
+    }else controls();
 }
 void run_iop_program(vitasx2::IopCpu& iop,vitasx2::u64 limit) {
     using namespace vitasx2;
@@ -144,21 +159,7 @@ void run_iop_elf(const char* path) {
     controls();
 }
 void graphics_demo(vitasx2::Cpu& cpu) {
-    heading("EE nested DMA -> GIF -> PSMCT24 framebuffer software GS (64x64 lab)");
-    auto device=std::make_shared<vitasx2::GifGs>();
-    if(!vitasx2::gif_frame24_smoke(cpu,device,line,nullptr)){controls();return;}
-    SceDisplayFrameBuf frame{};frame.size=sizeof(frame);
-    constexpr unsigned scale=4,x0=352,y0=160;
-    if(sceDisplayGetFrameBuf(&frame,SCE_DISPLAY_SETBUF_IMMEDIATE)<0 || !frame.base || frame.pixelformat!=0
-        || frame.width<x0+64*scale || frame.height<y0+64*scale || frame.pitch<frame.width) {
-        line(nullptr,"GIF DISPLAY FAIL: framebuffer access");controls();return;
-    }
-    auto* screen=static_cast<vitasx2::u32*>(frame.base);
-    for(unsigned y=0;y<64*scale;++y)for(unsigned x=0;x<64*scale;++x)
-        screen[(y0+y)*frame.pitch+x0+x]=device->pixels()[(y/scale)*64+x/scale];
-    sceDisplayWaitVblankStart();line(nullptr,"GIF DISPLAY READY: top PSM32 alpha blend / bottom PSM24 fixed alpha, cyan point");
-    int x=0,y=480;psvDebugScreenSetCoordsXY(&x,&y);
-    line(nullptr,"CROSS: tests / CIRCLE: benchmark / START: exit");
+    run_elf(cpu,"app0:homebrew.elf",true);
 }
 void bundled_suite(vitasx2::Cpu& cpu) {
     using namespace vitasx2;
@@ -233,16 +234,10 @@ int main() {
     sceIoMkdir("ux0:data/VITASX2", 0777);
     log_file = std::fopen(log_path, "w");
     vitasx2::Cpu cpu;
-    heading("Automatic CPU/SIF self-test");
+    heading("Compiled ELF integration milestone");
     device_info();
-    line(nullptr, "Running tests. Individual PASS lines are saved in the log.");
-    const bool passed = vitasx2::self_tests(cpu, test_line, nullptr);
-    const bool iop_passed = vitasx2::iop_self_tests(cpu, test_line, nullptr);
-    const bool sif_passed = vitasx2::sif_self_tests(cpu, test_line, nullptr);
-    const bool gif_passed = vitasx2::gif_self_tests(cpu, test_line, nullptr);
-    const bool dma_passed = vitasx2::gif_dma_self_tests(cpu, test_line, nullptr);
-    if (!passed || !iop_passed || !sif_passed || !gif_passed || !dma_passed) line(nullptr, "A test failed. Keep the log and report it before continuing.");
-    controls();
+    log_only("Full regression suites are automated in CI; CROSS keeps optional on-device diagnostics.");
+    graphics_demo(cpu);
     unsigned previous = 0;
     for (;;) {
         SceCtrlData pad{};

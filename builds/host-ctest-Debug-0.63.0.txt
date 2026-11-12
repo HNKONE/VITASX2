@@ -1,0 +1,160 @@
+Internal ctest changing into directory: /home/runner/work/VITASX2/VITASX2/build-host
+Test project /home/runner/work/VITASX2/VITASX2/build-host
+      Start  1: compiled_homebrew
+ 1/75 Test  #1: compiled_homebrew ................   Passed    0.10 sec
+      Start  2: graphics_elf_file_io
+ 2/75 Test  #2: graphics_elf_file_io .............   Passed    0.33 sec
+      Start  3: ee_selftest
+ 3/75 Test  #3: ee_selftest ......................   Passed    1.99 sec
+      Start  4: benchmark
+ 4/75 Test  #4: benchmark ........................   Passed    1.07 sec
+      Start  5: iop_elf_smoke
+ 5/75 Test  #5: iop_elf_smoke ....................   Passed    0.07 sec
+      Start  6: iop_elf_file_io
+ 6/75 Test  #6: iop_elf_file_io ..................   Passed    0.79 sec
+      Start  7: iop_local_smoke
+ 7/75 Test  #7: iop_local_smoke ..................   Passed    0.07 sec
+      Start  8: iop_merge_smoke
+ 8/75 Test  #8: iop_merge_smoke ..................   Passed    0.07 sec
+      Start  9: iop_selftest
+ 9/75 Test  #9: iop_selftest .....................   Passed    0.32 sec
+      Start 10: gif_dma_selftest
+10/75 Test #10: gif_dma_selftest .................   Passed    0.94 sec
+      Start 11: gif_textured_triangle_smoke
+11/75 Test #11: gif_textured_triangle_smoke ......   Passed    0.07 sec
+      Start 12: gif_textured_line_smoke
+12/75 Test #12: gif_textured_line_smoke ..........   Passed    0.08 sec
+      Start 13: gif_frame24_smoke
+13/75 Test #13: gif_frame24_smoke ................   Passed    0.09 sec
+      Start 14: gif_frame24_selftest
+14/75 Test #14: gif_frame24_selftest .............   Passed    0.88 sec
+      Start 15: gif_copy24_smoke
+15/75 Test #15: gif_copy24_smoke .................   Passed    0.09 sec
+      Start 16: gif_image24_smoke
+16/75 Test #16: gif_image24_smoke ................   Passed    0.09 sec
+      Start 17: gif_texa_smoke
+17/75 Test #17: gif_texa_smoke ...................   Passed    0.09 sec
+      Start 18: gif_direction_smoke
+18/75 Test #18: gif_direction_smoke ..............   Passed    0.08 sec
+      Start 19: gif_copy_smoke
+19/75 Test #19: gif_copy_smoke ...................   Passed    0.08 sec
+      Start 20: gif_prmode_smoke
+20/75 Test #20: gif_prmode_smoke .................   Passed    0.08 sec
+      Start 21: gif_scanmask_smoke
+21/75 Test #21: gif_scanmask_smoke ...............   Passed    0.08 sec
+      Start 22: gif_xyzf_smoke
+22/75 Test #22: gif_xyzf_smoke ...................   Passed    0.07 sec
+      Start 23: gif_fog_smoke
+23/75 Test #23: gif_fog_smoke ....................   Passed    0.09 sec
+      Start 24: gif_size_smoke
+24/75 Test #24: gif_size_smoke ...................   Passed    0.08 sec
+      Start 25: gif_filter_smoke
+25/75 Test #25: gif_filter_smoke .................   Passed    0.08 sec
+      Start 26: gif_uv_smoke
+26/75 Test #26: gif_uv_smoke .....................   Passed    0.07 sec
+      Start 27: gif_address_smoke
+27/75 Test #27: gif_address_smoke ................   Passed    0.08 sec
+      Start 28: gif_tfx_smoke
+28/75 Test #28: gif_tfx_smoke ....................   Passed    0.10 sec
+      Start 29: gif_texture_smoke
+29/75 Test #29: gif_texture_smoke ................   Passed    0.07 sec
+      Start 30: gif_depth_smoke
+30/75 Test #30: gif_depth_smoke ..................   Passed    0.09 sec
+      Start 31: gif_destination_alpha_smoke
+31/75 Test #31: gif_destination_alpha_smoke ......   Passed    0.08 sec
+      Start 32: gif_alpha_test_smoke
+32/75 Test #32: gif_alpha_test_smoke .............   Passed    0.10 sec
+      Start 33: gif_blend_smoke
+33/75 Test #33: gif_blend_smoke ..................   Passed    0.08 sec
+      Start 34: gif_line_smoke
+34/75 Test #34: gif_line_smoke ...................   Passed    0.09 sec
+      Start 35: gif_adc_smoke
+35/75 Test #35: gif_adc_smoke ....................   Passed    0.08 sec
+      Start 36: gif_strip_fan_smoke
+36/75 Test #36: gif_strip_fan_smoke ..............   Passed    0.09 sec
+      Start 37: gif_gouraud_smoke
+37/75 Test #37: gif_gouraud_smoke ................   Passed    0.08 sec
+      Start 38: gif_triangle_smoke
+38/75 Test #38: gif_triangle_smoke ...............   Passed    0.07 sec
+      Start 39: gif_callret_smoke
+39/75 Test #39: gif_callret_smoke ................   Passed    0.08 sec
+      Start 40: gif_chain_smoke
+40/75 Test #40: gif_chain_smoke ..................   Passed    0.08 sec
+      Start 41: gif_dma_smoke
+41/75 Test #41: gif_dma_smoke ....................   Passed    0.07 sec
+      Start 42: gif_selftest
+42/75 Test #42: gif_selftest .....................   Passed   74.46 sec
+      Start 43: gif_reglist_smoke
+43/75 Test #43: gif_reglist_smoke ................   Passed    0.08 sec
+      Start 44: gif_packed_smoke
+44/75 Test #44: gif_packed_smoke .................   Passed    0.08 sec
+      Start 45: gif_smoke
+45/75 Test #45: gif_smoke ........................   Passed    0.09 sec
+      Start 46: sif_selftest
+46/75 Test #46: sif_selftest .....................   Passed    0.42 sec
+      Start 47: sif_smoke
+47/75 Test #47: sif_smoke ........................   Passed    0.07 sec
+      Start 48: sif_runner_smoke
+48/75 Test #48: sif_runner_smoke .................   Passed    0.08 sec
+      Start 49: sif_irq_smoke
+49/75 Test #49: sif_irq_smoke ....................   Passed    0.08 sec
+      Start 50: iop_smoke
+50/75 Test #50: iop_smoke ........................   Passed    0.08 sec
+      Start 51: iop_system_smoke
+51/75 Test #51: iop_system_smoke .................   Passed    0.08 sec
+      Start 52: iop_interrupt_smoke
+52/75 Test #52: iop_interrupt_smoke ..............   Passed    0.06 sec
+      Start 53: iop_boot_smoke
+53/75 Test #53: iop_boot_smoke ...................   Passed    0.09 sec
+      Start 54: iop_boot_file
+54/75 Test #54: iop_boot_file ....................   Passed    0.11 sec
+      Start 55: iop_rom_file_io
+55/75 Test #55: iop_rom_file_io ..................   Passed    0.63 sec
+      Start 56: boot_rom
+56/75 Test #56: boot_rom .........................   Passed    0.08 sec
+      Start 57: boot_file
+57/75 Test #57: boot_file ........................   Passed    0.08 sec
+      Start 58: rom_file_io
+58/75 Test #58: rom_file_io ......................   Passed    0.62 sec
+      Start 59: smoke_elf
+59/75 Test #59: smoke_elf ........................   Passed    0.08 sec
+      Start 60: extended_elf
+60/75 Test #60: extended_elf .....................   Passed    0.09 sec
+      Start 61: system_elf
+61/75 Test #61: system_elf .......................   Passed    0.08 sec
+      Start 62: packed_elf
+62/75 Test #62: packed_elf .......................   Passed    0.07 sec
+      Start 63: accumulator_elf
+63/75 Test #63: accumulator_elf ..................   Passed    0.07 sec
+      Start 64: cop1_elf
+64/75 Test #64: cop1_elf .........................   Passed    0.08 sec
+      Start 65: convert_elf
+65/75 Test #65: convert_elf ......................   Passed    0.07 sec
+      Start 66: arithmetic_elf
+66/75 Test #66: arithmetic_elf ...................   Passed    0.07 sec
+      Start 67: divide_unit_elf
+67/75 Test #67: divide_unit_elf ..................   Passed    0.06 sec
+      Start 68: composed_elf
+68/75 Test #68: composed_elf .....................   Passed    0.07 sec
+      Start 69: horizontal_elf
+69/75 Test #69: horizontal_elf ...................   Passed    0.07 sec
+      Start 70: word_mac_elf
+70/75 Test #70: word_mac_elf .....................   Passed    0.08 sec
+      Start 71: rom_vector_elf
+71/75 Test #71: rom_vector_elf ...................   Passed    0.15 sec
+      Start 72: control_elf
+72/75 Test #72: control_elf ......................   Passed    0.06 sec
+      Start 73: intc_elf
+73/75 Test #73: intc_elf .........................   Passed    0.08 sec
+      Start 74: interrupt_elf
+74/75 Test #74: interrupt_elf ....................   Passed    0.09 sec
+      Start 75: intc_lanes_elf
+75/75 Test #75: intc_lanes_elf ...................   Passed    0.07 sec
+
+100% tests passed, 0 tests failed out of 75
+
+Label Time Summary:
+homebrew       =   0.43 sec*proc (2 tests)
+integration    =   0.43 sec*proc (2 tests)
+
+Total Test time (real) =  87.67 sec

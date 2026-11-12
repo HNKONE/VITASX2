@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.63.0 — 2026-11-12
+
+- Add a reusable external graphics ELF session with isolated GIF/GS and DMA,
+  transactional file loading, caller attachment restoration and image export.
+  Vita SQUARE and host --graphics-elf share this path.
+- Compile original freestanding C/assembly with pinned Zig0.13.0/Clang into
+  a real little-endian MIPS-II O32 ELF. Guest code builds all GIF packets in
+  RAM, submits26 normal DMA transfers and updates three complete tile frames.
+  Startup/LEFT loads that ELF from app0, without host-side packet setup.
+- Add18 file/session integration groups including all24 intermediate row
+  checkpoints, budgets, cancellation, malformed reloads and unsupported code.
+- Automate every configured check in Debug ASan/UBSan and Release, require
+  compiled guest coverage, retain machine-readable reports and verify guest
+  reproducibility. Publish actual VPK through Git only for milestone candidates.
+- Accept physical0.62.0:1420/1420 self-tests PASS,17 bundled ELFs PASS,FRAME24
+  hashes/work match and photo agrees. Full device tests become optional;
+  milestone checks focus on the changed user-facing path.
+
 ## 0.62.0 — 2026-11-12
 
 - Add bounded PSMCT24 FRAME rendering: preserve destination high bytes,

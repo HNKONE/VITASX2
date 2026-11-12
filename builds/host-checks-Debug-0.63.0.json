@@ -1,0 +1,10 @@
+{
+  "compiled_guest_integration": true,
+  "configured": 75,
+  "executed": 75,
+  "failed": [],
+  "missing": [],
+  "profile": "Debug",
+  "skipped": [],
+  "success": true
+}

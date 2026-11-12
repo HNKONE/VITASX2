@@ -1,4 +1,4 @@
-name: Build and test EE Lab
+name: Automatic checks and milestone candidates
 
 on:
   push:
@@ -7,52 +7,125 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  host:
+  settings:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      app_version: ${{ steps.read.outputs.app_version }}
+      publish: ${{ steps.read.outputs.publish }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: read
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          cmake = Path('CMakeLists.txt').read_text()
+          version = re.search(r'project\(VITASX2 VERSION ([0-9.]+)', cmake)[1]
+          app = re.search(r'VERSION ([0-9]{2}\.[0-9]{2}) NAME', cmake)[1]
+          candidate = json.loads(Path('ci/candidate.json').read_text())
+          assert candidate['version'] == version
+          publish = candidate['publish'] is True and os.environ['GITHUB_EVENT_NAME'] == 'push' and os.environ['GITHUB_REF'] == 'refs/heads/'+candidate['branch']
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write(f'version={version}\napp_version={app}\npublish={str(publish).lower()}\n')
+          PY
+
+  guest:
+    needs: settings
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install pinned freestanding C compiler
+        run: python3 -m pip install --target "$RUNNER_TEMP/compiler" ziglang==0.13.0
+      - name: Compile guest twice and check reproducibility
+        shell: bash
+        run: |
+          python3 tools/build_homebrew.py --zig "$RUNNER_TEMP/compiler/ziglang/zig" --output guest/homebrew.elf | tee guest-build.json
+          python3 tools/build_homebrew.py --zig "$RUNNER_TEMP/compiler/ziglang/zig" --output guest/repro/homebrew.elf
+          cmp guest/homebrew.elf guest/repro/homebrew.elf
+          cp guest-build.json guest/manifest.json
+          readelf -h -l guest/homebrew.elf > guest/headers.txt
+          cd guest
+          sha256sum homebrew.elf manifest.json headers.txt > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: VITASX2-guest-${{ github.sha }}
+          path: |
+            guest/homebrew.elf
+            guest/manifest.json
+            guest/headers.txt
+            guest/SHA256SUMS
+          if-no-files-found: error
+
+  host:
+    needs: guest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [Debug, Release]
+        include:
+          - profile: Debug
+            sanitizers: 'ON'
+          - profile: Release
+            sanitizers: 'OFF'
     env:
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Configure with sanitizers
-        run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Debug -DVITASX2_SANITIZERS=ON
-      - name: Build
-        run: cmake --build build-host --parallel 2
-      - name: Test EE, IOP, ROM files, benchmark and ELF
-        shell: bash
+      - name: Download compiled guest from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "VITASX2-guest-$GITHUB_SHA" --dir guest
+      - name: Verify guest checksums
+        working-directory: guest
+        run: sha256sum --check SHA256SUMS
+      - name: Configure
+        run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=${{ matrix.profile }} -DVITASX2_SANITIZERS=${{ matrix.sanitizers }} -DVITASX2_HOMEBREW_ELF="$GITHUB_WORKSPACE/guest/homebrew.elf"
+      - name: Build and run every check
         run: |
-          ctest --test-dir build-host --output-on-failure | tee build-host/ctest-results.txt
-          build-host/vitasx2_host --gif-copy24-selftest | tee build-host/gif-copy24-results.txt
-          build-host/vitasx2_host --gif-copy24-smoke | tee build-host/gif-copy24-smoke.txt
-          build-host/vitasx2_host --gif-frame24-selftest | tee build-host/gif-frame24-results.txt
-          build-host/vitasx2_host --gif-frame24-smoke | tee build-host/gif-frame24-smoke.txt
-          build-host/vitasx2_host --gif-frame24-ppm build-host/gif-frame24.ppm
+          cmake --build build-host --parallel 2
+          python3 tools/ci_checks.py --build build-host --profile ${{ matrix.profile }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: VITASX2-host-tests-${{ github.sha }}
+          name: VITASX2-checks-${{ matrix.profile }}-${{ github.sha }}
           path: |
+            build-host/checks.json
+            build-host/checks.xml
             build-host/ctest-results.txt
-            build-host/gif-copy24-results.txt
-            build-host/gif-copy24-smoke.txt
-            build-host/gif-frame24-results.txt
-            build-host/gif-frame24-smoke.txt
-            build-host/gif-frame24.ppm
+            build-host/homebrew.ppm
             build-host/Testing/Temporary/LastTest.log
           if-no-files-found: warn
           retention-days: 30
 
   vita:
+    needs: [settings, guest]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Download compiled guest from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "VITASX2-guest-$GITHUB_SHA" --dir guest
+      - name: Verify guest checksums
+        working-directory: guest
+        run: sha256sum --check SHA256SUMS
       - name: Install pinned VitaSDK
         shell: bash
         run: |
@@ -63,66 +136,22 @@ jobs:
           tar -xjf "$RUNNER_TEMP/vitasdk.tar.bz2" -C "$RUNNER_TEMP/sdk"
           printf 'VITASDK=%s\n' "$RUNNER_TEMP/sdk/vitasdk" >> "$GITHUB_ENV"
           printf '%s\n' "$RUNNER_TEMP/sdk/vitasdk/bin" >> "$GITHUB_PATH"
-      - name: Configure
-        run: cmake -S . -B build-vita -DVITASX2_VITA=ON -DCMAKE_BUILD_TYPE=Release
-      - name: Build VPK
-        run: cmake --build build-vita --parallel 2
-      - name: Verify VPK metadata and ZIP integrity
-        shell: bash
+      - name: Configure and build VPK
         run: |
-          python3 - <<'PYCODE'
-          import struct
-          import zipfile
-          with zipfile.ZipFile('build-vita/VITASX2.vpk') as z:
-              assert z.testzip() is None, 'VPK ZIP CRC failure'
-              s = z.read('sce_sys/param.sfo')
-              magic, version, keys, data, count = struct.unpack_from('<5I', s)
-              assert magic == 0x46535000, 'Invalid SFO magic'
-              fields = {}
-              for i in range(count):
-                  key, fmt, length, capacity, offset = struct.unpack_from('<HHIII', s, 20 + i * 16)
-                  name = s[keys + key:].split(b'\0', 1)[0].decode()
-                  fields[name] = s[data + offset:data + offset + length].rstrip(b'\0')
-              assert fields['APP_VER'] == b'06.20', fields['APP_VER']
-              assert fields['TITLE_ID'] == b'HNKVITA02', fields['TITLE_ID']
-          print('VPK ZIP CRC, APP_VER 06.20 and TITLE_ID HNKVITA02: PASS')
-          PYCODE
-          cp build-vita/VITASX2.vpk build-vita/VITASX2-0.62.0.vpk
-      - name: Package checksums
-        working-directory: build-vita
-        run: sha256sum VITASX2-0.62.0.vpk iop_smoke.elf iop_boot.rom boot.rom smoke.elf extended.elf system.elf packed.elf accumulator.elf cop1.elf convert.elf arithmetic.elf divide_unit.elf composed.elf horizontal.elf word_mac.elf rom_vector.elf control.elf intc.elf interrupt.elf intc_lanes.elf > SHA256SUMS
+          cmake -S . -B build-vita -DVITASX2_VITA=ON -DCMAKE_BUILD_TYPE=Release -DVITASX2_HOMEBREW_ELF="$GITHUB_WORKSPACE/guest/homebrew.elf"
+          cmake --build build-vita --parallel 2
+      - name: Verify package, metadata and bundled guest
+        run: python3 tools/package_vpk.py --vpk build-vita/VITASX2.vpk --guest guest/homebrew.elf --output package --version ${{ needs.settings.outputs.version }} --app-version ${{ needs.settings.outputs.app_version }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: VITASX2-0.62.0-${{ github.sha }}
-          path: |
-            build-vita/VITASX2-0.62.0.vpk
-            build-vita/iop_boot.rom
-            build-vita/iop_smoke.elf
-            build-vita/boot.rom
-            build-vita/smoke.elf
-            build-vita/extended.elf
-            build-vita/system.elf
-            build-vita/packed.elf
-            build-vita/accumulator.elf
-            build-vita/cop1.elf
-            build-vita/convert.elf
-            build-vita/arithmetic.elf
-            build-vita/divide_unit.elf
-            build-vita/composed.elf
-            build-vita/horizontal.elf
-            build-vita/word_mac.elf
-            build-vita/rom_vector.elf
-            build-vita/control.elf
-            build-vita/intc.elf
-            build-vita/interrupt.elf
-            build-vita/intc_lanes.elf
-            build-vita/SHA256SUMS
+          name: VITASX2-package-${{ github.sha }}
+          path: package/
           if-no-files-found: error
           retention-days: 30
 
   publish:
-    needs: [host, vita]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/gs-frame24-0.62.0'
+    needs: [settings, host, vita]
+    if: needs.settings.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -134,66 +163,25 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: true
-      - name: Download packages from this successful build
+      - name: Download verified artifacts from this run
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "VITASX2-package-$GITHUB_SHA" --dir "$RUNNER_TEMP/package"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "VITASX2-checks-Debug-$GITHUB_SHA" --dir "$RUNNER_TEMP/debug"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "VITASX2-checks-Release-$GITHUB_SHA" --dir "$RUNNER_TEMP/release"
+      - name: Prepare verified milestone files
+        run: python3 tools/publish_candidate.py --package "$RUNNER_TEMP/package" --debug "$RUNNER_TEMP/debug" --release "$RUNNER_TEMP/release"
+      - name: Commit milestone VPK through Git
+        env:
+          VERSION: ${{ needs.settings.outputs.version }}
         shell: bash
         run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "VITASX2-0.62.0-$GITHUB_SHA" --dir "$RUNNER_TEMP/package"
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "VITASX2-host-tests-$GITHUB_SHA" --dir "$RUNNER_TEMP/host"
-      - name: Recheck package and prepare binary, logs and preview
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP/package"
-          sha256sum --check SHA256SUMS
-          python3 - <<'PY'
-          import hashlib, os, shutil, struct, zipfile, zlib
-          from pathlib import Path
-          package = Path('VITASX2-0.62.0.vpk')
-          with zipfile.ZipFile(package) as z:
-              assert z.testzip() is None, 'VPK ZIP CRC failure'
-              assert len(z.read('eboot.bin')) > 0, 'Missing executable'
-              s = z.read('sce_sys/param.sfo')
-              magic, version, keys, data, count = struct.unpack_from('<5I', s)
-              assert magic == 0x46535000
-              fields = {}
-              for i in range(count):
-                  key, fmt, length, capacity, offset = struct.unpack_from('<HHIII', s, 20 + i * 16)
-                  name = s[keys + key:].split(b'\0', 1)[0].decode()
-                  fields[name] = s[data + offset:data + offset + length].rstrip(b'\0')
-              assert fields['APP_VER'] == b'06.20'
-              assert fields['TITLE_ID'] == b'HNKVITA02'
-          workspace = Path(os.environ['GITHUB_WORKSPACE'])
-          builds = workspace / 'builds'
-          shutil.copyfile(package, builds / package.name)
-          digest = hashlib.sha256(package.read_bytes()).hexdigest()
-          sums = builds / 'SHA256SUMS'
-          lines = [line for line in sums.read_text().splitlines() if not line.split() or line.split()[-1] != package.name]
-          lines.append(f'{digest}  {package.name}')
-          sums.write_text('\n'.join(lines) + '\n')
-          host = Path(os.environ['RUNNER_TEMP']) / 'host'
-          for source, target in [('ctest-results.txt', 'host-ctest-0.62.0.txt'), ('gif-frame24-results.txt', 'host-frame24-0.62.0.txt'), ('gif-frame24-smoke.txt', 'host-gif-frame24-0.62.0.txt')]:
-              shutil.copyfile(host / source, builds / target)
-          # Deterministic PNG from the tested native PPM, using only stdlib.
-          header, dimensions, maximum, rgb = (host / 'gif-frame24.ppm').read_bytes().split(b'\n', 3)
-          assert (header, dimensions, maximum, len(rgb)) == (b'P6', b'64 64', b'255', 64*64*3)
-          def chunk(kind, payload):
-              return struct.pack('>I', len(payload)) + kind + payload + struct.pack('>I', zlib.crc32(kind+payload) & 0xffffffff)
-          scan = b''.join(b'\0'+rgb[row*192:(row+1)*192] for row in range(64))
-          png = b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', struct.pack('>2I5B', 64,64,8,2,0,0,0))+chunk(b'IDAT', zlib.compress(scan,9))+chunk(b'IEND',b'')
-          (workspace / 'assets' / 'gif-frame24-0.62.0.png').write_bytes(png)
-          report = builds / 'validation-0.62.0.md'
-          with report.open('a') as f:
-              f.write(f"\nCI publication: source `{os.environ['GITHUB_SHA']}`, [run {os.environ['GITHUB_RUN_ID']}](https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}). Host and Vita jobs passed. VPK SHA-256 `{digest}`; {package.stat().st_size} bytes. ZIP CRC, APP_VER 06.20, TITLE_ID HNKVITA02 and artifact checksums PASS. Physical testing remains pending.\n")
-          print(f'Validated VPK SHA256={digest}; bytes={package.stat().st_size}')
-          PY
-      - name: Publish the actual VPK through Git
-        shell: bash
-        run: |
-          git fetch origin refs/heads/codex/gs-frame24-0.62.0
+          target=$(python3 -c 'import json; print(json.load(open("ci/candidate.json"))["branch"])')
+          git fetch origin "refs/heads/$target"
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f -- builds/VITASX2-0.62.0.vpk builds/SHA256SUMS builds/validation-0.62.0.md builds/host-ctest-0.62.0.txt builds/host-frame24-0.62.0.txt builds/host-gif-frame24-0.62.0.txt assets/gif-frame24-0.62.0.png
-          git commit -m '0.62.0: publish tested VPK, checksums and CI results'
-          git push origin HEAD:refs/heads/codex/gs-frame24-0.62.0
+          git add -f -- "builds/VITASX2-$VERSION.vpk" "builds/homebrew-$VERSION.elf" builds/SHA256SUMS "builds/validation-$VERSION.md" "builds/host-checks-Debug-$VERSION.json" "builds/host-checks-Release-$VERSION.json" "builds/host-ctest-Debug-$VERSION.txt" "builds/host-ctest-Release-$VERSION.txt" "builds/host-homebrew-Debug-$VERSION.txt" "builds/host-homebrew-Release-$VERSION.txt" "assets/homebrew-$VERSION.png"
+          git commit -m "$VERSION: publish milestone VPK and automatic check results"
+          git push origin "HEAD:refs/heads/$target"
