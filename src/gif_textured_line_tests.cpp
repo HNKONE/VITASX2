@@ -154,8 +154,8 @@ TestStats gif_textured_line_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit em
         modes &= g->registers()[0]==prim;
     }}
     check("Textured point/list-line/line-strip PRIM flags accept A+D/PACKED/REGLIST/PRE with optional line IIP/ABE",modes);
-    bool strict=true;for(u64 bad:{u64(0x10),u64(0x11),u64(0x12),u64(0x100),u64(0x101),u64(0x102),u64(0x118),u64(0x130),u64(0x191),u64(0x312),u64(0x511),u64(0x117)}){g->reset();g->push(tag(),0xe);const auto before=state(*g);strict &= !g->push(bad,0) && state(*g)==before && g->push(0x111,0);}
-    check("STQ, IIP point, missing TME, fog/AA/context/FIX and reserved textured kinds remain rejected",strict);
+    bool strict=true;for(u64 bad:{u64(0x10),u64(0x11),u64(0x12),u64(0x100),u64(0x101),u64(0x102),u64(0x118),u64(0x530),u64(0x191),u64(0x312),u64(0x511),u64(0x117)}){g->reset();g->push(tag(),0xe);const auto before=state(*g);strict &= !g->push(bad,0) && state(*g)==before && g->push(0x111,0);}
+    check("STQ, IIP point, missing TME, AA/context/FIX and reserved textured kinds remain rejected",strict);
     bool wires=true;for(bool linear:{false,true})for(unsigned wire=0;wire<3;++wire){setup(*g,0x110,linear);if(!wire)wires &= vertex(*g,6,7,17,31,0x89abcdef);else if(wire==1)wires &= g->push(tag(1,2,0),0x53) && g->push(17|(u64(31)<<32),0) && g->push(96|(u64(112)<<32),0x89abcdef);else wires &= g->push(tag(1,2,1),0x53) && g->push(uv(17,31),xyz(6,7,0x89abcdef));
         wires &= g->pixels()[7*64+6]==sample_ref(17,31,linear) && g->depth()[7*64+6]==0x89abcdef && g->texture_samples()==1 && g->vertices()==1 && g->primitives()==1 && !g->pending_vertices();}
     check("A+D/PACKED/REGLIST points use current fractional UV directly and write their own full-width Z",wires);

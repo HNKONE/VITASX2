@@ -101,7 +101,7 @@ TestStats gif_line_tests(Cpu& c,const std::shared_ptr<GifGs>& g,Emit emit,void* 
     Restore restore(c);auto d=std::make_shared<GifDma>();TestStats stats;auto check=[&](const char* name,bool ok){++stats.total;stats.passed+=ok;char line[210];std::snprintf(line,sizeof(line),"%s GIF %02u %s",ok ? "PASS":"FAIL",first_index+stats.total,name);emit(context,line);};
     auto fresh=[&](unsigned prim=1){g->reset();return ad(*g,0,prim) && ad(*g,1,color(0xffffffff));};
     bool modes=true;for(unsigned prim:{1u,2u,9u,10u})for(unsigned wire=0;wire<4;++wire){g->reset();if(!wire)modes &= ad(*g,0,prim);else if(wire<3)modes &= g->push(tag(1,1,wire==1 ? 0:1),0) && g->push(prim,0);else modes &= g->push(tag(1,1,0,true,true,prim),0xf) && g->push(0,0);modes &= g->registers()[0]==prim;}
-    for(unsigned prim:{1u,2u,9u,10u})for(unsigned flag:{16u,32u,128u,256u,512u,1024u,2048u}){fresh(prim);g->push(tag(),0xe);auto before=state(*g);modes &= !g->push(prim|flag,0) && state(*g)==before;}
+    for(unsigned prim:{1u,2u,9u,10u})for(unsigned flag:{16u,128u,256u,512u,1024u,2048u}){fresh(prim);g->push(tag(),0xe);auto before=state(*g);modes &= !g->push(prim|flag,0) && state(*g)==before;}
     check("Flat/IIP line list/strip PRIM works on all wire paths and rejects unsupported flags",modes);
 
     fresh();bool pairs=kick(*g,2,2) && g->pending_vertices()==1 && !g->primitives() && kick(*g,10,2) && !g->pending_vertices() && g->primitives()==1 && g->pixel_writes()==8;

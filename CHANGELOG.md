@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.53.0 — 2026-11-12
+
+- Add selected GS fog: PRIM.FGE, A+D/REGLIST/PACKED FOG and A+D FOGCOL.
+  Cache vertex F through triangle/line assembly, winding and suppressed
+  strip/fan kicks. Points use current F; flat sprites use completing F;
+  lines/triangles floor their independent affine F. Post-TFX RGB uses
+  denominator 256 and retains alpha before existing fragment stages.
+- LEFT draws four textured fog levels and a two-triangle fog gradient.
+  Original nested DMA guest: 18 instructions, 7 DMA tags/121 quadwords,
+  5 GIF tags/53 values, 17 vertices, 8 primitives, 6401 color/Z writes,
+  2304 samples. Full surfaces: aecf76a5/53a26aa1/bef5cd25.
+- 24 new groups: GIF545/545, CTest63/63 ASan/UBSan. Wire/padding and
+  primitive matrices, 65536 independent RGB samples, TFX/TCC, AFAIL,
+  blend/DATE, pending/reset state, ADC continuation, REGLIST and whole
+  nested DMA transactions, step/budgets, damaged verifiers and prior scene.
+  Update previous unsupported-flag tests now that FGE is supported.
+- Incoming physical 0.52.0: all1179 groups, 17 ELF, boot/IOP/SIF and
+  size scene PASS. Photo and all scene hashes agree. Median242364 us
+  (4.126 guest MIPS), +25 us/+0.010% versus 0.51.0; no material change.
+  Physical 0.53.0 execution pending; VPK metadata05.30, Title ID retained.
+
 ## 0.52.0 — 2026-11-11
 
 - Accept TEX0 TW/TH independently in 0..6: 49 logical sizes, including
