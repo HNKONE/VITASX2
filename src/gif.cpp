@@ -8,6 +8,7 @@ constexpr u64 texture_config=u64(128)|(u64(1)<<14)|(u64(6)<<26)|(u64(6)<<30)|(u6
 constexpr u64 upload_config=(u64(128)<<32)|(u64(1)<<48);
 constexpr u64 upload24_config=upload_config|(u64(1)<<56);
 constexpr u64 copy_config=upload_config|u64(128)|(u64(1)<<16);
+constexpr u64 copy24_config=copy_config|(u64(1)<<24)|(u64(1)<<56);
 unsigned texture_axis(int coordinate,unsigned mode,unsigned minimum,unsigned maximum,unsigned size){
     // Bilinear half-texel adjustment can produce a -1 neighbor.
     const unsigned c=unsigned(coordinate);
@@ -382,7 +383,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x47:return !(value&~u64(0x7ffff)); // Alpha and selected Z tests.
     case 0x4c:return u32(value)==0x10000;
     case 0x4e:return u32(value)==2 && !(value&~((u64(1)<<32)|u64(2)));
-    case 0x50:return value==upload_config || value==upload24_config || value==copy_config;
+    case 0x50:return value==upload_config || value==upload24_config || value==copy_config || value==copy24_config;
     case 0x51:return !(value&~(u64(63)|(u64(63)<<16)|(u64(63)<<32)|(u64(63)<<48)|(u64(3)<<59)));
     case 0x52:return !(value&~0x00000fff00000fffULL) && u32(value)>=1 && u32(value)<=64 && (value>>32)>=1 && (value>>32)<=64;
     case 0x53:return value==0 || value==2 || value==3;
@@ -405,7 +406,7 @@ bool GifGs::write_register(u8 address,u64 value) {
         const u64 pos=regs_[0x51];
         const unsigned sx=unsigned(pos&63),sy=unsigned((pos>>16)&63),dx=unsigned((pos>>32)&63),dy=unsigned((pos>>48)&63);
         const unsigned w=u32(regs_[0x52]),h=unsigned(regs_[0x52]>>32);
-        if(regs_[0x50]!=copy_config || !w || !h || w>64-sx || w>64-dx || h>64-sy || h>64-dy)return false;
+        if((regs_[0x50]!=copy_config && regs_[0x50]!=copy24_config) || !w || !h || w>64-sx || w>64-dx || h>64-sy || h>64-dy)return false;
         const bool overlap=sx<dx+w && dx<sx+w && sy<dy+h && dy<sy+h;
         // Match the selected PCSX2 direction normalization: overlapping
         // moves reverse an axis only toward a larger destination coordinate.
@@ -416,7 +417,9 @@ bool GifGs::write_register(u8 address,u64 value) {
         if(overlap && ((dy>sy && !reverse_y) || (dy==sy && dx>sx && !reverse_x)))return false;
         for(unsigned y=0;y<h;++y)for(unsigned x=0;x<w;++x){
             const unsigned yy=reverse_y ? h-1-y:y,xx=reverse_x ? w-1-x:x;
-            texture_[(dy+yy)*width+dx+xx]=texture_[(sy+yy)*width+sx+xx];
+            auto& destination=texture_[(dy+yy)*width+dx+xx];
+            const u32 source=texture_[(sy+yy)*width+sx+xx];
+            destination=regs_[0x50]==copy24_config ? (destination&0xff000000u)|(source&0xffffffu):source;
         }
         ++texture_copies_;copied_texels_+=u64(w)*h;
     }

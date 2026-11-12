@@ -613,3 +613,17 @@ surface references are separately written. No upstream memory/SIMD
 routine is imported. Arbitrary/swizzled GS VRAM,other transfer formats,
 24-bit local copies and readback remain excluded. Existing licenses are
 unchanged;incoming0.59.0 attachments are summarized,not redistributed.
+
+
+## Selected local PSMCT24 copies in 0.61.0
+
+PCSX2 revision82cac38b2af19d593dedfd9ddaa63448e7ec493c,
+`pcsx2/GS/GSState.cpp` Move24-bit copy mask and
+`pcsx2/GS/GSLocalMemory.h` WritePixel24 informed RGB-only writes with
+preserved destination high bytes. The scalar strict matching-format
+extension,original guest and immutable-source/destination-alpha oracles
+are separately written. Existing direction normalization/traversal-safe
+policy is retained; full GS page-buffer hazards,mixed formats and shared/
+swizzled VRAM remain excluded. No upstream memory/SIMD routine is imported.
+Existing licenses are unchanged;incoming0.60.0 attachments are summarized,
+not redistributed.

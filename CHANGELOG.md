@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.61.0 — 2026-11-12
+
+- Add matching SPSM/DPSM=PSMCT24 local copies within the fixed BP128/BW1
+  slot. Transfer source RGB while preserving every destination high byte,
+  including safe directed overlap. Keep full bounds preflight,direction
+  normalization and unsafe-traversal rejection. Mixed32/24 formats remain
+  strict. No new arrays,state fields or counters; raw32 copies stay exact.
+- Preserve IMAGE/carry,pending UV,CPU/GS reset and whole DMA staging rules.
+  TEX0/TEXA do not select the transfer format. Independent frozen-source
+  references retain destination alpha rather than copying source alpha.
+- LEFT seeds quadrant alpha32/64/128/192,uploads packed RGB24,then makes
+  three tile copies and two overlapping RGB shifts. Upper nearest32-bit
+  view precedes overlap; lower bilinear24-bit view uses TA0=128 afterward.
+  Guest:18 instructions,7 DMA tags/364 qwords,11 GIF tags/50 values,
+  7 vertices,4 primitives,6561 color/Z writes,2464 samples/blends,
+  5 copies/2560 texels. IMAGE304/1280/2. Hashes e11870a0/2cc96ba1/1c22baf5.
+- 25 new groups:GIF738/738,CTest71/71 ASan/UBSan. All4096 format pairs,
+  source/destination alpha bytes,4160 horizontal+4160 vertical cases,
+  2D overlap/flags,bounds,retry,mixed copy chains,partial IMAGE24,pending
+  geometry,all geometry/filters/both views,reset,normal/nested rollback,
+  budgets and verifier damage. Previous RGB24 IMAGE scene remains exact.
+- Incoming physical0.60.0:all1371 groups,17 ELF and boot/IOP/SIF probes
+  pass; photo,hashes and zero RGB carry agree. EE median241954 us
+  (4.133 guest MIPS),-58 us/-0.024% versus0.59.0,no material speed change.
+  Physical0.61.0 pending;VPK APP_VER06.10,same Title ID. No game boot.
+
+
 ## 0.60.0 — 2026-11-12
 
 - Add fixed-slot BITBLTBUF DPSM=PSMCT24 host-to-local IMAGE uploads.
