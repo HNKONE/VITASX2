@@ -3,6 +3,10 @@
 #include "vitasx2/diagnostics.hpp"
 #include "vitasx2/gif.hpp"
 namespace vitasx2 {
+TestStats gif_frame24_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context,unsigned first_index);
+bool prepare_gif_frame24_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,const std::shared_ptr<GifDma>& dma);
+bool verify_gif_frame24_smoke(const Cpu& cpu,const GifGs& device,const GifDma& dma);
+bool gif_frame24_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context);
 TestStats gif_copy24_tests(Cpu& cpu,const std::shared_ptr<GifGs>& device,Emit emit,void* context,unsigned first_index);
 bool prepare_gif_copy24_smoke(Cpu& cpu,const std::shared_ptr<GifGs>& device,const std::shared_ptr<GifDma>& dma);
 bool verify_gif_copy24_smoke(const Cpu& cpu,const GifGs& device,const GifDma& dma);

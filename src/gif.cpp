@@ -185,6 +185,10 @@ void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v,unsigned fog) {
     // SCANMSK tests target-space Y after XYOFFSET, before any fragment work.
     const unsigned scan=unsigned(regs_[0x22]);
     if((scan&2) && (unsigned(y)&1)==(scan&1))return;
+    const bool frame24=(regs_[0x4c]&(u64(1)<<24))!=0;
+    // PCSX2's PS2-tested profile: DATE on a 24-bit target rejects the
+    // draw for either DATM, including Z writes. The retained byte is not alpha.
+    if(frame24 && (regs_[0x47]&0x4000))return;
     if(regs_[0]&0x10){
         const u32 texel=sample_texture(u,v);
         const unsigned tfx=unsigned((regs_[6]>>35)&3),va=rgba>>24,ta=texel>>24;
@@ -217,6 +221,7 @@ void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v,unsigned fog) {
         rgba=shaded;
     }
     u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
+    if(frame24)mask|=0xff000000u;
     const u64 test=regs_[0x47];
     bool color_write=true,depth_write=(test&0x10000) && !(regs_[0x4e]&(u64(1)<<32));
     // PSMCT32 DATE compares the previous framebuffer alpha MSB. AFAIL
@@ -259,7 +264,7 @@ void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v,unsigned fog) {
     if((regs_[0]&0x40) && (!regs_[0x49] || (rgba&0x80000000u))){
         const u64 alpha=regs_[0x42];
         const unsigned a=unsigned(alpha&3),b=unsigned((alpha>>2)&3),c=unsigned((alpha>>4)&3),d=unsigned((alpha>>6)&3);
-        const int factor=c==0 ? int(rgba>>24):c==1 ? int(target>>24):int((alpha>>32)&255);
+        const int factor=c==0 ? int(rgba>>24):c==1 ? (frame24 ? 128:int(target>>24)):int((alpha>>32)&255);
         u32 result=rgba&0xff000000u; // GS color blending does not blend alpha.
         for(unsigned shift=0;shift<24;shift+=8){
             const int input[]={int((rgba>>shift)&255),int((target>>shift)&255),0};
@@ -381,7 +386,7 @@ bool GifGs::valid_register(u8 address,u64 value) {
     case 0x42:return !(value&~0x000000ff000000ffULL) && (value&3)!=3 && ((value>>2)&3)!=3 && ((value>>4)&3)!=3 && ((value>>6)&3)!=3;
     case 0x46:case 0x49:case 0x4a:return value<=1;
     case 0x47:return !(value&~u64(0x7ffff)); // Alpha and selected Z tests.
-    case 0x4c:return u32(value)==0x10000;
+    case 0x4c:return (u32(value)&~(1u<<24))==0x10000; // FBP0/BW1, PSMCT32 or PSMCT24.
     case 0x4e:return u32(value)==2 && !(value&~((u64(1)<<32)|u64(2)));
     case 0x50:return value==upload_config || value==upload24_config || value==copy_config || value==copy24_config;
     case 0x51:return !(value&~(u64(63)|(u64(63)<<16)|(u64(63)<<32)|(u64(63)<<48)|(u64(3)<<59)));

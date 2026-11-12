@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.62.0 — 2026-11-12
+
+- Add bounded PSMCT24 FRAME rendering: preserve destination high bytes,
+  combine FBMSK, use destination-alpha factor128, and reject DATE draws
+  according to PCSX2’s PS2-tested profile. Keep source ATST/PABE and
+  independent color/depth routing. Other framebuffer formats remain unsupported.
+- Add24 test groups (GIF762),an original nested EE/DMA scene with independent
+  full-surface verification,and host smoke/self-test/PPM commands. Vita LEFT
+  displays upper PSMCT32 and lower PSMCT24 tiles plus a cyan point.
+- Record the incoming physical0.61.0 result:1396/1396 self-tests PASS,
+  COPY24 hashes and work counts match;median4.131 guest MIPS.
+- Build and verify the actual0.62.0 VPK in Actions after host/Vita checks;
+  publish the binary,checksum,preview and CI logs through Git into builds.
+
 ## 0.61.0 — 2026-11-12
 
 - Add matching SPSM/DPSM=PSMCT24 local copies within the fixed BP128/BW1
