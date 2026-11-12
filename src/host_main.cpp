@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/diagnostics.hpp"
 #include "vitasx2/elf.hpp"
+#include "vitasx2/graphics_elf.hpp"
 #include "vitasx2/rom.hpp"
 #include "vitasx2/iop_diagnostics.hpp"
 #include "vitasx2/sif_diagnostics.hpp"
@@ -41,6 +42,19 @@ int main(int argc, char** argv) {
     using namespace vitasx2;
     Cpu cpu;
     if (!cpu.ready()) { std::fputs("EE RAM allocation failed\n", stderr); return 1; }
+    if(argc>1 && (!std::strcmp(argv[1],"--graphics-elf") || !std::strcmp(argv[1],"--homebrew-check"))) {
+        const bool check=!std::strcmp(argv[1],"--homebrew-check");
+        if(argc<3 || argc>4){std::fputs("Usage: vitasx2_host --graphics-elf|--homebrew-check FILE [OUTPUT.ppm]\n",stderr);return 1;}
+        GraphicsElfSession session(cpu);std::string error;
+        if(!session.load_file(argv[2],ExceptionMode::Stop,error)){std::fprintf(stderr,"GRAPHICS ELF REJECTED: %s\n",error.c_str());return 1;}
+        std::printf("GRAPHICS ELF entry=%08x; fixed 64x64 GS, synchronous GIF DMA; no kernel services\n",cpu.pc);
+        cpu.run(1000000);report_cpu(cpu,print_line,nullptr);
+        const auto& g=*session.gs();const auto& d=*session.dma();
+        std::printf("GRAPHICS ELF DMA transfers=%llu qwords=%llu; GS packets=%llu prim=%llu pixels=%llu hash=%08x zhash=%08x\n",(unsigned long long)d.transfers(),(unsigned long long)d.qwords(),(unsigned long long)g.packets(),(unsigned long long)g.primitives(),(unsigned long long)g.pixel_writes(),g.checksum(),g.depth_checksum());
+        if(argc==4&&!write_graphics_ppm(g,argv[3],error)){std::fprintf(stderr,"IMAGE ERROR: %s\n",error.c_str());return 1;}
+        if(check){const bool ok=verify_compiled_homebrew(cpu,g,d);std::puts(ok?"COMPILED HOMEBREW PASS":"COMPILED HOMEBREW FAIL");return ok?0:1;}
+        std::puts("GRAPHICS ELF STOP (no compatibility verdict)");return cpu.stop==Stop::Break?0:1;
+    }
     if(argc==2 && !std::strcmp(argv[1],"--gif-frame24-selftest")){auto g=std::make_shared<GifGs>();auto s=gif_frame24_tests(cpu,g,print_line,nullptr,738);return s.total==24 && s.passed==s.total ? 0:1;}
     if(argc==2 && !std::strcmp(argv[1],"--gif-copy24-selftest")){auto g=std::make_shared<GifGs>();auto s=gif_copy24_tests(cpu,g,print_line,nullptr,713);return s.total==25 && s.passed==s.total ? 0:1;}
     if(argc==2 && !std::strcmp(argv[1],"--gif-image24-selftest")){auto g=std::make_shared<GifGs>();auto s=gif_image24_tests(cpu,g,print_line,nullptr,687);return s.total==26 && s.passed==s.total ? 0:1;}

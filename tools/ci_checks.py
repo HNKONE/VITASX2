@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Run every configured CTest and require compiled-guest integration coverage."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+p = argparse.ArgumentParser()
+p.add_argument('--build', required=True)
+p.add_argument('--ctest', default='ctest')
+p.add_argument('--profile', required=True)
+a = p.parse_args()
+build = Path(a.build).resolve()
+configured = json.loads(subprocess.check_output([a.ctest, '--test-dir', str(build), '--show-only=json-v1'], text=True))
+expected = {t['name'] for t in configured['tests']}
+required = {'compiled_homebrew', 'graphics_elf_file_io', 'ee_selftest', 'iop_selftest', 'sif_selftest', 'gif_selftest', 'gif_dma_selftest'}
+if not required <= expected:
+    raise SystemExit('Required integration tests are not configured: ' + ', '.join(sorted(required-expected)))
+with (build/'ctest-results.txt').open('w') as log:
+    child = subprocess.Popen([a.ctest, '--test-dir', str(build), '--output-on-failure', '--test-output-size-passed', '1000000', '--test-output-size-failed', '1000000', '--output-junit', 'checks.xml'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in child.stdout:
+        log.write(line); sys.stdout.write(line); sys.stdout.flush()
+    result = child.wait()
+root = ET.parse(build/'checks.xml').getroot()
+cases = root.findall('.//testcase')
+observed = {c.attrib['name'] for c in cases}
+failed = [c.attrib['name'] for c in cases if c.find('failure') is not None or c.find('error') is not None]
+skipped = [c.attrib['name'] for c in cases if c.find('skipped') is not None]
+ok = result == 0 and expected == observed and not failed and not skipped and len(cases) == len(expected)
+report = {'profile': a.profile, 'success': ok, 'configured': len(expected), 'executed': len(cases), 'failed': failed, 'skipped': skipped, 'missing': sorted(expected-observed), 'compiled_guest_integration': required <= observed}
+(build/'checks.json').write_text(json.dumps(report, indent=2, sort_keys=True)+'\n')
+print(json.dumps(report, sort_keys=True))
+raise SystemExit(0 if ok else 1)

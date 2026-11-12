@@ -1,0 +1,6 @@
+{
+  "version": "0.63.0",
+  "branch": "codex/milestone-homebrew-0.63.0",
+  "publish": true,
+  "milestone": "Compiled external EE ELF -> guest-built packets -> GIF DMA -> displayed framebuffer"
+}

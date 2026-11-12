@@ -77,3 +77,7 @@ This is still a64x64 diagnostic lab without BIOS/game boot,shared GS
 VRAM,other framebuffer formats or hardware raster precision.
 
 CI publication: source `2fc93d839d10a8a7f28c7ab0094b49a0633bd84d`, [run 43240548647](https://github.com/HNKONE/VITASX2/actions/runs/43240548647). Host and Vita jobs passed. VPK SHA-256 `9295598ad9e0cf9dcefb595dc4c4bf9f588aafb13bdccbdf9c4d9bb4b0839b04`; 1015057 bytes. ZIP CRC, APP_VER 06.20, TITLE_ID HNKVITA02 and artifact checksums PASS. Physical testing remains pending.
+
+## Physical 0.62.0 acceptance — 2026-11-12
+
+Incoming test-0.62.0.log confirms EE370/370,IOP168/168,SIF64/64,GIF762/762,DMA56/56 and17 bundled EE ELFs PASS (1420 self-test groups). FRAME24 color41ebfad5/depthcc7ee821 and all work counts match. The photo agrees with the upper variable-brightness tiles,lower equal RGB and cyan point. The physical check is accepted;the earlier pending statements above describe the state at publication. Median benchmark242224 us,range242040..242316 us;no material speed change is established. Subsequent development uses automated checks and milestone-only device delivery.
