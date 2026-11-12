@@ -47,6 +47,8 @@ public:
     u64 uploaded_pixels() const {return uploaded_pixels_;}
     u64 texture_uploads() const {return texture_uploads_;}
     u64 texture_samples() const {return texture_samples_;}
+    u64 texture_copies() const {return texture_copies_;}
+    u64 copied_texels() const {return copied_texels_;}
     bool upload_active() const {return upload_active_;}
     unsigned upload_remaining() const {return upload_active_ ? upload_total_-upload_done_:0;}
 private:
@@ -83,5 +85,6 @@ private:
     unsigned upload_x_=0,upload_y_=0,upload_width_=0,upload_total_=0,upload_done_=0;
     bool upload_active_=false;
     u64 image_qwords_=0,uploaded_pixels_=0,texture_uploads_=0,texture_samples_=0;
+    u64 texture_copies_=0,copied_texels_=0;
 };
 } // namespace vitasx2

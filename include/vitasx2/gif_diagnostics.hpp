@@ -100,4 +100,8 @@ TestStats gif_prmode_tests(Cpu&,const std::shared_ptr<GifGs>&,Emit,void*,unsigne
 bool prepare_gif_prmode_smoke(Cpu&,const std::shared_ptr<GifGs>&,const std::shared_ptr<GifDma>&);
 bool verify_gif_prmode_smoke(const Cpu&,const GifGs&,const GifDma&);
 bool gif_prmode_smoke(Cpu&,const std::shared_ptr<GifGs>&,Emit,void*);
+TestStats gif_copy_tests(Cpu&,const std::shared_ptr<GifGs>&,Emit,void*,unsigned);
+bool prepare_gif_copy_smoke(Cpu&,const std::shared_ptr<GifGs>&,const std::shared_ptr<GifDma>&);
+bool verify_gif_copy_smoke(const Cpu&,const GifGs&,const GifDma&);
+bool gif_copy_smoke(Cpu&,const std::shared_ptr<GifGs>&,Emit,void*);
 } // namespace vitasx2

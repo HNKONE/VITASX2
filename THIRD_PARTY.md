@@ -558,3 +558,16 @@ history,original guest and independent/equivalence tests are separately
 written. No upstream renderer or SIMD code is imported. Existing licenses
 are unchanged. Incoming0.55.0 attachments are summarized,not redistributed;
 this remains integer lab rasterization rather than full GS precision.
+
+
+## Selected local texture copy in 0.57.0
+
+PCSX2 revision82cac38b2af19d593dedfd9ddaa63448e7ec493c,
+`pcsx2/GS/GSRegs.h` BITBLTBUF/TRXPOS layouts and
+`pcsx2/GS/GSState.cpp` GIFRegHandlerTRXDIR/Move informed XDIR=2 source/
+destination rectangle handling. The scalar bounded copy,strict fixed
+slot/format/disjoint-or-identical policy,counters,original guest and
+independent reference are separately written. No upstream GS memory
+implementation,renderer or SIMD routine is imported. Overlap/directions
+and arbitrary shared/swizzled VRAM remain unsupported. Existing licenses
+are unchanged;incoming0.56.0 attachments are summarized,not redistributed.
