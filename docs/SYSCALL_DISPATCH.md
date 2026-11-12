@@ -1,3 +1,6 @@
+Historical 0.67.0 baseline; the INTC12 blocker below is resolved by
+[0.68.0 INTC12_DISPATCH](INTC12_DISPATCH.md).
+
 # 0.67.0 development: guest syscall handlers
 
 This stage extends the explicitly enabled root bootstrap HLE profile. It

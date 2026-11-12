@@ -9,6 +9,7 @@ class BootstrapKernel {
 public:
     static constexpr u32 context_bytes=0x2a0,argument_bytes=324;
     static constexpr u32 return_pc=0x1fff0000,return_opcode=(0x67c0du<<6)|0x0cu;
+    static constexpr u32 interrupt_return_pc=0x1fff0010,interrupt_return_opcode=(0x68c0du<<6)|0x0cu;
     static constexpr unsigned syscall_slots=256,max_depth=4;
     struct Root {
         bool active=false;
@@ -17,6 +18,7 @@ public:
     struct Heap {bool active=false;u32 begin=0,end=0;};
     bool set_arguments(const std::vector<std::string>& args,std::string& error);
     bool call(Cpu& cpu,u32 instruction_pc,bool delay);
+    bool interrupt(Cpu& cpu);
     const Root& root() const {return root_;}
     const Heap& heap() const {return heap_;}
     const ElfImage& image() const {return image_;}
@@ -33,6 +35,11 @@ public:
     u64 returns() const {return returns_;}
     unsigned depth() const {return depth_;}
     unsigned peak_depth() const {return peak_depth_;}
+    u32 intc12_handler() const {return intc12_handler_;}
+    u64 interrupt_updates() const {return interrupt_updates_;}
+    u64 interrupts() const {return interrupts_;}
+    u64 interrupt_returns() const {return interrupt_returns_;}
+    bool interrupt_active() const {return interrupt_active_;}
 private:
     friend class GraphicsElfSession;
     void set_image(ElfImage image){image_=std::move(image);}
@@ -41,6 +48,7 @@ private:
     bool callback_address(u32 address) const;
     bool enter(Cpu& cpu,u32 service,u32 at);
     bool leave(Cpu& cpu,bool delay);
+    bool leave_interrupt(Cpu& cpu,bool delay);
     struct Frame {
         std::array<Gpr,32> gpr{};
         Gpr hi{},lo{};
@@ -49,7 +57,10 @@ private:
         ExceptionState exception{};
         u64 exceptions=0;
         u32 pc=0,next_pc=0,sa=0,fcr31=0,fpu_acc=0,config=0,service=0,at=0;
+        bool delay=false;
     };
+    static void capture(Frame& frame,const Cpu& cpu);
+    static void restore(const Frame& frame,Cpu& cpu);
     ElfImage image_{};
     Root root_{};
     Heap heap_{};
@@ -61,5 +72,10 @@ private:
     std::array<Frame,max_depth> frames_{};
     unsigned depth_=0,peak_depth_=0;
     u64 table_updates_=0,dispatches_=0,returns_=0;
+    Frame interrupt_frame_{};
+    u32 intc12_handler_=0;
+    unsigned interrupt_depth_=0;
+    bool interrupt_active_=false;
+    u64 interrupt_updates_=0,interrupts_=0,interrupt_returns_=0;
 };
 } // namespace vitasx2

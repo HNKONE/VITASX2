@@ -45,6 +45,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert (report['bootstrap'] is not None)==bootstrap
         assert (report['timers'] is not None)==bootstrap
         assert (report['syscall_dispatch'] is not None)==bootstrap
+        assert (report['intc12_dispatch'] is not None)==bootstrap
         if bootstrap:assert report['timers']['ee_cycles']==report['instructions']
         assert len(report['gpr'])==32 and len(report['trace'])<=32
         assert all(len(r['low'])==len(r['high'])==16 for r in report['gpr'])
@@ -103,6 +104,16 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert r['gpr'][9]['low']=='00000000019f034c' and r['timers']['reads']==0
     r=run([0x3c081fff,0x00004825,0xad090000,13],bootstrap=True)
     assert r['stop']=='address_or_device_access' and r['fault_address']=='1fff0000'
+    r=run([0x3c081fff,0x35080010,0x01000008,0],bootstrap=True)
+    assert r['stop']=='kernel_syscall' and r['pc']=='1fff0010'
+    assert r['trace'][-1]['opcode']=='01a3034c' and r['trace'][-1]['counted']
+    assert r['intc12_dispatch']=={'handler':'00000000','updates':0,'calls':0,'returns':0,'active':False,'return_pc':'1fff0010'}
+    r=run([0x3c081fff,0x8d090010,13],bootstrap=True,expected=0)
+    assert r['gpr'][9]['low']=='0000000001a3034c'
+    r=run([0x3c081fff,0xad000010,13],bootstrap=True)
+    assert r['stop']=='address_or_device_access' and r['fault_address']=='1fff0010'
+    r=run([0x3c081fff,0x35080010,0x01000008,0])
+    assert r['stop']=='address_or_device_access' and r['trace'][-1]['fetched'] is False
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()
