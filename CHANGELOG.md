@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.54.0 — 2026-11-12
+
+- Add A+D/PACKED/REGLIST XYZF2 and XYZF3. Decode XY, unsigned 24-bit Z
+  and eight-bit F before the existing vertex path. Both variants update
+  shared coordinate/FOG latches; XYZF3 and PACKED ADC suppress only drawing.
+  Existing XYZ2/3 retains full-width Z and current F. Strict padding and
+  integer XY rules remain, with atomic REGLIST and whole DMA transactions.
+- LEFT sends fog panels through A+D XYZF, continues a pending triangle via
+  PACKED XYZF and finishes with mixed REGLIST XYZF Z24 max/XYZ2 Z32 max
+  points. 18 instructions, 7 DMA tags/112 quadwords, 5 GIF tags/45 values,
+  18 vertices, 9 primitives, 6402 color/Z writes, 2304 texture samples.
+  Independent surfaces: a7413485/73776e98/bef5cd25.
+- 23 new groups: GIF568/568, CTest64/64 ASan/UBSan. All F bytes/Z boundary
+  and wire combinations, all PACKED padding bits, coordinate/fractional
+  rules, primitive/texture/filter matrices, suppressed continuation,
+  mixed legacy attributes, REGLIST/reset/scissor/alpha/Z, normal/nested
+  DMA rollback/retry, budgets, corrupted verifier and previous fog scene.
+- Incoming physical0.53.0: all1203 groups, 17 ELF and boot/IOP/SIF probes
+  pass. Photo and scene hashes agree. EE median242237 us (4.128 guest
+  MIPS), -127 us/-0.052% versus0.52.0, no material speed change.
+  Physical0.54.0 execution pending; VPK APP_VER05.40, same Title ID.
+
 ## 0.53.0 — 2026-11-12
 
 - Add selected GS fog: PRIM.FGE, A+D/REGLIST/PACKED FOG and A+D FOGCOL.

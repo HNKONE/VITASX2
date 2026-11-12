@@ -517,3 +517,17 @@ reference equations are separately written. No upstream renderer,
 shader or SIMD routine is imported. This is not a claim of hardware GS
 subpixel/fog-interpolation accuracy. Existing licenses remain unchanged;
 incoming 0.52.0 attachments are summarized, not redistributed.
+
+
+## Selected XYZF vertices in 0.54.0
+
+PCSX2 revision 82cac38b2af19d593dedfd9ddaa63448e7ec493c,
+`pcsx2/GS/GSRegs.h` XYZF/GIFPackedXYZF2 layouts and
+`pcsx2/GS/GSState.cpp` GIFRegHandlerXYZF2/GIFPackedRegHandlerXYZF2
+informed the normalization of 24-bit Z and eight-bit F, including
+suppressed kicks. The scalar strict decoder, common-latch integration,
+original mixed-wire guest and reference/equivalence tests are separately
+written. No upstream renderer, SIMD code or additional assets are
+imported. Existing licenses remain unchanged. This retains integer lab
+rasterization rather than claiming full hardware GS precision. Incoming
+0.53.0 attachments are summarized rather than redistributed.
