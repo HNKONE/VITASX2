@@ -84,7 +84,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- builds/VITASX2-0.61.0.vpk builds/SHA256SUMS
+          git add -f -- builds/VITASX2-0.61.0.vpk builds/SHA256SUMS
           if git diff --cached --quiet; then
             echo 'Validated VPK is already published.'
             exit 0
