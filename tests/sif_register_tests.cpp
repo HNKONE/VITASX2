@@ -26,10 +26,15 @@ int sdk_peer(const char* file,const char* output){
     // CMDINIT through decoded stores. No host write to the shared mailbox.
     program(i,{0x3c081d00,0x3c090001,0x35298000,0xad090010,0x3c090002,0xad090030,13});
     const bool peer=i.run(100)==Stop::Break&&i.instructions==7&&!i.exception_count&&c.sif()->smcom()==0x18000&&c.sif()->smflg()==0x20000;
+    const auto checkpoint=qualify_elf(c,104);
+    const std::string cache_report=std::string(output)+".cache.json";
+    if(!write_qualification(c,*session.gs(),*session.dma(),checkpoint,cache_report.c_str(),error))return 2;
+    const bool cache=c.stop==Stop::Budget&&c.instructions==50104&&c.pc==0x107a1c&&c.code==0xbd180000&&!c.exception_count
+        &&checkpoint.count&&checkpoint.trace[checkpoint.count-1].pc==0x107a18&&checkpoint.trace[checkpoint.count-1].opcode==0xbd180000&&checkpoint.trace[checkpoint.count-1].counted;
     const auto q=qualify_elf(c,10000);
     if(!write_qualification(c,*session.gs(),*session.dma(),q,output,error))return 2;
     std::printf("SDK_SIF_PEER {\"iop_instructions\":%llu,\"iop_exceptions\":%llu,\"ee_instructions\":%llu,\"ee_pc\":\"%08x\",\"ee_opcode\":\"%08x\",\"ee_stop\":\"%s\"}\n",(unsigned long long)i.instructions,(unsigned long long)i.exception_count,(unsigned long long)c.instructions,c.fault_pc,c.code,qualification_stop(c));
-    return peer&&c.stop==Stop::Unsupported&&c.fault_pc==0x107a18&&c.code==0xbd180000&&!c.exception_count&&session.kernel()->sif_system()[0]==0x18000&&session.kernel()->sif_system()[1]==0x124f40&&session.kernel()->sif_writes()==2?0:1;
+    return peer&&cache&&c.stop==Stop::Exception&&c.fault_pc==0x108e64&&c.code==12&&c.instructions==50122&&c.GPR.r[3].UL[0]==119&&c.cp0.cause==0x20&&c.exception_count==1&&session.kernel()->sif_system()[0]==0x18000&&session.kernel()->sif_system()[1]==0x124f40&&session.kernel()->sif_writes()==2?0:1;
 }
 }
 int main(int argc,char** argv){

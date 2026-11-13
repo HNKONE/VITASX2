@@ -180,13 +180,25 @@ assert peer_run.returncode==0, peer_run.stdout+peer_run.stderr
 peer_summary = json.loads(next(line[len('SDK_SIF_PEER '):] for line in peer_run.stdout.splitlines() if line.startswith('SDK_SIF_PEER ')))
 assert peer_summary['iop_instructions']==7 and peer_summary['iop_exceptions']==0
 peer = json.loads(peer_report.read_text())
+cache_checkpoint = json.loads(Path(str(peer_report)+'.cache.json').read_text())
+for key,value in spec['expected_cache_hit'].items():
+    assert cache_checkpoint[key]==value, ('cache',key,cache_checkpoint[key],value)
+cache_pc=symbols['sceSifWriteBackDCache']+0x38
+assert int(cache_checkpoint['pc'],16)==cache_pc+4
+assert struct.unpack('<I',image_bytes(cache_pc,4))[0]==0xbd180000
+assert cache_checkpoint['trace'][-1] == {'pc':f'{cache_pc:08x}','opcode':'bd180000','v1':0,'delay':False,'fetched':True,'counted':True}
+assert cache_checkpoint['syscall'] is None and cache_checkpoint['cp0']['events']==0
 for key,value in spec['expected_sif_peer'].items():
     assert peer[key]==value, ('peer',key,peer[key],value)
-assert int(peer['pc'],16)==symbols['sceSifWriteBackDCache']+0x38
-assert struct.unpack('<I',image_bytes(int(peer['pc'],16),4))[0]==0xbd180000
+assert int(peer['entry'],16)==cache_pc+4
+assert int(peer['pc'],16)==symbols['sceSifSetDma']+4
+assert struct.unpack('<2I',image_bytes(symbols['sceSifSetDma'],8))==(0x24030077,12)
+assert peer['trace'][-1] == {'pc':peer['pc'],'opcode':'0000000c','v1':119,'delay':False,'fetched':True,'counted':True}
 assert int(peer['sif_registers']['system'][1],16)==symbols['_sif_cmd_data']
-assert peer['syscall'] is None and peer['graphics']['dma_transfers']==peer['graphics']['pixel_writes']==0
+assert peer['syscall']=={'id':119,'name':'sceSifSetDma'}
+assert peer['graphics']['dma_transfers']==peer['graphics']['pixel_writes']==0
 provenance['sif_registers'] = bootstrap['sif_registers']
+provenance['coherent_cache_hit'] = {'checkpoint':spec['expected_cache_hit'],'last_instruction':cache_checkpoint['trace'][-1],'profile':'coherent_memory_no_cache_lines'}
 provenance['decoded_iop_register_peer'] = {'summary':peer_summary,'ee_state':spec['expected_sif_peer'],'scope':'original register fixture, no IOP runtime or DMA producer'}
 provenance['dmac_dispatch'] = bootstrap['dmac_dispatch']
 provenance['sif0_dma'] = bootstrap['sif0_dma']

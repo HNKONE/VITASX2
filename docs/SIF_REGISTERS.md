@@ -1,5 +1,8 @@
 # 0.76.0: SIF register services and a decoded IOP peer
 
+The historical CACHE stop below is advanced in [0.77.0](EE_CACHE_HIT.md):
+coherent hit maintenance now reaches the genuine sceSifSetDma syscall.
+
 The bootstrap implements `sceSifSetReg`(121) and `sceSifGetReg`(122).
 Physical EE/IOP mailboxes and the kernel's three software registers are separate
 state. All begin at zero in a fresh bootstrap process; no IOP-ready flag,

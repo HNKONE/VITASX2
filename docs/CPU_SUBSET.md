@@ -394,3 +394,11 @@ revision `8253ca6ca3508347b09bae31112be734214127b6`:
 These references guide a limited standalone implementation. They do not establish
 complete hardware accuracy or game compatibility. The EE lab lacks an integrated IOP/VU system and running devices,
 DMA, graphics, audio, TLB, caches, privilege checks, other CPU interrupt sources, timing and JIT.
+
+
+## Data-cache hit maintenance in 0.77.0
+
+CACHE major opcode 0x2f selects DHWBIN (rt=18), DHIN (1a) and DHWOIN (1c)
+with no data/MMIO transaction in this coherent lab. Other modes remain
+unsupported. No cache lines, TLB, privilege or hardware timing model is added.
+See [the selected contract and SDK checkpoints](EE_CACHE_HIT.md).

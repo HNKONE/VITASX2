@@ -115,6 +115,8 @@ jobs:
           path: |
             build-host/sdk-qualification/qualification.json
             build-host/sdk-qualification/bootstrap-qualification.json
+            build-host/sdk-qualification/sif-peer-qualification.json
+            build-host/sdk-qualification/sif-peer-qualification.json.cache.json
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt
             build-host/sdk-qualification/alarm-disassembly.txt

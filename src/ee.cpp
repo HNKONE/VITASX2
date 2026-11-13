@@ -858,6 +858,13 @@ bool Cpu::step() {
         case 0x18: checked_arithmetic(rt, GPR.r[rs].UD[0], u64(s64(s16(code))), true, false, at); break;
         case 0x19: ops::DADDIU(*this); break;
         case 0x1c: mmi_instruction(at); break;
+        case 0x2f:
+            // Coherent lab memory has no dirty/resident cache lines. Only the
+            // EE data-cache hit maintenance family is selected here. Do not
+            // route the effective address through RAM/MMIO load/store paths.
+            // Tag/data/index operations remain visibly unsupported.
+            if (rt != 0x18 && rt != 0x1a && rt != 0x1c) unsupported();
+            break;
         case 0x33: ops::PREF(*this); break;
         default:
             if (!memory_instruction(op, at)) {

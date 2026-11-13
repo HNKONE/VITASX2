@@ -1,6 +1,6 @@
 {
-  "version": "0.76.0",
-  "branch": "codex/sif-registers-0.76.0",
+  "version": "0.77.0",
+  "branch": "codex/cache-hit-0.77.0",
   "publish": false,
-  "milestone": "Development: bound SIF register services and decoded EE/IOP handshake; unchanged SDK waits for real CMDINIT and reaches CACHE after a decoded IOP peer response"
+  "milestone": "Development: coherent EE data-cache hit maintenance; unchanged SDK with decoded register peer passes CACHE and stops at sceSifSetDma (119) before main"
 }
