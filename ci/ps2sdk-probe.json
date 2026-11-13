@@ -1297,5 +1297,71 @@
     "retry_attempts": 192,
     "retry_hash": "c8aba1b7",
     "wait_semaphore": 20
+  },
+  "expected_fileio": {
+    "server": "0001b000",
+    "arguments": "0001c000",
+    "bind_instructions": 258,
+    "bound_return": 60656,
+    "waiting": [
+      62884,
+      63465,
+      64009
+    ],
+    "returned": [
+      63026,
+      63619,
+      64151
+    ],
+    "after": [
+      63465,
+      64009,
+      64209
+    ],
+    "iop_instructions": [
+      527,
+      812,
+      1021
+    ],
+    "ids": [
+      4,
+      5,
+      6
+    ],
+    "operations": [
+      0,
+      2,
+      1
+    ],
+    "sizes": [
+      272,
+      16,
+      4
+    ],
+    "qwords": [
+      7,
+      11,
+      7
+    ],
+    "results": [
+      -2,
+      0,
+      -9
+    ],
+    "hashes": [
+      "82a82d10",
+      "5cf9451a",
+      "df6d49a9"
+    ],
+    "argument_sources": [
+      "01ffeb70",
+      "01ffec60",
+      "01ffec80"
+    ],
+    "stop": "address_or_device_access",
+    "pc": "00100fe0",
+    "opcode": "fe021000",
+    "fault_address": "12001000",
+    "instructions": 64209
   }
 }

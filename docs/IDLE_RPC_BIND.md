@@ -1,5 +1,9 @@
 # All-waiting DMAC callbacks and absent-server RPC — 0.82.0
 
+This absent-server regression remains unchanged in0.83.0. A separately
+selected [empty-rom0 FileIO endpoint](EMPTY_ROM_FILEIO.md) now handles
+the boot-time OPEN/READ/CLOSE path. Native IOP OS execution remains pending.
+
 The core can now service a selected owned DMAC completion while every HLE
 thread is waiting. The unchanged pinned PS2SDK Hello World receives an
 actual absent-server RPC END, wakes through its own `iSignalSema`, and
