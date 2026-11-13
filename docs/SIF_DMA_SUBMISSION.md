@@ -1,5 +1,8 @@
 # 0.78.0: bounded SIF DMA submission and explicit IOP delivery
 
+The historical RAM-alias stop below advances in [0.79.0](EE_RAM_ALIASES.md),
+which sends the actual RPC initialization request and observes its reply wait.
+
 The bootstrap implements `sceSifSetDma`(119), `sceSifDmaStat`(118), and the
 exact interrupt forms -119/-118. Successful submission returns a positive
 process-local transfer handle backed by owned payload bytes. A pending handle

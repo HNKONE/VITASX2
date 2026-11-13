@@ -440,18 +440,18 @@
     }
   },
   "expected_sif_peer": {
-    "stop": "address_or_device_access",
-    "entry": "00108e68",
-    "pc": "00105fd0",
-    "opcode": "8c430010",
-    "instructions": 50155,
-    "attempts": 33,
-    "fault_address": "20123f10",
+    "stop": "instruction_limit",
+    "entry": "00105fd4",
+    "pc": "00107e48",
+    "opcode": "00042080",
+    "instructions": 60122,
+    "attempts": 9967,
+    "fault_address": "00000000",
     "sif_registers": {
       "bound": true,
-      "reads": 1418,
+      "reads": 1419,
       "writes": 2,
-      "last_register": "80000001",
+      "last_register": "80000002",
       "system": [
         "00018000",
         "00124f40",
@@ -515,12 +515,12 @@
       "profile": "bounded_submission_lab",
       "bound": true,
       "capacity": 8,
-      "queued": 1,
-      "next_id": 2,
+      "queued": 2,
+      "next_id": 3,
       "last_completed": 0,
-      "submissions": 1,
+      "submissions": 2,
       "completions": 0,
-      "submitted_bytes": 32,
+      "submitted_bytes": 48,
       "delivered_bytes": 0,
       "status_queries": 0,
       "batches": [
@@ -535,6 +535,21 @@
               "destination": "00018000",
               "size": 20,
               "bytes": 32,
+              "attributes": "00000044"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "logical_bytes": 16,
+          "payload_bytes": 16,
+          "hash": "c613dac6",
+          "transfers": [
+            {
+              "source": "00123f40",
+              "destination": "00018000",
+              "size": 16,
+              "bytes": 16,
               "attributes": "00000044"
             }
           ]
@@ -819,13 +834,133 @@
     }
   },
   "expected_sif_delivered": {
-    "stop": "address_or_device_access",
+    "stop": "instruction_limit",
+    "entry": "00105fd4",
+    "pc": "00107e48",
+    "opcode": "00042080",
+    "instructions": 60122,
+    "attempts": 9967,
+    "fault_address": "00000000",
+    "sif_registers": {
+      "bound": true,
+      "reads": 1419,
+      "writes": 2,
+      "last_register": "80000002",
+      "system": [
+        "00018000",
+        "00124f40",
+        "00000000"
+      ],
+      "mscom": "00000000",
+      "smcom": "00018000",
+      "msflag": "00000000",
+      "smflag": "00020000",
+      "control": "00000000",
+      "iop_request_pending": false
+    },
+    "sif0_dma": {
+      "profile": "bounded_packet_lab",
+      "chcr": "00000184",
+      "madr": "00000000",
+      "qwc": 0,
+      "armed": true,
+      "reads": 1,
+      "writes": 1,
+      "starts": 1,
+      "stops": 0,
+      "packets": 0,
+      "tags": 0,
+      "qwords": 0,
+      "dmac_control": "00000000",
+      "dmac_status": "00200000",
+      "native_irq_routed": true
+    },
+    "dmac_dispatch": {
+      "capacity": 32,
+      "updates": 1,
+      "mask_changes": 1,
+      "irqs": 0,
+      "irq_returns": 0,
+      "callback_calls": 0,
+      "callback_returns": 0,
+      "active": false,
+      "channel": "ffffffff",
+      "pending": "00000000",
+      "handlers": [
+        {
+          "id": 1,
+          "channel": 5,
+          "address": "001087e0",
+          "arg": "00125020",
+          "gp": "0012a270"
+        }
+      ]
+    },
+    "cp0": {
+      "status": "00000010",
+      "cause": "00000000",
+      "epc": "00000000",
+      "bad_vaddr": "00000000",
+      "events": 0,
+      "dispatched": false
+    },
+    "syscall": null,
+    "sif1_dma": {
+      "profile": "bounded_submission_lab",
+      "bound": true,
+      "capacity": 8,
+      "queued": 1,
+      "next_id": 3,
+      "last_completed": 1,
+      "submissions": 2,
+      "completions": 1,
+      "submitted_bytes": 48,
+      "delivered_bytes": 32,
+      "status_queries": 0,
+      "batches": [
+        {
+          "id": 2,
+          "logical_bytes": 16,
+          "payload_bytes": 16,
+          "hash": "c613dac6",
+          "transfers": [
+            {
+              "source": "00123f40",
+              "destination": "00018000",
+              "size": 16,
+              "bytes": 16,
+              "attributes": "00000044"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expected_sif_receipt": {
+    "id": 1,
+    "payload_bytes": 32,
+    "interrupt_requests": 1,
+    "iop_instructions": 19,
+    "iop_exceptions": 0,
+    "words": [
+      "00000014",
+      "00000000",
+      "80000002",
+      "00000000",
+      "20125200",
+      "00000000",
+      "00000001",
+      "00000000"
+    ]
+  },
+  "expected_alias_checkpoint": {
+    "stop": "instruction_limit",
     "entry": "00108e68",
-    "pc": "00105fd0",
+    "pc": "00105fd4",
     "opcode": "8c430010",
     "instructions": 50155,
     "attempts": 33,
-    "fault_address": "20123f10",
+    "fault_address": "00000000",
     "sif_registers": {
       "bound": true,
       "reads": 1418,
@@ -894,32 +1029,227 @@
       "profile": "bounded_submission_lab",
       "bound": true,
       "capacity": 8,
-      "queued": 0,
+      "queued": 1,
       "next_id": 2,
-      "last_completed": 1,
+      "last_completed": 0,
       "submissions": 1,
-      "completions": 1,
+      "completions": 0,
       "submitted_bytes": 32,
-      "delivered_bytes": 32,
+      "delivered_bytes": 0,
+      "status_queries": 0,
+      "batches": [
+        {
+          "id": 1,
+          "logical_bytes": 20,
+          "payload_bytes": 32,
+          "hash": "b3c480ba",
+          "transfers": [
+            {
+              "source": "00124f80",
+              "destination": "00018000",
+              "size": 20,
+              "bytes": 32,
+              "attributes": "00000044"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expected_rpc_delivered": {
+    "stop": "instruction_limit",
+    "entry": "00105fd4",
+    "pc": "00107e48",
+    "opcode": "00042080",
+    "instructions": 60122,
+    "attempts": 9967,
+    "fault_address": "00000000",
+    "sif_registers": {
+      "bound": true,
+      "reads": 1419,
+      "writes": 2,
+      "last_register": "80000002",
+      "system": [
+        "00018000",
+        "00124f40",
+        "00000000"
+      ],
+      "mscom": "00000000",
+      "smcom": "00018000",
+      "msflag": "00000000",
+      "smflag": "00020000",
+      "control": "00000000",
+      "iop_request_pending": false
+    },
+    "sif0_dma": {
+      "profile": "bounded_packet_lab",
+      "chcr": "00000184",
+      "madr": "00000000",
+      "qwc": 0,
+      "armed": true,
+      "reads": 1,
+      "writes": 1,
+      "starts": 1,
+      "stops": 0,
+      "packets": 0,
+      "tags": 0,
+      "qwords": 0,
+      "dmac_control": "00000000",
+      "dmac_status": "00200000",
+      "native_irq_routed": true
+    },
+    "dmac_dispatch": {
+      "capacity": 32,
+      "updates": 1,
+      "mask_changes": 1,
+      "irqs": 0,
+      "irq_returns": 0,
+      "callback_calls": 0,
+      "callback_returns": 0,
+      "active": false,
+      "channel": "ffffffff",
+      "pending": "00000000",
+      "handlers": [
+        {
+          "id": 1,
+          "channel": 5,
+          "address": "001087e0",
+          "arg": "00125020",
+          "gp": "0012a270"
+        }
+      ]
+    },
+    "cp0": {
+      "status": "00000010",
+      "cause": "00000000",
+      "epc": "00000000",
+      "bad_vaddr": "00000000",
+      "events": 0,
+      "dispatched": false
+    },
+    "syscall": null,
+    "sif1_dma": {
+      "profile": "bounded_submission_lab",
+      "bound": true,
+      "capacity": 8,
+      "queued": 0,
+      "next_id": 3,
+      "last_completed": 2,
+      "submissions": 2,
+      "completions": 2,
+      "submitted_bytes": 48,
+      "delivered_bytes": 48,
       "status_queries": 0,
       "batches": []
     }
   },
-  "expected_sif_receipt": {
-    "id": 1,
-    "payload_bytes": 32,
+  "expected_rpc_waiting": {
+    "stop": "instruction_limit",
+    "entry": "00107e48",
+    "pc": "00107e48",
+    "opcode": "00042080",
+    "instructions": 61122,
+    "attempts": 1000,
+    "fault_address": "00000000",
+    "sif_registers": {
+      "bound": true,
+      "reads": 1419,
+      "writes": 2,
+      "last_register": "80000002",
+      "system": [
+        "00018000",
+        "00124f40",
+        "00000000"
+      ],
+      "mscom": "00000000",
+      "smcom": "00018000",
+      "msflag": "00000000",
+      "smflag": "00020000",
+      "control": "00000000",
+      "iop_request_pending": false
+    },
+    "sif0_dma": {
+      "profile": "bounded_packet_lab",
+      "chcr": "00000184",
+      "madr": "00000000",
+      "qwc": 0,
+      "armed": true,
+      "reads": 1,
+      "writes": 1,
+      "starts": 1,
+      "stops": 0,
+      "packets": 0,
+      "tags": 0,
+      "qwords": 0,
+      "dmac_control": "00000000",
+      "dmac_status": "00200000",
+      "native_irq_routed": true
+    },
+    "dmac_dispatch": {
+      "capacity": 32,
+      "updates": 1,
+      "mask_changes": 1,
+      "irqs": 0,
+      "irq_returns": 0,
+      "callback_calls": 0,
+      "callback_returns": 0,
+      "active": false,
+      "channel": "ffffffff",
+      "pending": "00000000",
+      "handlers": [
+        {
+          "id": 1,
+          "channel": 5,
+          "address": "001087e0",
+          "arg": "00125020",
+          "gp": "0012a270"
+        }
+      ]
+    },
+    "cp0": {
+      "status": "00000010",
+      "cause": "00000000",
+      "epc": "00000000",
+      "bad_vaddr": "00000000",
+      "events": 0,
+      "dispatched": false
+    },
+    "syscall": null,
+    "sif1_dma": {
+      "profile": "bounded_submission_lab",
+      "bound": true,
+      "capacity": 8,
+      "queued": 0,
+      "next_id": 3,
+      "last_completed": 2,
+      "submissions": 2,
+      "completions": 2,
+      "submitted_bytes": 48,
+      "delivered_bytes": 48,
+      "status_queries": 0,
+      "batches": []
+    }
+  },
+  "expected_rpc_request_receipt": {
+    "id": 2,
+    "payload_bytes": 16,
     "interrupt_requests": 1,
-    "iop_instructions": 19,
+    "iop_instructions": 27,
     "iop_exceptions": 0,
     "words": [
-      "00000014",
+      "00000010",
       "00000000",
       "80000002",
-      "00000000",
-      "20125200",
-      "00000000",
-      "00000001",
-      "00000000"
+      "00000001"
     ]
+  },
+  "expected_rpc_wait_observation": {
+    "table": "20123f00",
+    "count": 32,
+    "sregs": "00124fa0",
+    "sreg0": 0,
+    "rpcinit": 0,
+    "flags_clean": true,
+    "queued": 2
   }
 }

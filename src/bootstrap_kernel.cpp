@@ -6,7 +6,7 @@
 namespace vitasx2 {
 namespace {
 void put32(std::array<u8,BootstrapKernel::argument_bytes>& b,unsigned at,u32 value){for(unsigned n=0;n<4;++n)b[at+n]=u8(value>>(n*8));}
-u32 canonical(u32 a){return a>=0x80000000u&&a<0xc0000000u?a&0x1fffffffu:a;}
+u32 canonical(u32 a){return Cpu::canonical_address(a);}
 }
 const u8* BootstrapKernel::gate(u32 address,std::size_t bytes) const {
     static constexpr u8 code[]={u8(return_opcode),u8(return_opcode>>8),u8(return_opcode>>16),u8(return_opcode>>24)};
@@ -93,11 +93,13 @@ bool BootstrapKernel::set_arguments(const std::vector<std::string>& args,std::st
     put32(bytes,0,u32(args.size()));arguments_=bytes;argc_=unsigned(args.size());return true;
 }
 bool BootstrapKernel::executable(u32 address) const {
+    address=canonical(address);
     if(address&3)return false;
     for(const auto& r:image_.ranges)if((r.flags&1)&&address>=r.begin&&u64(address)+4<=r.files_end)return true;
     return false;
 }
 bool BootstrapKernel::argument_storage(u32 address) const {
+    address=canonical(address);
     if(address&3)return false;
     // Selected bootstrap accepts the SDK's writable BSS argument object only.
     for(const auto& r:image_.ranges)if((r.flags&2)&&address>=r.files_end&&u64(address)+argument_bytes<=r.end)return true;

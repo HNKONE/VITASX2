@@ -650,3 +650,14 @@ at `d983b2b0665c40acb0455433eb656eebcb9efaf2` documents the native
 FIFO/DMA6/DMA10 mechanism that is not included. No additional upstream code
 is copied. The explicit consumer copies real queued bytes into owned IOP RAM
 without fabricating IRQs or an IOP runtime. See `docs/SIF_DMA_SUBMISSION.md`.
+
+
+## Selected SDK RAM aliases in 0.79.0
+
+The separately written canonical mapper follows UNCACHED_SEG/UCAB_SEG in
+installed pinned PS2DEV2.0.0 kernel.h and the documented RAM views in PCSX2
+Memory.cpp at `8253ca6ca3508347b09bae31112be734214127b6`. The lab preconfigures
+only32 MiB at each SDK view; it does not implement the native TLB setup,
+cache effects or accelerated bus. ELF and HLE overlap guards use the same
+canonical addresses. No additional upstream function is copied. Exact
+original SDK initialization and reply-wait evidence is in `docs/EE_RAM_ALIASES.md`.

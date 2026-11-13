@@ -2,7 +2,7 @@
 #include "vitasx2/bootstrap_kernel.hpp"
 namespace vitasx2 {
 namespace {
-u32 canonical(u32 a){return a>=0x80000000u&&a<0xc0000000u?a&0x1fffffffu:a;}
+u32 canonical(u32 a){return Cpu::canonical_address(a);}
 bool overlap(u32 a,u32 size,u32 b,u32 length){return u64(a)<u64(b)+length&&u64(b)<u64(a)+size;}
 }
 const BootstrapKernel::Thread* BootstrapKernel::thread(u32 id) const {
@@ -20,7 +20,7 @@ bool BootstrapKernel::thread_stack(const Cpu& c,u32 base,u32 size) const {
     const u32 physical=canonical(base);const u64 end=u64(physical)+size;bool usable=physical>=image_.end;
     for(const auto& r:image_.ranges)if((r.flags&2)&&physical>=r.files_end&&end<=r.end)usable=true;
     if(!usable)return false;
-    if(overlap(physical,size,root_.args,argument_bytes))return false;
+    if(overlap(physical,size,canonical(root_.args),argument_bytes))return false;
     for(const auto& t:threads_)if(t.id&&overlap(physical,size,canonical(t.stack_base),t.stack_size))return false;
     return true;
 }

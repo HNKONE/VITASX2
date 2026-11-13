@@ -120,6 +120,9 @@ jobs:
             build-host/sdk-qualification/sif-peer-qualification.json.submit.json
             build-host/sdk-qualification/sif-peer-qualification.json.enqueue.json
             build-host/sdk-qualification/sif-peer-qualification.json.delivered.json
+            build-host/sdk-qualification/sif-peer-qualification.json.alias.json
+            build-host/sdk-qualification/sif-peer-qualification.json.rpc-delivered.json
+            build-host/sdk-qualification/sif-peer-qualification.json.waiting.json
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt
             build-host/sdk-qualification/alarm-disassembly.txt

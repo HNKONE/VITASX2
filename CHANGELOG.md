@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.79.0 development — 2026-11-13 (no VPK candidate)
+
+- Add bounded coherent32-MiB UNCACHED_SEG/UCAB_SEG EE RAM views. Share
+  canonical addresses with ELF metadata/overlap and HLE argument/stack/code
+  guards; retain physical hardware DMA fields and separate IOP translation.
+- Require24 new alias groups and strengthen existing ROM/INTC/GIF/DMA cases
+  to verify RAM behavior without accidentally invoking devices.
+- The unchanged SDK executes its former uncached LW boundary, initializes
+  all32 RPC table entries, sends the real opt=1 RPC request and waits on
+  sreg0 with RPCINIT zero. Both real request packets are loaded by IOP code.
+- Another1000 EE instructions still wait after request delivery: no fake
+  RPC reply, native exception or main. Preserve all earlier checkpoints.
+- Keep manual Vita candidate publication disabled; CI validates its VPK.
+
 ## 0.78.0 development — 2026-11-13 (no VPK candidate)
 
 - Implement119/118 and exact interrupt forms for a bounded SIF DMA submission

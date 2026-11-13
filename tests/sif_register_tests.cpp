@@ -41,9 +41,19 @@ int sdk_peer(const char* file,const char* output){
     std::array<u32,8> expected{};const auto transfer=c.sif1_dma()->transfer(0,0);
     if(!queued||!transfer||transfer->bytes!=32||transfer->destination!=0x18000)return 1;
     for(unsigned n=0;n<8;++n)expected[n]=word(c,transfer->source+n*4);
-    const auto q=qualify_elf(c,10000);
+    const auto alias_checkpoint=qualify_elf(c,33);
+    const std::string alias_report=std::string(output)+".alias.json";
+    if(!write_qualification(c,*session.gs(),*session.dma(),alias_checkpoint,alias_report.c_str(),error))return 2;
+    const bool alias=c.stop==Stop::Budget&&c.instructions==50155&&c.pc==0x105fd4&&c.code==0x8c430010&&!c.exception_count;
+    const auto q=qualify_elf(c,9967);
     if(!write_qualification(c,*session.gs(),*session.dma(),q,output,error))return 2;
     std::printf("SDK_SIF_PEER {\"iop_instructions\":%llu,\"iop_exceptions\":%llu,\"ee_instructions\":%llu,\"ee_pc\":\"%08x\",\"ee_opcode\":\"%08x\",\"ee_stop\":\"%s\"}\n",(unsigned long long)i.instructions,(unsigned long long)i.exception_count,(unsigned long long)c.instructions,c.fault_pc,c.code,qualification_stop(c));
+    const u32 rpc_table=word(c,0x11f344),rpc_count=word(c,0x11f348),sregs=word(c,0x124f5c);
+    bool clean=rpc_count==32;for(unsigned n=0;n<32;++n)clean &= !(word(c,rpc_table+n*64+16)&1)&&word(c,rpc_table+n*64+24)==0;
+    std::printf("SDK_RPC_WAIT {\"table\":\"%08x\",\"count\":%u,\"sregs\":\"%08x\",\"sreg0\":%u,\"rpcinit\":%u,\"flags_clean\":%s,\"queued\":%u}\n",rpc_table,rpc_count,sregs,word(c,sregs),session.kernel()->sif_system()[2],clean?"true":"false",c.sif1_dma()->queued());
+    const auto rpc_transfer=c.sif1_dma()->transfer(1,0);std::array<u32,4> rpc_expected{};
+    if(!rpc_transfer||rpc_transfer->bytes!=16||rpc_transfer->destination!=0x18000)return 1;
+    for(unsigned n=0;n<4;++n)rpc_expected[n]=word(c,rpc_transfer->source+n*4);
     // Explicit bounded consumer seam, not an IOP DMA10 implementation. Observe
     // pending first, then deliver genuine queued bytes and execute IOP loads.
     i.attach_sif1_dma(c.sif1_dma());Sif1Dma::Receipt receipt{};
@@ -59,7 +69,23 @@ int sdk_peer(const char* file,const char* output){
     std::puts("]}");
     const std::string delivered_report=std::string(output)+".delivered.json";
     if(!write_qualification(c,*session.gs(),*session.dma(),q,delivered_report.c_str(),error))return 2;
-    return peer&&cache&&queued&&delivered&&c.stop==Stop::AddressError&&c.fault_pc==0x105fd0&&c.fault_address==0x20123f10&&c.code==0x8c430010&&c.instructions==50155&&!c.exception_count&&session.kernel()->sif_system()[0]==0x18000&&session.kernel()->sif_system()[1]==0x124f40&&session.kernel()->sif_writes()==2?0:1;
+    delivered &= c.sif1_dma()->receive(c,i,receipt)&&receipt.id==2&&receipt.payload_bytes==16&&receipt.interrupt_requests==1;
+    at=i.pc;reader={0x3c080001,0x35088000};
+    for(unsigned n=0;n<4;++n)reader.push_back(0x8d000000u|((16+n)<<16)|(n*4));
+    reader.push_back(0);reader.push_back(13);
+    for(u32 op:reader){i.write(at,4,op);at+=4;}i.stop=Stop::Running;
+    delivered &= i.run(100)==Stop::Break&&i.instructions==27&&!i.exception_count;
+    for(unsigned n=0;n<4;++n)delivered &= i.r[16+n]==rpc_expected[n];
+    std::printf("SDK_SIF1_RPC_RECEIPT {\"id\":%u,\"payload_bytes\":%u,\"interrupt_requests\":%u,\"iop_instructions\":%llu,\"iop_exceptions\":%llu,\"words\":[",receipt.id,receipt.payload_bytes,receipt.interrupt_requests,(unsigned long long)i.instructions,(unsigned long long)i.exception_count);
+    for(unsigned n=0;n<4;++n)std::printf("%s\"%08x\"",n?",":"",i.r[16+n]);
+    std::puts("]}");
+    const std::string rpc_report=std::string(output)+".rpc-delivered.json";
+    if(!write_qualification(c,*session.gs(),*session.dma(),q,rpc_report.c_str(),error))return 2;
+    // Merely receiving EE's requests cannot stand in for an IOP RPC reply.
+    const auto still_waiting=qualify_elf(c,1000);
+    const std::string waiting_report=std::string(output)+".waiting.json";
+    if(!write_qualification(c,*session.gs(),*session.dma(),still_waiting,waiting_report.c_str(),error))return 2;
+    return peer&&cache&&queued&&alias&&clean&&delivered&&c.stop==Stop::Budget&&c.fault_pc==0x107e48&&c.instructions==61122&&!c.fault_address&&!c.exception_count&&word(c,sregs)==0&&session.kernel()->sif_system()[2]==0&&session.kernel()->sif_writes()==2?0:1;
 }
 }
 int main(int argc,char** argv){

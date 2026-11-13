@@ -81,8 +81,11 @@ bool gif_self_tests(Cpu& c,Emit emit,void* context) {
 
     bool ports=true;for(u32 alias:{0u,0x80000000u,0xa0000000u})ports &= GifGs::port(GifGs::fifo|alias) && c.writable_mapped(GifGs::fifo|alias,16)
         && !c.mapped(GifGs::fifo|alias,16) && !c.main_ram_mapped(GifGs::fifo|alias,16);
-    for(u32 bad:{GifGs::fifo-16,GifGs::fifo+16,0x30006000u,0xd0006000u})ports &= !GifGs::port(bad) && !c.writable_mapped(bad,16);
-    check("Only the selected write-only quadword FIFO and strict KSEG aliases are mapped",ports);
+    for(u32 bad:{GifGs::fifo-16,GifGs::fifo+16,0xd0006000u})ports &= !GifGs::port(bad) && !c.writable_mapped(bad,16);
+    for(u32 address:{0x20006000u,0x30006000u}){u64 value=0;
+        ports &= !GifGs::port(address)&&c.main_ram_mapped(address,16)&&c.write(address,8,0x1234567887654321ULL)
+            &&c.read(0x6000,8,value)&&value==0x1234567887654321ULL&&!d->qwords()&&!d->writes();}
+    check("FIFO keeps strict KSEG aliases; SDK windows access ordinary RAM",ports);
 
     d->reset();bool header=d->push(tag(2),0xe) && d->remaining()==2 && d->packet_open();
     header &= d->push(0x11223344,1) && d->remaining()==1 && !d->packets();header &= d->push(0,0xf) && !d->remaining() && !d->packet_open() && d->packets()==1;

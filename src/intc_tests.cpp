@@ -47,7 +47,11 @@ TestStats intc_tests(Cpu& c,Emit emit,void* context,unsigned first_index) {
         seed(c);u64 value=0;mapping &= c.read(a+off,4,value) && value==(off ? 4u : 0x80000004u);
         mapping &= c.write(a+off,4,4) && c.intc_status()==(off ? 0x80000004u : 0x80000000u) && c.intc_mask()==(off ? 0u : 4u);
     }
-    for(u32 a:{0x3000f000u,0x5000f000u,0x7000f000u,0xd000f000u,0xf000f000u})mapping &= !c.mapped(a,4);
+    for(u32 a:{0x5000f000u,0x7000f000u,0xd000f000u,0xf000f000u})mapping &= !c.mapped(a,4);
+    for(u32 a:{0x2000f000u,0x3000f000u}){
+        seed(c);u64 value=0;
+        mapping &= c.main_ram_mapped(a,4)&&c.write(a,4,0xdeadbeef)&&c.read(0xf000,4,value)&&value==0xdeadbeef&&unchanged(c);
+    }
     check("Exact word mapping, shared aliases, holes and bounds",mapping);
 
     clear(c);bool toggles=true;
