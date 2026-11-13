@@ -51,6 +51,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert (report['intc12_dispatch'] is not None)==bootstrap
         assert (report['intc_dispatch'] is not None)==bootstrap
         assert (report['semaphores'] is not None)==bootstrap
+        assert (report['threads'] is not None)==bootstrap
         if bootstrap:assert report['timers']['ee_cycles']==report['instructions']
         assert len(report['gpr'])==32 and len(report['trace'])<=32
         assert all(len(r['low'])==len(r['high'])==16 for r in report['gpr'])
@@ -141,10 +142,30 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert r['semaphores']['updates']==2 and r['semaphores']['queries']==1 and r['semaphores']['records'][0]['count']==1
     assert r['gpr'][8]['low']=='0000000000000001'
     r=run(prefix+sema+[0x24040001,0x24030044,12,13],bootstrap=True)
-    assert r['stop']=='kernel_syscall' and r['syscall']=={'id':68,'name':'WaitSema'}
-    assert r['semaphores']['updates']==1 and r['semaphores']['records'][0]['count']==0
+    assert r['stop']=='no_runnable_thread' and r['syscall'] is None and r['cp0']['events']==0
+    assert r['semaphores']['updates']==2 and r['semaphores']['records'][0]['count']==0
+    assert r['threads']['current']==0 and r['threads']['blocks']==1 and r['threads']['records'][0]['wait_semaphore']==1
     r=run(prefix+sema+[0x24040001,0x24030041,12,13],bootstrap=True,expected=0)
     assert r['semaphores']['updates']==2 and r['semaphores']['records']==[] and r['gpr'][2]['low']=='0000000000000001'
+    def threaded(root_ops,body):
+        function = entry+0x100
+        create = load32(8,0x300040)+load32(9,function)+[0xad090004]+load32(9,0x400000)+[0xad090008,0x24091000,0xad09000c,0xad000010,0xad000014,0x01002025,0x24030020,12]
+        start = [0x00402025,0x2405002a,0x24030022,12,0x24040001,0x24050001,0x24030029,12]
+        words = prefix+root_ops[0]+create+start+root_ops[1]+load32(8,0x300200)+[0x8d0a0000,13]
+        assert len(words)<=64
+        return words+[0]*(64-len(words))+body
+    r=run(threaded(([],[]),[0x3c080030,0xad040200,0x03e00008,0]),bootstrap=True,expected=0)
+    assert r['threads']['current']==1 and r['threads']['switches']==2 and r['threads']['records'][1]['state']==16
+    assert r['gpr'][10]['low']=='000000000000002a'
+    assert any(t['pc']=='1fff0020' and t['opcode']=='01c7034c' and t['counted'] for t in r['trace'])
+    r=run(threaded((sema,[0x24040001,0x24030042,12]),[0x24040001,0x24030044,12,0x3c080030,0xad020200,0x03e00008,0]),bootstrap=True,expected=0)
+    assert r['threads']['switches']==4 and r['threads']['blocks']==r['threads']['wakes']==1
+    assert r['semaphores']['records'][0]['count']==0 and r['gpr'][10]['low']=='0000000000000001'
+    r=run([0x3c081fff,0x35080020,0x01000008,0],bootstrap=True)
+    assert r['stop']=='kernel_syscall' and r['pc']=='1fff0020' and r['trace'][-1]['opcode']=='01c7034c'
+    r=run(prefix+[0x24030023,12,13],bootstrap=True)
+    assert r['stop']=='no_runnable_thread' and r['cp0']['events']==0 and r['threads']['current']==0
+    assert r['threads']['records'][0]['state']==16 and r['threads']['blocked_stops']==1
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()

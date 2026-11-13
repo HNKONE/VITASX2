@@ -9,9 +9,11 @@ u32 canonical(u32 a){return a>=0x80000000u&&a<0xc0000000u?a&0x1fffffffu:a;}
 const u8* BootstrapKernel::gate(u32 address,std::size_t bytes) const {
     static constexpr u8 code[]={u8(return_opcode),u8(return_opcode>>8),u8(return_opcode>>16),u8(return_opcode>>24)};
     static constexpr u8 irq[]={u8(interrupt_return_opcode),u8(interrupt_return_opcode>>8),u8(interrupt_return_opcode>>16),u8(interrupt_return_opcode>>24)};
+    static constexpr u8 exit[]={u8(thread_exit_opcode),u8(thread_exit_opcode>>8),u8(thread_exit_opcode>>16),u8(thread_exit_opcode>>24)};
     if(image_.ranges.empty()||bytes!=4)return nullptr;
     if(canonical(address)==return_pc)return code;
-    return canonical(address)==interrupt_return_pc?irq:nullptr;
+    if(canonical(address)==interrupt_return_pc)return irq;
+    return canonical(address)==thread_exit_pc?exit:nullptr;
 }
 bool BootstrapKernel::callback_address(u32 address) const {
     const u32 a=canonical(address);if(a&3)return false;
@@ -94,12 +96,17 @@ bool BootstrapKernel::argument_storage(u32 address) const {
     return false;
 }
 bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
-    if(canonical(at)==return_pc&&c.code==return_opcode)return leave(c,delay);
-    if(canonical(at)==interrupt_return_pc&&c.code==interrupt_return_opcode)return leave_interrupt(c,delay);
+    if(canonical(at)==return_pc&&c.code==return_opcode){if(!leave(c,delay))return false;schedule(c);return true;}
+    if(canonical(at)==interrupt_return_pc&&c.code==interrupt_return_opcode){if(!leave_interrupt(c,delay))return false;schedule(c);return true;}
+    const bool thread_return=canonical(at)==thread_exit_pc&&c.code==thread_exit_opcode;
+    if(thread_return&&(current_thread_<=1||depth_||interrupt_active_))return false;
     if(delay||c.exception_mode!=ExceptionMode::Stop||(c.cp0.status&(Cpu::status_exl|Cpu::status_erl))||image_.ranges.empty())return false;
-    const u32 service=c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
-    if(service<syscall_slots&&handlers_[service])return enter(c,service,at);
+    const u32 service=thread_return?35:c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
+    if(!thread_return&&service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
+    case 32:case 33:case 34:case 35:case 41:case 43:
+        if(!thread_call(c,service,result))return false;
+        break;
     case 64:case 65:case 66:case 68:case 69:case 71:
     case u32(-67):case u32(-70):case u32(-72):case u32(-73):
         if(!semaphore_call(c,service,result))return false;
@@ -127,7 +134,7 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
         for(unsigned n=0;n<argc_;++n){u32 offset=0;for(unsigned k=0;k<4;++k)offset|=u32(bytes[4+n*4+k])<<(k*8);put32(bytes,4+n*4,args+offset);}
         // Both complete direct RAM ranges are preflighted before any effect.
         if(!c.copy_to_ram(args,bytes.data(),bytes.size())||!c.zero_ram(sp,context_bytes))return false;
-        root_={true,1,gp,base,size,u32(top),sp,args,exit,0};result=sp;break;
+        root_={true,1,gp,base,size,u32(top),sp,args,exit,0};initialize_root_thread(c);result=sp;break;
     }
     case 61:{
         if(!root_.active)return false;
@@ -137,7 +144,7 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
         heap_={true,begin,u32(end)};result=u32(end);break;
     }
     case 62:if(!heap_.active)return false;result=heap_.end;break;
-    case 47:if(!root_.active)return false;result=root_.id;break;
+    case 47:case u32(-47):if(!root_.active||!current_thread_)return false;result=current_thread_;break;
     case 127:result=Cpu::ram_size;break;
     case 100:
         // Interpreter RAM has no deferred stores or separate I-cache copies.
@@ -147,6 +154,6 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     default:return false;
     }
     if(returns)c.GPR.r[2].UD[0]=result; // Preserve the independent upper 64 bits.
-    ++handled_;last_service_=service;last_pc_=at;return true;
+    ++handled_;last_service_=service;last_pc_=at;schedule(c);return true;
 }
 } // namespace vitasx2

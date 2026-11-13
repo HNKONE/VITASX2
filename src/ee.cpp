@@ -72,6 +72,7 @@ const char* stop_name(Stop reason) {
     case Stop::Exception: return "EE EXCEPTION";
     case Stop::Budget: return "INSTRUCTION LIMIT";
     case Stop::Cancelled: return "CANCELLED";
+    case Stop::Blocked: return "NO RUNNABLE THREAD";
     }
     return "UNKNOWN";
 }
@@ -667,6 +668,7 @@ bool Cpu::step() {
         intc_status_|=timers_->advance(1);
         intc_active_=intc_pending();
     }
+    if(bootstrap_)bootstrap_->schedule(*this);
     return stop == Stop::Running;
 }
 
@@ -845,7 +847,7 @@ bool Cpu::step() {
 Stop Cpu::run(u64 budget) {
     if (stop == Stop::Budget) stop = Stop::Running;
     while (budget && stop == Stop::Running) {
-        if (timers_ || intc_active_) {
+        if (timers_ || intc_active_ || bootstrap_) {
             step();
             --budget;
         } else {

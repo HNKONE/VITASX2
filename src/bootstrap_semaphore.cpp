@@ -10,7 +10,7 @@ const BootstrapKernel::Semaphore* BootstrapKernel::semaphore(u32 id) const {
     return nullptr;
 }
 bool BootstrapKernel::semaphore_call(Cpu& c,u32 service,u64& result){
-    // No scheduler is implied by these selected non-blocking operations.
+    // Scheduling is deferred while an interrupt/call capsule owns the CPU.
     const bool interrupt_variant=service==u32(-67)||service==u32(-70)||service==u32(-72)||service==u32(-73);
     if(!root_.active||(interrupt_active_&&!interrupt_variant))return false;
     result=~u64(0);
@@ -32,14 +32,18 @@ bool BootstrapKernel::semaphore_call(Cpu& c,u32 service,u64& result){
     for(auto& s:semaphores_)if(s.id&&s.id==id){
         switch(service){
         case 65:case u32(-73):
-            result=s.id;s={};++semaphore_updates_;return true;
+            result=s.id;while(wake_semaphore(s.id,~u64(0))){}
+            s={};++semaphore_updates_;return true;
         case 66:case u32(-67):
+            if(wake_semaphore(s.id,s.id)){result=s.id;++semaphore_updates_;return true;}
             if(s.count==s.maximum)return true;
             ++s.count;result=s.id;++semaphore_updates_;return true;
         case 68:case 69:case u32(-70):
-            // A valid empty Wait needs a thread wait queue and context switch.
-            // Keep the real syscall stop until that scheduler is implemented.
-            if(!s.count)return service!=68;
+            if(!s.count){
+                if(service!=68)return true;
+                if(!wait_semaphore(c,s.id))return false;
+                result=s.id;++semaphore_updates_;return true;
+            }
             --s.count;result=s.id;++semaphore_updates_;return true;
         case 71:case u32(-72):{
             const u32 address=c.GPR.r[5].UL[0];if(!descriptor(c,address))return true;
@@ -47,7 +51,7 @@ bool BootstrapKernel::semaphore_call(Cpu& c,u32 service,u64& result){
             // Preserve SDK init_count/attr bytes; only the selected status
             // fields are outputs. Complete direct-RAM preflight precedes writes.
             for(unsigned n=0;n<6;++n){u64 value=0;if(!c.read(address+n*4,4,value))return true;put32(bytes,n*4,u32(value));}
-            put32(bytes,0,s.count);put32(bytes,4,s.maximum);put32(bytes,12,0);put32(bytes,20,s.option);
+            put32(bytes,0,s.count);put32(bytes,4,s.maximum);put32(bytes,12,semaphore_waiters(s.id));put32(bytes,20,s.option);
             if(!c.copy_to_ram(address,bytes.data(),bytes.size()))return true;
             result=s.id;++semaphore_queries_;return true;
         }
