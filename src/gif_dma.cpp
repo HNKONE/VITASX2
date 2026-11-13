@@ -2,6 +2,7 @@
 #include "vitasx2/gif_dma.hpp"
 #include "vitasx2/gif.hpp"
 #include <new>
+#include <utility>
 
 namespace vitasx2 {
 u32 GifDma::physical(u32 a){return a>=0x80000000u && a<0xc0000000u ? a&0x1fffffffu:a;}
@@ -40,8 +41,8 @@ bool GifDma::write(u32 a,unsigned bytes,u32 value,Cpu& cpu) {
     if((value!=0x101 && !chain) || control()!=1 || !cpu.gif() || (chain ? qwc_!=0:qwc_==0))return false;
     // Stage the whole bounded request once. A late malformed GIF value must
     // not turn a failed CPU SW into a partially committed graphics transfer.
-    const auto target=cpu.gif();std::unique_ptr<GifGs> staged(new(std::nothrow) GifGs(*target));
-    if(!staged)return false;
+    const auto target=cpu.gif();std::unique_ptr<GifGs> staged;
+    try{staged=std::make_unique<GifGs>(*target);}catch(const std::bad_alloc&){return false;}
     u32 delivered=0,final_madr=madr_,final_tadr=tadr_,final_chcr=1;unsigned read_tags=0;
     u32 stack[2]={asr0_,asr1_};unsigned depth=0,peak=0;
     auto send=[&](u32 source,u32 count){
@@ -85,7 +86,7 @@ bool GifDma::write(u32 a,unsigned bytes,u32 value,Cpu& cpu) {
         }
         if(!ended)return false; // Includes cycles and missing terminators.
     }
-    *target=*staged;madr_=final_madr;tadr_=final_tadr;qwords_+=delivered;qwc_=0;chcr_=final_chcr;dmac_->complete_gif();++transfers_;
+    *target=std::move(*staged);madr_=final_madr;tadr_=final_tadr;qwords_+=delivered;qwc_=0;chcr_=final_chcr;dmac_->complete_gif();++transfers_;
     if(chain){asr0_=stack[0];asr1_=stack[1];if(peak>peak_depth_)peak_depth_=peak;++chains_;tags_+=read_tags;}
     return true;
 }

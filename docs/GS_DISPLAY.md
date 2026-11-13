@@ -102,3 +102,7 @@ instruction bytes, boundaries, field packing and the original DMA packet.
 
 CI also builds and validates an ARMv7 VPK. Candidate publication remains off:
 there is no new Vita-visible behavior and no manual device test is requested.
+
+The later [0.88.0 Shared32 renderer selection](GS_VRAM32.md) supplies shared
+color/Z storage and passes this first setup DMA. KernelDisplay with Lab64
+alone retains the FRAME_1 checkpoint above.

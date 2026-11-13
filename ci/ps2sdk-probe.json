@@ -1512,5 +1512,64 @@
     "ps2sdk_commit": "631461f08e9586d31972b9a88a4b1b11a93e1026",
     "scr_printf_blob": "413aae83fafb7815388feb4d3f6f1892baa7616f",
     "scope": "raw selected display-register bank, scalar writes, CSR read mirrors and privileged reset; no scanout or framebuffer rendering"
+  },
+  "expected_gs_vram": {
+    "stop": "address_or_device_access",
+    "pc": "00100054",
+    "opcode": "ac43ffe0",
+    "fault_address": "1000a000",
+    "instructions": 64758,
+    "setup_after": 64247,
+    "init_return": 64256,
+    "init_return_pc": "0011e310",
+    "gs_vram": {
+      "profile": "shared_ct32_ct24_z32_lab",
+      "bytes": 4194304,
+      "hash": "ce1c9dc5",
+      "frame": "00000000000a0000",
+      "zbuf": "000000000000008c",
+      "gif_qwords": 15,
+      "gif_writes": 14,
+      "depth_writes": 143360
+    },
+    "graphics": {
+      "dma_transfers": 1,
+      "dma_qwords": 15,
+      "gif_packets": 1,
+      "pixel_writes": 143360,
+      "color_hash": "38699dc5",
+      "depth_hash": "38699dc5"
+    },
+    "upload_request": {
+      "source": "0011eca0",
+      "qwc": 6,
+      "accepted_qwords": 1
+    },
+    "first_rejected_register": {
+      "name": "BITBLTBUF",
+      "address": "50",
+      "value": "000a000000000000",
+      "destination_psm": 0,
+      "destination_bw": 10
+    }
+  },
+  "vram_reference": {
+    "pcsx2_commit": "c83f7bd88f27f10f865942d2fc38cc7695f250c5",
+    "tables_path": "pcsx2/GS/GSTables.cpp",
+    "tables_blob": "3581209b8217378f473f9de22a9dbc8c45ca49b6",
+    "local_memory_path": "pcsx2/GS/GSLocalMemory.h",
+    "local_memory_blob": "d4786e471570c9b1c6807d41f8a7b21518722cfa",
+    "page": [
+      64,
+      32
+    ],
+    "block": [
+      8,
+      8
+    ],
+    "base_unit_bytes": 256,
+    "frame_base_unit_bytes": 8192,
+    "depth_word_xor": 1536,
+    "scope": "selected shared PSMCT32/24 and PSMZ32 framebuffer/depth rendering; texture/transfer formats and scanout unselected"
   }
 }

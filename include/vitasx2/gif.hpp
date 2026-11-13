@@ -2,21 +2,30 @@
 #pragma once
 #include "vitasx2/ee.hpp"
 #include <array>
+#include <optional>
+#include "vitasx2/gs_vram32.hpp"
 
 namespace vitasx2 {
-// Bounded PACKED/REGLIST/IMAGE subset and fixed 64x64 context-1 targets.
-// Selected fixed-UV primitives, affine triangles, filtering/TFX and fragment stages.
-// Color (PSMCT32/24), depth and texture are independent arrays, without shared GS VRAM.
+// Bounded context-1 renderer: default Lab64 has isolated color/Z/texture
+// arrays and fixed-UV fragment stages. Explicit Shared32 uses 4 MiB color/Z
+// local memory; texture sampling and transfers are unselected there.
 class GifGs {
 public:
     static constexpr u32 fifo=0x10006000,width=64,height=64,max_loops=64;
-    GifGs(){reset();}
+    enum class Profile { Lab64, Shared32 };
+    explicit GifGs(Profile profile=Profile::Lab64):profile_(profile){if(shared_vram())vram_.emplace();reset();}
+    bool shared_vram() const {return profile_==Profile::Shared32;}
+    const GsVram32* local_memory() const {return vram_?&*vram_:nullptr;}
+    // Host observers of the current FRAME/ZBUF, not display-circuit scanout.
+    u32 frame_pixel(u32 x,u32 y) const;
+    u32 depth_pixel(u32 x,u32 y) const;
     static bool port(u32 address);
     void reset();
     // CSR lab reset: discard parser/render state, preserve targets and counters.
     void soft_reset();
     // Each rejected quadword leaves stream, registers and pixels unchanged.
     bool push(u64 low,u64 high);
+    // Lab64 snapshots. Shared32 observers use frame_pixel/depth_pixel.
     const std::array<u32,width*height>& pixels() const {return pixels_;}
     const std::array<u32,width*height>& depth() const {return depth_;}
     const std::array<u32,width*height>& texture() const {return texture_;}
@@ -56,7 +65,7 @@ public:
     u32 upload_pending_rgb() const {return upload_partial_rgb_;}
     unsigned upload_remaining() const {return upload_active_ ? upload_total_-upload_done_:0;}
 private:
-    static bool valid_register(u8 address,u64 value);
+    bool valid_register(u8 address,u64 value) const;
     bool write_register(u8 address,u64 value);
     bool write_packed(unsigned descriptor,u64 low,u64 high);
     void vertex(u64 value,bool skip);
@@ -64,6 +73,10 @@ private:
     u32 sample_texture(int u,int v) const; // Raw nonnegative 10.4 coordinates.
     void triangle(int x,int y,u32 z);
     void line(int x,int y,u32 z);
+    unsigned raster_width() const {return shared_vram()?2048:width;}
+    unsigned raster_height() const {return shared_vram()?2048:height;}
+    Profile profile_;
+    std::optional<GsVram32> vram_;
     std::array<u32,width*height> pixels_{};
     std::array<u32,width*height> depth_{};
     std::array<u32,width*height> texture_{};

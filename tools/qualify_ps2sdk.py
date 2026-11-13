@@ -833,3 +833,89 @@ packet['first_rejected_register']=display_expected['first_rejected_register']
 provenance['gs_display']={'selection':'explicit KernelDisplay before execution','checkpoints':display_expected,'reference':spec['display_reference'],'host_ee_patch':False,'scanout':False,'shared_gs_vram':False,'gif_dma_rejected_atomically':True,'packet_sha256':packet['packet_sha256']}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'gs_display_check':'original_display_stores_reached_gif_dma','next_blocker':'FRAME_1 FBW=10 outside fixed 64x64 renderer','pc':display_observed['pc'],'instructions':display_observed['instructions']},sort_keys=True))
+
+# Opt into shared 4 MiB color/Z memory before executing the same ELF.
+# This selection deliberately stops at font-upload BITBLTBUF rather than
+# falling back to the incompatible legacy isolated texture storage.
+vram_report=output/'gs-vram-qualification.json'
+vram_run=subprocess.run([str(fileio_tool),'--sdk-gs-vram',str(elf),str(vram_report)],env=env,text=True,capture_output=True)
+print(vram_run.stdout,end='')
+assert vram_run.returncode==0,vram_run.stdout+vram_run.stderr
+vram_observed=json.loads(vram_report.read_text());vram_expected=spec['expected_gs_vram']
+for key in ('stop','pc','opcode','fault_address','instructions','gs_vram','graphics'):
+    assert vram_observed[key]==vram_expected[key],('gs_vram',key,vram_observed[key])
+assert vram_observed==json.loads(Path(str(vram_report)+'.after-2.json').read_text())
+# The new zero-filled local-memory policy affects the color hash even before
+# drawing. Project away only that storage observation and the selected bank;
+# all CPU, service, transport, trace and interrupt observations must agree.
+for old_path in output.glob('gs-display-qualification.json.*.json'):
+    name=old_path.name.removeprefix('gs-display-qualification.json.')
+    if name=='after-2.json':continue
+    old=json.loads(old_path.read_text());new=json.loads(Path(str(vram_report)+'.'+name).read_text())
+    memory=new.pop('gs_vram')
+    assert memory=={'profile':'shared_ct32_ct24_z32_lab','bytes':4194304,'hash':'ce1c9dc5','frame':'0000000000010000','zbuf':'0000000100000002','gif_qwords':0,'gif_writes':0,'depth_writes':0}
+    assert new['graphics']==dict(old['graphics'],color_hash='38699dc5')
+    new['graphics']=old['graphics']
+    assert new==old,('vram_pre_start',name)
+vram_before=json.loads(Path(str(vram_report)+'.dma-before.json').read_text())
+vram_setup=json.loads(Path(str(vram_report)+'.setup-after.json').read_text())
+vram_return=json.loads(Path(str(vram_report)+'.init-return.json').read_text())
+for state,count,pc in [(vram_setup,vram_expected['setup_after'],symbols['init_scr']+0x124),(vram_return,vram_expected['init_return'],symbols['main']+0x18)]:
+    assert state['instructions']==count and state['pc']==f'{pc:08x}' and state['stop']=='instruction_limit'
+    assert state['gs_vram']==vram_expected['gs_vram'] and state['graphics']==vram_expected['graphics']
+    assert state['cp0']==vram_before['cp0'] and state['cp0']['events']==0
+    # D2 normal DMA completes synchronously: D_STAT bit 2 becomes pending.
+    assert state['sif0_dma']==dict(vram_before['sif0_dma'],dmac_status='00200004')
+    for key in ('bootstrap','osd_config','sif_registers','sif1_dma','syscall_dispatch','intc12_dispatch','intc_dispatch','dmac_dispatch','semaphores','intc','gs_control','gs_imr_syscalls','gs_crt','gs_display'):
+        assert state[key]==vram_before[key],('vram_setup_preserved',key)
+assert vram_setup['gpr']==vram_before['gpr']
+assert vram_setup['trace']==[{'pc':f"{symbols['init_scr']+0x120:08x}",'opcode':'ac620000','v1':0x1000a000,'delay':False,'fetched':True,'counted':True}]
+assert vram_return['pc']==vram_expected['init_return_pc']
+assert len(vram_return['trace'])==9
+for n,event in enumerate(vram_return['trace']):
+    pc=symbols['init_scr']+0x124+n*4
+    assert event=={'pc':f'{pc:08x}','opcode':f"{struct.unpack('<I',image_bytes(pc,4))[0]:08x}",'v1':0x1000a000,'delay':n in (4,8),'fetched':True,'counted':True}
+assert struct.unpack('<I',image_bytes(symbols['main']+0x10,4))[0]==0x0c000000|(symbols['init_scr']>>2)
+assert vram_return['gpr'][31]['low']==f"{symbols['main']+0x18:016x}"
+assert vram_return['gpr'][29]['low']=='0000000001ffed30'
+# The SDK clear writes zero color/Z over 640x224. Cold local memory is zero,
+# so validate the full physical hash independently as well as write counts.
+def zero_fnv(size):
+    h=2166136261
+    for _ in range(size):h=(h*16777619)&0xffffffff
+    return f'{h:08x}'
+assert vram_setup['gs_vram']['hash']==zero_fnv(4*1024*1024)
+assert vram_setup['graphics']['color_hash']==vram_setup['graphics']['depth_hash']==zero_fnv(64*64*4)
+assert vram_setup['graphics']['pixel_writes']==vram_setup['gs_vram']['depth_writes']==640*224
+assert vram_observed['cp0']==vram_return['cp0']
+assert vram_observed['gs_display']==display_expected['gs_display']
+for key in ('bootstrap','osd_config','sif_registers','sif1_dma','sif0_dma','syscall_dispatch','intc12_dispatch','intc_dispatch','dmac_dispatch','semaphores','intc','gs_control','gs_imr_syscalls','gs_crt'):
+    assert vram_observed[key]==vram_return[key],('vram_font_preserved',key)
+assert vram_observed['trace'][-1]=={'pc':vram_expected['pc'],'opcode':vram_expected['opcode'],'v1':257,'delay':False,'fetched':True,'counted':True}
+for event in vram_observed['trace']:
+    pc=int(event['pc'],16);assert event['opcode']==f"{struct.unpack('<I',image_bytes(pc,4))[0]:08x}" and event['fetched'] and event['counted']
+assert int(vram_observed['pc'],16)==symbols['scr_putchar']+0x54
+assert vram_observed['gpr'][2]['low']=='000000001000a020' and vram_observed['gpr'][3]['low']=='0000000000000101'
+packets={}
+for label in ('SDK_VRAM_SETUP','SDK_VRAM_UPLOAD'):
+    lines=[line for line in vram_run.stdout.splitlines() if line.startswith(label+' ')]
+    assert len(lines)==1
+    packets[label]=json.loads(lines[0][len(label)+1:])
+def packet_data(packet):return b''.join(struct.pack('<QQ',*(int(word,16) for word in q)) for q in packet['qwords'])
+setup_packet=packets['SDK_VRAM_SETUP'];assert setup_packet['source']=='0011ed00' and setup_packet['qwc']==15
+assert packet_data(setup_packet)==image_bytes(symbols['setupscr.2'],240)
+upload_packet=packets['SDK_VRAM_UPLOAD']
+for key,value in vram_expected['upload_request'].items():assert upload_packet[key]==value
+assert int(upload_packet['source'],16)==symbols['setupchar.1']
+# scr_putchar's original SW at +0x20 sets x/y to zero for this first glyph.
+# Model that guest write only for reference comparison; do not edit live RAM.
+upload_template=bytearray(image_bytes(symbols['setupchar.1'],96));struct.pack_into('<I',upload_template,36,0)
+assert packet_data(upload_packet)==upload_template
+assert any(t['pc']==f"{symbols['scr_putchar']+0x20:08x}" and t['opcode']=='ac830024' and t['v1']==0 for t in vram_observed['trace'])
+assert upload_packet['qwords'][1]==['000a000000000000','0000000000000050']
+for packet in packets.values():packet['sha256']=hashlib.sha256(packet_data(packet)).hexdigest()
+(output/'gs-vram-packets.json').write_text(json.dumps(packets,indent=2,sort_keys=True)+'\n')
+(output/'gs-vram-disassembly.txt').write_text(''.join(subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols[name]),'--stop-address='+hex(symbols[name]+size),str(elf)],text=True) for name,size in [('init_scr',0x150),('main',0x30),('scr_putchar',0xc0)]))
+provenance['gs_vram']={'selection':'explicit Shared32 before execution, with KernelDisplay','checkpoints':vram_expected,'reference':spec['vram_reference'],'host_ee_patch':False,'zero_initialized_local_memory':True,'sdk_setup_dma_committed':True,'init_scr_returned':True,'font_upload_rejected_atomically':True,'scanout':False,'texture_transfers':False}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'gs_vram_check':'original_sdk_setup_dma_and_init_scr_return','next_blocker':'font upload BITBLTBUF before shared-memory transfer support','pc':vram_observed['pc'],'instructions':vram_observed['instructions']},sort_keys=True))

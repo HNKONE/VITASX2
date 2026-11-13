@@ -1,6 +1,6 @@
 {
-  "version": "0.87.0",
-  "branch": "codex/gs-display-0.87.0",
+  "version": "0.88.0",
+  "branch": "codex/gs-vram32-0.88.0",
   "publish": false,
-  "milestone": "Development: selected PMODE, DISPFB1/2, DISPLAY1/2 and BGCOLOR state; unchanged SDK reaches genuine GIF DMA FRAME_1 width rejection"
+  "milestone": "Development: shared 4 MiB GS CT32/CT24/Z32 framebuffer/depth memory; unchanged SDK clears 640x224 and returns from init_scr before font-upload stop"
 }

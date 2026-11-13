@@ -166,6 +166,9 @@ jobs:
             build-host/sdk-qualification/gs-display-qualification.json*
             build-host/sdk-qualification/gs-display-disassembly.txt
             build-host/sdk-qualification/gs-display-packet.json
+            build-host/sdk-qualification/gs-vram-qualification.json*
+            build-host/sdk-qualification/gs-vram-disassembly.txt
+            build-host/sdk-qualification/gs-vram-packets.json
             build-host/sdk-qualification/kernel-crt-stub.txt
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt

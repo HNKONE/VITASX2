@@ -26,6 +26,7 @@ bool GifGs::port(u32 address) {
     return address==fifo;
 }
 void GifGs::reset() {
+    if(vram_)vram_->clear();
     pixels_.fill(0xff000000);depth_.fill(0);texture_.fill(0);
     image_qwords_=uploaded_pixels_=texture_uploads_=texture_samples_=0;
     texture_copies_=copied_texels_=depth_writes_=0;
@@ -185,7 +186,7 @@ u32 GifGs::sample_texture(int u,int v) const {
 }
 void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v,unsigned fog) {
     const u64 scissor=regs_[0x40];
-    if(x<0 || y<0 || x>=int(width) || y>=int(height) || x<int(scissor&0x7ff) || x>int((scissor>>16)&0x7ff)
+    if(x<0 || y<0 || x>=int(raster_width()) || y>=int(raster_height()) || x<int(scissor&0x7ff) || x>int((scissor>>16)&0x7ff)
         || y<int((scissor>>32)&0x7ff) || y>int((scissor>>48)&0x7ff))return;
     // SCANMSK tests target-space Y after XYOFFSET, before any fragment work.
     const unsigned scan=unsigned(regs_[0x22]);
@@ -225,7 +226,10 @@ void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v,unsigned fog) {
         }
         rgba=shaded;
     }
-    u32 mask=u32(regs_[0x4c]>>32);auto& target=pixels_[unsigned(y)*width+unsigned(x)];
+    u32 mask=u32(regs_[0x4c]>>32);
+    const u32 bw=unsigned((regs_[0x4c]>>16)&63);
+    auto& color_destination=vram_?vram_->word(GsVram32::address(u32(regs_[0x4c]&511)*32,bw,u32(x),u32(y))):pixels_[unsigned(y)*width+unsigned(x)];
+    const u32 target=color_destination;
     if(frame24)mask|=0xff000000u;
     const u64 test=regs_[0x47];
     bool color_write=true,depth_write=(test&0x10000) && !(regs_[0x4e]&(u64(1)<<32));
@@ -256,7 +260,7 @@ void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v,unsigned fog) {
         }
     }
     if(test&0x10000){
-        const u32 old=depth_[unsigned(y)*width+unsigned(x)];
+        const u32 old=depth_pixel(unsigned(x),unsigned(y));
         switch((test>>17)&3){
         case 0:return; // NEVER
         case 1:break; // ALWAYS
@@ -264,7 +268,10 @@ void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v,unsigned fog) {
         case 3:if(z<=old)return;break; // GREATER
         }
     }
-    if(depth_write){depth_[unsigned(y)*width+unsigned(x)]=z;++depth_writes_;}
+    if(depth_write){
+        auto& destination=vram_?vram_->word(GsVram32::address(u32(regs_[0x4e]&511)*32,bw,u32(x),u32(y),true)):depth_[unsigned(y)*width+unsigned(x)];
+        destination=z;++depth_writes_;
+    }
     if(!color_write)return;
     if((regs_[0]&0x40) && (!regs_[0x49] || (rgba&0x80000000u))){
         const u64 alpha=regs_[0x42];
@@ -284,7 +291,7 @@ void GifGs::pixel(int x,int y,u32 rgba,u32 z,int u,int v,unsigned fog) {
         rgba=result;++blended_pixels_;
     }
     if(regs_[0x4a])rgba|=0x80000000u; // FBA never changes TEST/PABE inputs.
-    target=(target&mask)|(rgba&~mask);++pixel_writes_;
+    color_destination=(target&mask)|(rgba&~mask);++pixel_writes_;
 }
 void GifGs::triangle(int x,int y,u32 z) {
     int ax=first_x_,ay=first_y_,bx=second_x_,by=second_y_,cx=x,cy=y;
@@ -302,8 +309,8 @@ void GifGs::triangle(int x,int y,u32 z) {
     const bool interpolate=(regs_[0]&8)!=0;
     const bool textured=(regs_[0]&0x10)!=0;
     const u64 denominator=u64(area<0 ? -area:area)*4;
-    const int x0=std::max(0,std::min({ax,bx,cx})),x1=std::min(int(width),std::max({ax,bx,cx}));
-    const int y0=std::max(0,std::min({ay,by,cy})),y1=std::min(int(height),std::max({ay,by,cy}));
+    const int x0=std::max(0,std::min({ax,bx,cx})),x1=std::min(int(raster_width()),std::max({ax,bx,cx}));
+    const int y0=std::max(0,std::min({ay,by,cy})),y1=std::min(int(raster_height()),std::max({ay,by,cy}));
     // Integer lab raster policy: pixel centers and a top/left-inclusive
     // edge rule in screen Y-down coordinates. No GS subpixel accuracy claim.
     auto top_left=[](int x0,int y0,int x1,int y1){return y1<y0 || (y1==y0 && x1>x0);};
@@ -343,7 +350,8 @@ void GifGs::line(int x,int y,u32 z) {
     // Integer lab policy: include the start and exclude the terminal endpoint.
     // Round the nonnegative minor displacement to nearest, ties away from the
     // start. Signed direction is applied afterwards; no host float is used.
-    // Integer XY/offset bounds imply at most 8190 iterations and 64 writes.
+    // Integer XY/offset bounds imply at most 8190 iterations; the
+    // selected raster/scissor limits bound the stores.
     for(unsigned n=0;n<steps;++n){
         const int xx=first_x_+(dx<0 ? -1:1)*int((u64(ax)*n+steps/2)/steps);
         const int yy=first_y_+(dy<0 ? -1:1)*int((u64(ay)*n+steps/2)/steps);
@@ -360,7 +368,17 @@ void GifGs::line(int x,int y,u32 z) {
         pixel(xx,yy,rgba,zz,uu,vv,ff);
     }
 }
-bool GifGs::valid_register(u8 address,u64 value) {
+bool GifGs::valid_register(u8 address,u64 value) const {
+    if(shared_vram()){
+        // This selection adds shared framebuffer/depth storage first. Texture
+        // sampling and local transfers require a coherent extension, not the
+        // legacy isolated texture array. Do not silently dispatch into it.
+        if((address==0||address==0x1b)&&(value&0x10))return false;
+        if(address==6||address==0x50||address==0x51||address==0x52||address==0x53)return false;
+        if(address==0x45)return value==0; // Dither off for selected 32/24-bit targets.
+        if(address==0x4c)return !(value&0x00000000c0c0fe00ULL)&&((value>>16)&63)!=0&&((value>>24)&63)<=1;
+        if(address==0x4e)return !(value&~(u64(511)|(u64(1)<<32))); // PSMZ32 only.
+    }
     switch(address) {
     case 0:{const u64 base=value&~u64(0x60),flat=base&~u64(8);return base==0x110 || base==0x116 || (flat>=0x111 && flat<=0x115) || base<=6 || (base>=9 && base<=13);}
     case 1:case 0x0f:return true;
@@ -449,7 +467,7 @@ bool GifGs::write_register(u8 address,u64 value) {
         break;
     case 1:break; // Q retained; selected fixed-UV sprites do not use it.
     case 0x0f:return true; // Selected NOP.
-    case 3:case 6:case 8:case 0xa:case 0x14:case 0x18:case 0x1a:case 0x22:case 0x3b:case 0x3d:case 0x3f:case 0x40:case 0x42:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:
+    case 3:case 6:case 8:case 0xa:case 0x14:case 0x18:case 0x1a:case 0x22:case 0x3b:case 0x3d:case 0x3f:case 0x40:case 0x42:case 0x45:case 0x46:case 0x47:case 0x49:case 0x4a:case 0x4c:case 0x4e:
     case 0x50:case 0x51:case 0x52:case 0x53:break;
     case 4:case 0xc:
         // Both forms replace current F before the vertex kick, even when
@@ -497,9 +515,9 @@ void GifGs::vertex(u64 value,bool skip) {
     }
     else {
         // Integer XY, flat sprites; upper edge excluded. Clamp
-        // before loops so even extreme input performs at most 4096 writes.
-        const int x0=std::max(0,std::min(first_x_,x)),x1=std::min(int(width),std::max(first_x_,x));
-        const int y0=std::max(0,std::min(first_y_,y)),y1=std::min(int(height),std::max(first_y_,y));
+        // before loops to bound work to the selected raster domain.
+        const int x0=std::max(0,std::min(first_x_,x)),x1=std::min(int(raster_width()),std::max(first_x_,x));
+        const int y0=std::max(0,std::min(first_y_,y)),y1=std::min(int(raster_height()),std::max(first_y_,y));
         if(skip)++skipped_primitives_;
         else for(int yy=y0;yy<y1;++yy)for(int xx=x0;xx<x1;++xx){
             if(!(regs_[0]&0x10)){pixel(xx,yy,u32(regs_[1]),z,0,0,unsigned(regs_[0xa]>>56));continue;}
@@ -516,14 +534,22 @@ void GifGs::vertex(u64 value,bool skip) {
         pending_=0;++primitives_;
     }
 }
+u32 GifGs::frame_pixel(u32 x,u32 y) const {
+    if(x>=raster_width()||y>=raster_height())return 0;
+    return vram_?vram_->read(u32(regs_[0x4c]&511)*32,u32((regs_[0x4c]>>16)&63),x,y):pixels_[y*width+x];
+}
+u32 GifGs::depth_pixel(u32 x,u32 y) const {
+    if(x>=raster_width()||y>=raster_height())return 0;
+    return vram_?vram_->read(u32(regs_[0x4e]&511)*32,u32((regs_[0x4c]>>16)&63),x,y,true):depth_[y*width+x];
+}
 u32 GifGs::checksum() const {
     u32 hash=2166136261u;
-    for(u32 p:pixels_)for(unsigned shift=0;shift<32;shift+=8){hash^=(p>>shift)&255;hash*=16777619u;}
+    for(unsigned y=0;y<64;++y)for(unsigned x=0;x<64;++x){u32 p=frame_pixel(x,y);for(unsigned shift=0;shift<32;shift+=8){hash^=(p>>shift)&255;hash*=16777619u;}}
     return hash;
 }
 u32 GifGs::depth_checksum() const {
     u32 hash=2166136261u;
-    for(u32 z:depth_)for(unsigned shift=0;shift<32;shift+=8){hash^=(z>>shift)&255;hash*=16777619u;}
+    for(unsigned y=0;y<64;++y)for(unsigned x=0;x<64;++x){u32 z=depth_pixel(x,y);for(unsigned shift=0;shift<32;shift+=8){hash^=(z>>shift)&255;hash*=16777619u;}}
     return hash;
 }
 u32 GifGs::texture_checksum() const {

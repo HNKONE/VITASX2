@@ -38,7 +38,8 @@ bool GraphicsElfSession::load_file(const char* path,ExceptionMode mode,std::stri
     return true;
 }
 bool write_graphics_ppm(const GifGs& gs,const char* path,std::string& error) {
-    error.clear();FILE* file=std::fopen(path,"wb");
+    error.clear();if(gs.shared_vram()){error="Shared VRAM capture requires explicit framebuffer geometry";return false;}
+    FILE* file=std::fopen(path,"wb");
     if(!file){error="Cannot open image output";return false;}
     bool ok=std::fprintf(file,"P6\n64 64\n255\n")>0;
     for(u32 p:gs.pixels()){const u8 rgb[]={u8(p),u8(p>>8),u8(p>>16)};ok &= std::fwrite(rgb,1,3,file)==3;}
