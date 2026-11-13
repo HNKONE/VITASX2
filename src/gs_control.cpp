@@ -18,5 +18,15 @@ bool GsControl::write(u32 address,unsigned bytes,u64 value) {
     // exist in this synchronous profile, so W1C and FLUSH are idempotent.
     ++writes_;return true;
 }
-void GsControl::reset(){imr_=0x7f00;writes_=soft_resets_=0;}
+bool GsControl::get_imr(u64& result){
+    if(!kernel_imr_enabled())return false;
+    result=imr_;++imr_gets_;return true;
+}
+bool GsControl::put_imr(u64 value,u64& previous){
+    if(!kernel_imr_enabled())return false;
+    const u32 old=imr_;
+    if(!write(imr_address,8,value))return false;
+    previous=old;++imr_puts_;return true;
+}
+void GsControl::reset(){imr_=0x7f00;writes_=soft_resets_=imr_gets_=imr_puts_=0;}
 } // namespace vitasx2

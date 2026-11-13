@@ -580,3 +580,90 @@ for name,size in [('init_scr',0xc0),('GsPutIMR',0x10)]:
 provenance['gs_control']={'selection':'explicit before guest execution','checkpoints':spec['expected_gs_control'],'graphics_output':False,'native_gs_events':False,'gs_kernel_syscalls':False,'host_ee_patch':False}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'gs_control_check':'csr_reset_executed','next_blocker':'GsPutIMR','pc':gs_observed['pc'],'instructions':gs_observed['instructions']},sort_keys=True))
+
+# Independently check the four genuine wrappers from the hash-pinned SDK.
+# Do not synthesize/patch/link different code into the Hello World executable.
+ar=dev/'ee/bin/mips64r5900el-ps2-elf-ar'
+kernel_archive=sdk/'ee/lib/libkernel.a'
+stub_dir=output/'kernel-imr-stubs';stub_dir.mkdir(exist_ok=True)
+stub_evidence={};stub_disassembly=''
+for name,expected_stub in spec['kernel_imr_stubs'].items():
+    obj=subprocess.check_output([str(ar),'p',str(kernel_archive),name+'.o'])
+    assert hashlib.sha256(obj).hexdigest()==expected_stub['object_sha256'], ('imr_stub_object',name)
+    assert obj[:7]==b'\x7fELF\x01\x01\x01'
+    shoff=struct.unpack_from('<I',obj,32)[0]
+    shentsize,shnum,shstrndx=struct.unpack_from('<3H',obj,46)
+    assert shentsize==40 and shstrndx<shnum
+    sections=[struct.unpack_from('<10I',obj,shoff+n*shentsize) for n in range(shnum)]
+    names_section=sections[shstrndx];names_data=obj[names_section[4]:names_section[4]+names_section[5]]
+    text_section=next(sec for sec in sections if names_data[sec[0]:].split(b'\0',1)[0]==b'.text')
+    machine=obj[text_section[4]:text_section[4]+text_section[5]]
+    expected_words=[0x24030000|(expected_stub['service']&0xffff),12,0x03e00008,0]
+    assert machine==struct.pack('<4I',*expected_words), ('imr_stub_instructions',name)
+    object_path=stub_dir/(name+'.o');object_path.write_bytes(obj)
+    stub_disassembly+=subprocess.check_output([str(objdump),'-d',str(object_path)],text=True)
+    stub_evidence[name]=dict(expected_stub,words=[f'{w:08x}' for w in expected_words])
+(output/'kernel-imr-stubs.txt').write_text(stub_disassembly)
+
+imr_report=output/'gs-imr-qualification.json'
+imr_run=subprocess.run([str(fileio_tool),'--sdk-gs-imr',str(elf),str(imr_report)],env=env,text=True,capture_output=True)
+print(imr_run.stdout,end='')
+assert imr_run.returncode==0,imr_run.stdout+imr_run.stderr
+imr_observed=json.loads(imr_report.read_text());imr_expected=spec['expected_gs_imr']
+for key,value in imr_expected.items():
+    if key not in ('before','after','returned'):assert imr_observed[key]==value,('gs_imr',key,imr_observed[key])
+assert imr_observed==json.loads(Path(str(imr_report)+'.after-2.json').read_text())
+# All earlier RPC/FileIO boundaries must still match the register-only run.
+for name in fio_stages:
+    if name=='after-2':continue
+    previous=json.loads(Path(str(gs_report)+'.'+name+'.json').read_text())
+    current=json.loads(Path(str(imr_report)+'.'+name+'.json').read_text())
+    counters=current.pop('gs_imr_syscalls')
+    assert current==previous,('imr_pre_call',name)
+    assert counters==dict(imr_expected['gs_imr_syscalls'],puts=0)
+before_imr=json.loads(Path(str(imr_report)+'.imr-before.json').read_text())
+after_imr=json.loads(Path(str(imr_report)+'.imr-after.json').read_text())
+returned_imr=json.loads(Path(str(imr_report)+'.imr-return.json').read_text())
+for state,count,pc in [(before_imr,imr_expected['before'],symbols['GsPutIMR']+4),(after_imr,imr_expected['after'],symbols['GsPutIMR']+8),(returned_imr,imr_expected['returned'],symbols['init_scr']+0xac)]:
+    assert state['instructions']==count and state['pc']==f'{pc:08x}' and state['stop']=='instruction_limit'
+    assert state['cp0']['events']==0 and state['cp0']['cause']=='00000000' and state['cp0']['epc']=='00000000'
+    assert state['cp0']['status']=='00030c11' and not state['cp0']['dispatched']
+    assert state['gpr'][4]['low']=='000000000000ff00' and state['gpr'][31]['low']==f"{symbols['init_scr']+0xac:016x}"
+    assert state['graphics']==gs_observed['graphics'] and state['dmac_dispatch']==gs_observed['dmac_dispatch']
+    assert state['sif0_dma']==gs_observed['sif0_dma'] and state['sif1_dma']==gs_observed['sif1_dma']
+assert before_imr['trace'][1:]==gs_observed['trace'][:-1]
+assert before_imr['gpr']==gs_observed['gpr']
+assert before_imr['gs_control']==gs_observed['gs_control']
+for state in (after_imr,returned_imr):
+    assert state['gs_control']==imr_expected['gs_control'] and state['gs_imr_syscalls']==imr_expected['gs_imr_syscalls']
+    assert state['gpr'][2]==dict(before_imr['gpr'][2],low='0000000000007f00')
+    for n in range(32):
+        if n!=2:assert state['gpr'][n]==before_imr['gpr'][n],('imr_return_gpr',n)
+    assert state['bootstrap']==dict(before_imr['bootstrap'],handled_calls=before_imr['bootstrap']['handled_calls']+1,last_service=113,last_pc=f"{symbols['GsPutIMR']+4:08x}")
+assert after_imr['trace']==[{'pc':f"{symbols['GsPutIMR']+4:08x}",'opcode':'0000000c','v1':113,'delay':False,'fetched':True,'counted':True}]
+assert returned_imr['trace']==[{'pc':f"{symbols['GsPutIMR']+8:08x}",'opcode':'03e00008','v1':113,'delay':False,'fetched':True,'counted':True},{'pc':f"{symbols['GsPutIMR']+12:08x}",'opcode':'00000000','v1':113,'delay':True,'fetched':True,'counted':True}]
+assert imr_observed['cp0']==dict(gs_observed['cp0'],epc=imr_expected['pc'])
+assert imr_observed['bootstrap']==after_imr['bootstrap']
+assert imr_observed['gpr'][2]==after_imr['gpr'][2]
+assert [imr_observed['gpr'][n]['low'] for n in (3,4,5,6)]==['0000000000000002','0000000000000001','0000000000000002','0000000000000000']
+assert imr_observed['gpr'][31]['low']==f"{symbols['init_scr']+0xbc:016x}"
+assert int(imr_expected['pc'],16)==symbols['SetGsCrt']+4
+assert struct.unpack('<4I',image_bytes(symbols['GsPutIMR'],16))==tuple(int(w,16) for w in stub_evidence['GsPutIMR']['words'])
+expected_threads=json.loads(json.dumps(gs_observed['threads']));expected_threads['records'][0]['pc']=f"{symbols['SetGsCrt']+8:08x}"
+assert imr_observed['threads']==expected_threads
+for key in ('graphics','semaphores','sif0_dma','sif1_dma','sif_registers','dmac_dispatch','syscall_dispatch','intc'):
+    assert imr_observed[key]==gs_observed[key],('imr_preserved',key)
+assert imr_observed['timers']==dict(gs_observed['timers'],ee_cycles=gs_observed['timers']['ee_cycles']+8)
+expected_trace=[]
+for pc,count in [(symbols['init_scr']+0xac,4),(symbols['SetGsCrt'],2)]:
+    for n in range(count):
+        instruction=struct.unpack('<I',image_bytes(pc+n*4,4))[0]
+        expected_trace.append({'pc':f'{pc+n*4:08x}','opcode':f'{instruction:08x}','v1':2 if pc==symbols['SetGsCrt'] and n==1 else 113,'delay':pc==symbols['init_scr']+0xac and n==3,'fetched':True,'counted':True})
+assert imr_observed['trace']==expected_trace
+imr_disassembly=''
+for name,size in [('init_scr',0xc0),('GsPutIMR',0x10),('SetGsCrt',0x10)]:
+    imr_disassembly+=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols[name]),'--stop-address='+hex(symbols[name]+size),str(elf)],text=True)
+(output/'gs-imr-disassembly.txt').write_text(imr_disassembly)
+provenance['gs_imr_syscalls']={'selection':'explicit KernelImr before guest execution','checkpoints':imr_expected,'kernel_wrappers':stub_evidence,'host_ee_patch':False,'native_gs_events':False,'video_mode_configured':False,'return_abi_reference':'ps2dev/ps2sdk@631461f08e9586d31972b9a88a4b1b11a93e1026 ee/debug/src/screenshot.c restores prev_imr returned by GsPutIMR'}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'gs_imr_check':'old_mask_returned_to_sdk','next_blocker':'SetGsCrt','pc':imr_observed['pc'],'instructions':imr_observed['instructions']},sort_keys=True))
