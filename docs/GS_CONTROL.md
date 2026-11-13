@@ -70,3 +70,7 @@ Primary reference: PCSX2 commit
 (GSState::Reset preserves local-memory contents). This bounded device is
 original code; vendored source hashes are unchanged. SDK archive, source
 and ELF provenance remain enforced by the existing qualification tool.
+
+The additional 0.85.0 KernelImr selection is documented in
+[GS_IMR_SYSCALLS.md](GS_IMR_SYSCALLS.md). Registers remains the default;
+all checkpoints in this 0.84.0 contract remain mandatory.

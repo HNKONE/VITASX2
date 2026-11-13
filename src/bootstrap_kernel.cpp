@@ -2,6 +2,7 @@
 #include "vitasx2/bootstrap_kernel.hpp"
 #include "vitasx2/sif0_dma.hpp"
 #include "vitasx2/sif1_dma.hpp"
+#include "vitasx2/gs_control.hpp"
 #include <cstring>
 namespace vitasx2 {
 namespace {
@@ -118,6 +119,15 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     const u32 service=thread_return?35:c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
     if(!thread_return&&service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
+    case 112:case 113:case u32(-112):case u32(-113):{
+        const auto control=c.gs_control();
+        if(!root_.active||!control||!control->kernel_imr_enabled()
+            ||(interrupt_active_&&(service==112||service==113)))return false;
+        if(service==112||service==u32(-112)){
+            if(!control->get_imr(result))return false;
+        }else if(!control->put_imr(c.GPR.r[4].UD[0],result))return false;
+        break;
+    }
     case 118:case u32(-118):case 119:case u32(-119):{
         if(!root_.active||!sif_attached(c)||!c.sif1_dma()||!c.sif1_dma()->attached(c)
             ||(interrupt_active_&&(service==118||service==119)))return false;

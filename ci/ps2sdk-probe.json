@@ -1381,5 +1381,49 @@
       "writes": 1,
       "soft_resets": 1
     }
+  },
+  "expected_gs_imr": {
+    "stop": "kernel_syscall",
+    "pc": "00105834",
+    "opcode": "0000000c",
+    "fault_address": "00000000",
+    "instructions": 64219,
+    "syscall": {
+      "id": 2,
+      "name": "SetGsCrt"
+    },
+    "gs_control": {
+      "profile": "untimed_csr_imr_lab",
+      "csr": "551b4000",
+      "imr": "00007f00",
+      "writes": 2,
+      "soft_resets": 1
+    },
+    "gs_imr_syscalls": {
+      "profile": "retained_imr_exchange_lab",
+      "gets": 0,
+      "puts": 1
+    },
+    "before": 64210,
+    "after": 64211,
+    "returned": 64213
+  },
+  "kernel_imr_stubs": {
+    "GsGetIMR": {
+      "service": 112,
+      "object_sha256": "b5f7f6c01f2e6007b8468cad0b52ef4319e96cc6e61b172d5c92d9b4eeb74b7d"
+    },
+    "iGsGetIMR": {
+      "service": -112,
+      "object_sha256": "3ee7f16119fff78303a822edbb43e079a78fcb01aa6fb960a7a49b5271266589"
+    },
+    "GsPutIMR": {
+      "service": 113,
+      "object_sha256": "5c0f5af9c53028a5b9e3085ac9ffbea3512e80f5f99f99f02b94ef4b624b55eb"
+    },
+    "iGsPutIMR": {
+      "service": -113,
+      "object_sha256": "bb3fafe3cf525e4ce01655047c66c5d51691d8e9f44e0652797b1d8521c7c1ff"
+    }
   }
 }

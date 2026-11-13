@@ -1,6 +1,6 @@
 {
-  "version": "0.84.0",
-  "branch": "codex/gs-csr-0.84.0",
+  "version": "0.85.0",
+  "branch": "codex/gs-imr-syscalls-0.85.0",
   "publish": false,
-  "milestone": "Development: opt-in GS CSR/IMR initialization; unchanged SDK executes RESET delay-slot store and stops at native GsPutIMR syscall"
+  "milestone": "Development: opt-in GsGetIMR/GsPutIMR and interrupt variants; unchanged SDK returns old mask and reaches SetGsCrt"
 }

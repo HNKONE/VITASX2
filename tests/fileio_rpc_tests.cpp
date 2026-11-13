@@ -67,10 +67,10 @@ int unit(){
     check("A running peer cannot be reinstalled over live state",fresh()&&!iop_rpc::install(i,iop_rpc::Mode::EmptyRomFileIo));
     std::printf("IOP FILEIO SELFTEST %u/%u %s\n",passed,total,passed==total?"PASS":"FAIL");return passed==total?0:1;
 }
-int sdk(const char* file,const char* output,bool gs_control=false){
+int sdk(const char* file,const char* output,bool gs_control=false,bool kernel_imr=false){
     Cpu c;GraphicsElfSession s(c);std::string error;
     if(!s.load_file(file,ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry))return 2;
-    if(gs_control)c.attach_gs_control(std::make_shared<GsControl>());
+    if(gs_control)c.attach_gs_control(std::make_shared<GsControl>(kernel_imr?GsControl::Profile::KernelImr:GsControl::Profile::Registers));
     if(c.run(50000)!=Stop::Budget)return 2;
     IopCpu i;i.attach_sif(c.sif());i.attach_sif1_dma(c.sif1_dma());
     if(!iop_rpc::install(i,iop_rpc::Mode::EmptyRomFileIo)||!iop_rpc::resume(i))return 2;
@@ -116,17 +116,31 @@ int sdk(const char* file,const char* output,bool gs_control=false){
         if(s.kernel()->dmac_returns()!=call+3||s.kernel()->current_thread()!=1||s.kernel()->thread_wakes()!=call+2||s.kernel()->semaphore(20)->count!=1||s.kernel()->semaphore(21)->count!=0||word(c,0x125b40))return 1;
         if(call==1)for(unsigned n=0;n<14;++n){u64 v=0;c.read(word(i,iop_rpc::arguments+4)+n,1,v);if(u8(v)!=read_before[n])return 1;}
         const std::string returned=".returned-"+std::to_string(call)+".json";if(!report(returned.c_str()))return 2;
+        if(kernel_imr&&call==2){
+            if(c.instructions>=64210)return 1;
+            q=qualify_elf(c,64210-c.instructions);
+            if(c.pc!=0x1058d4||c.instructions!=64210||c.exception_count||c.gs_control()->imr_puts()||!report(".imr-before.json"))return 1;
+            q=qualify_elf(c,1);
+            if(c.pc!=0x1058d8||c.instructions!=64211||c.exception_count||c.GPR.r[2].UD[0]!=0x7f00||c.gs_control()->imr_puts()!=1||!report(".imr-after.json"))return 1;
+            q=qualify_elf(c,2);
+            if(c.pc!=0x100fe4||c.instructions!=64213||c.exception_count||!report(".imr-return.json"))return 1;
+        }
         q=qualify_elf(c,50000);
         const std::string suffix=".after-"+std::to_string(call)+".json";if(!report(suffix.c_str()))return 2;
     }
     if(!gs_control&&(c.stop!=Stop::AddressError||c.fault_pc!=0x100fe0||c.code!=0xfe021000||c.fault_address!=0x12001000||!q.count||!q.trace[q.count-1].delay||c.instructions!=64209||c.exception_count||c.sif1_dma()->queued()||s.kernel()->dmac_returns()!=5||word(c,0x125284)!=1))return 1;
-    if(gs_control&&(c.stop!=Stop::Exception||c.fault_pc!=0x1058d4||c.code!=12||c.GPR.r[3].UL[0]!=113
+    if(gs_control&&!kernel_imr&&(c.stop!=Stop::Exception||c.fault_pc!=0x1058d4||c.code!=12||c.GPR.r[3].UL[0]!=113
         ||c.instructions!=64211||c.exception_count!=1||c.cp0.cause!=0x20||c.cp0.epc!=0x1058d4
         ||c.gs_control()->writes()!=1||c.gs_control()->soft_resets()!=1||c.gs_control()->imr()!=0x7f00
+        ||c.sif1_dma()->queued()||s.kernel()->dmac_returns()!=5||word(c,0x125284)!=1))return 1;
+    if(kernel_imr&&(c.stop!=Stop::Exception||c.fault_pc!=0x105834||c.code!=12||c.GPR.r[3].UL[0]!=2
+        ||c.instructions!=64219||c.exception_count!=1||c.cp0.cause!=0x20||c.cp0.epc!=0x105834
+        ||c.gs_control()->writes()!=2||c.gs_control()->soft_resets()!=1||c.gs_control()->imr()!=0x7f00
+        ||c.gs_control()->imr_gets()||c.gs_control()->imr_puts()!=1||s.kernel()->last_service()!=113
         ||c.sif1_dma()->queued()||s.kernel()->dmac_returns()!=5||word(c,0x125284)!=1))return 1;
     std::printf("SDK_FILEIO_RESULT {\"stop\":\"%s\",\"pc\":\"%08x\",\"instructions\":%llu,\"fault_address\":\"%08x\",\"irqs\":%llu,\"returns\":%llu,\"wakes\":%llu}\n",qualification_stop(c),c.fault_pc,(unsigned long long)c.instructions,c.fault_address,(unsigned long long)s.kernel()->dmac_interrupts(),(unsigned long long)s.kernel()->dmac_returns(),(unsigned long long)s.kernel()->thread_wakes());
     if(!report(""))return 2;
     return 0;
 }
 }
-int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-fileio"))return sdk(argv[2],argv[3]);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-control"))return sdk(argv[2],argv[3],true);if(argc==1)return unit();return 2;}
+int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-fileio"))return sdk(argv[2],argv[3]);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-control"))return sdk(argv[2],argv[3],true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-imr"))return sdk(argv[2],argv[3],true,true);if(argc==1)return unit();return 2;}

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.85.0 development — retained IMR kernel ABI
+
+- Add the explicit KernelImr selection with GsGetIMR/GsPutIMR and negative
+  interrupt variants. Put returns the replaced mask; get observes the same
+  normalized bank as MMIO writes. Preserve the independent upper V0 lane.
+- Require a process root and selected device. Ordinary calls reject in IRQ
+  callbacks; interrupt variants execute there. Retain guest syscall override
+  precedence, delay-slot/EXL/ERL traps and all earlier execution profiles.
+- Add mandatory gs_imr_syscalls tests covering mask exchanges, all 16-bit
+  inputs, IRQ callbacks, register preservation, real SDK wrapper encodings,
+  reset/reload isolation and split-budget equivalence.
+- Verify all four wrapper objects and their instructions from pinned SDK
+  libkernel.a. Observe unmodified Hello World's pre-call, completed syscall,
+  JR return and final SetGsCrt stop at PC 00105834 / 64219 instructions.
+- Keep candidate publication disabled; no manual Vita test is requested.
+
+
 ## 0.84.0 development — GS CSR/IMR initialization
 
 - Add an explicit untimed CSR/IMR bank with aligned 32/64-bit base-register

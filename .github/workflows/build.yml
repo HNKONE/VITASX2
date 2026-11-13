@@ -158,6 +158,9 @@ jobs:
             build-host/sdk-qualification/fileio-rom-disassembly.txt
             build-host/sdk-qualification/gs-control-qualification.json*
             build-host/sdk-qualification/gs-control-disassembly.txt
+            build-host/sdk-qualification/gs-imr-qualification.json*
+            build-host/sdk-qualification/gs-imr-disassembly.txt
+            build-host/sdk-qualification/kernel-imr-stubs.txt
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt
             build-host/sdk-qualification/alarm-disassembly.txt
