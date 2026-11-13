@@ -9,8 +9,10 @@ GraphicsElfSession::GraphicsElfSession(Cpu& cpu)
 GraphicsElfSession::~GraphicsElfSession() {
     if(loaded()){cpu_.attach_bootstrap({});cpu_.attach_timers({});cpu_.attach_gif(prior_gs_);cpu_.attach_gif_dma(prior_dma_);cpu_.attach_sif0_dma(prior_sif0_);cpu_.attach_sif(prior_sif_);cpu_.attach_sif1_dma(prior_sif1_);}
 }
-bool GraphicsElfSession::load_file(const char* path,ExceptionMode mode,std::string& error,bool bootstrap,const std::vector<std::string>& args) {
+bool GraphicsElfSession::load_file(const char* path,ExceptionMode mode,std::string& error,bool bootstrap,const std::vector<std::string>& args,BootstrapProfile profile) {
     error.clear();
+    if(profile!=BootstrapProfile::Diagnostic&&profile!=BootstrapProfile::KernelEntry){error="Unknown bootstrap profile";return false;}
+    if(profile==BootstrapProfile::KernelEntry&&!bootstrap){error="Kernel entry requires bootstrap";return false;}
     if((bootstrap&&mode!=ExceptionMode::Stop)||(!bootstrap&&!args.empty())){error="Bootstrap requires diagnostic exception mode; arguments require bootstrap";return false;}
     auto kernel=bootstrap?std::make_shared<BootstrapKernel>():nullptr;
     auto timers=bootstrap?std::make_shared<EeTimers>():nullptr;
@@ -22,7 +24,10 @@ bool GraphicsElfSession::load_file(const char* path,ExceptionMode mode,std::stri
     auto sif1=bootstrap?std::make_shared<Sif1Dma>(sif):nullptr;
     // The file loader validates every segment before mutating the CPU.
     if(!load_elf_file(cpu_,path,error,kernel?&image:nullptr))return false;
-    if(kernel){kernel->set_image(std::move(image));kernel->sif_bridge_=sif;}
+    if(kernel){kernel->set_image(std::move(image));kernel->sif_bridge_=sif;
+        kernel->kernel_entry_=profile==BootstrapProfile::KernelEntry;
+        if(kernel->kernel_entry_){cpu_.cp0.status=BootstrapKernel::entry_status;dma->dmac()->write_control(1);}
+    }
     kernel_=std::move(kernel);cpu_.attach_bootstrap(kernel_);
     cpu_.attach_timers(timers);
     gs_=std::move(gs);dma_=std::move(dma);

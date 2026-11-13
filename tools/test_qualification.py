@@ -71,6 +71,15 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert len(r['trace'])==32 and r['trace'][-1]['opcode']=='0000000d'
     r=run(budget=0)
     assert r['stop']=='instruction_limit' and r['instructions']==r['attempts']==0 and r['trace']==[]
+    initial=temp/'kernel-entry.json'
+    child=subprocess.run([str(host),'--qualify-kernel',str(a.elf.resolve()),str(initial),'0'],text=True,capture_output=True)
+    checks+=1;assert child.returncode==2, child.stdout+child.stderr
+    kernel_entry=json.loads(initial.read_text())
+    assert kernel_entry['execution_profile']=='kernel_entry_hle' and kernel_entry['compatibility']=='not_established'
+    assert kernel_entry['instructions']==kernel_entry['attempts']==0 and kernel_entry['trace']==[]
+    assert kernel_entry['cp0']['status']=='00030c01' and kernel_entry['cp0']['events']==0
+    assert kernel_entry['sif0_dma']['dmac_control']=='00000001' and kernel_entry['sif0_dma']['dmac_status']=='00000000'
+    assert not kernel_entry['bootstrap']['root']['active'] and kernel_entry['bootstrap']['handled_calls']==0
     r=run([0x2403003c,12,13])
     assert r['syscall']=={'id':60,'name':'SetupThread'} and r['instructions']==2
     assert r['trace'][-1]['pc']==f'{entry+4:08x}' and r['trace'][-1]['v1']==60

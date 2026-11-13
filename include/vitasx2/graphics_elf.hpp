@@ -9,6 +9,7 @@
 #include "vitasx2/sif1_dma.hpp"
 
 namespace vitasx2 {
+enum class BootstrapProfile {Diagnostic,KernelEntry};
 // Reuse the caller's EE RAM allocation; restore its graphics attachments on exit.
 // Rejected loads retain the current CPU, devices and displayed frame.
 class GraphicsElfSession {
@@ -17,7 +18,7 @@ public:
     ~GraphicsElfSession();
     GraphicsElfSession(const GraphicsElfSession&)=delete;
     GraphicsElfSession& operator=(const GraphicsElfSession&)=delete;
-    bool load_file(const char* path,ExceptionMode mode,std::string& error,bool bootstrap=false,const std::vector<std::string>& args={});
+    bool load_file(const char* path,ExceptionMode mode,std::string& error,bool bootstrap=false,const std::vector<std::string>& args={},BootstrapProfile profile=BootstrapProfile::Diagnostic);
     const std::shared_ptr<BootstrapKernel>& kernel() const {return kernel_;}
     const std::shared_ptr<GifGs>& gs() const { return gs_; }
     const std::shared_ptr<GifDma>& dma() const { return dma_; }

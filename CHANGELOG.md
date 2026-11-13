@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.80.0 development — 2026-11-13 (no VPK candidate)
+
+- Add explicit KernelEntry bootstrap selection and host --qualify-kernel.
+  Install selected Status=0x00030c01 and DMAE=1 before the first instruction;
+  subsequent guest DI/EI and DMA control remain authoritative. Preserve raw
+  and diagnostic bootstrap defaults and transactional load/reload behavior.
+- Require17 new profile/decoded-peer/packet-guard groups. An original IOP
+  laboratory program validates both actual SIF1 INIT_CMD packets, learns the
+  EE receive buffer and constructs SET_SREG(0,1) in IOP RAM.
+- Deliver those bytes through the existing bounded SIF0 seam. The unchanged
+  SDK handler executes SW at0x00107af8, rearms SIF0, and returns the complete
+  EE context. SDK then sets RPCINIT and executes main->init_scr.
+- Pin the next stop: SW zero to unmodeled0x1000a080 at0x00100f68 after60242
+  instructions. Archive request/reply/interrupt/store/return checkpoints and
+  original disassembly in both host CI profiles. No visual output yet.
+- Keep native IOP OS/DMA9/10 scheduling and Vita candidate publication out of
+  this laboratory increment; normal Vita ELF loading retains the raw profile.
+
 ## 0.79.0 development — 2026-11-13 (no VPK candidate)
 
 - Add bounded coherent32-MiB UNCACHED_SEG/UCAB_SEG EE RAM views. Share

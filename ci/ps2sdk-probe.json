@@ -1251,5 +1251,20 @@
     "rpcinit": 0,
     "flags_clean": true,
     "queued": 2
+  },
+  "expected_rpc_reply": {
+    "stop": "address_or_device_access",
+    "pc": "00100f68",
+    "opcode": "ac400000",
+    "fault_address": "1000a080",
+    "instructions": 60242,
+    "attempts": 31,
+    "waiting_pc": "00107e50",
+    "waiting_instructions": 60122,
+    "flag_pc": "00107af8",
+    "flag_opcode": "ac440000",
+    "flag_instructions": 60204,
+    "ready_instructions": 60211,
+    "iop_instructions": 124
   }
 }

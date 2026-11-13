@@ -39,7 +39,7 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
     const bool syscall=c.stop==Stop::Exception&&((c.cp0.cause>>2)&31)==8;
     const u32 service=c.GPR.r[3].UL[0];
     std::fprintf(f,"{\n  \"schema\": 1,\n  \"compatibility\": \"not_established\",\n  \"stop\": \"%s\",\n  \"entry\": \"%08x\",\n  \"pc\": \"%08x\",\n  \"opcode\": \"%08x\",\n  \"instructions\": %llu,\n  \"attempts\": %llu,\n  \"fault_address\": \"%08x\",\n",qualification_stop(c),q.entry,c.fault_pc,c.code,(unsigned long long)c.instructions,(unsigned long long)q.attempts,c.fault_address);
-    std::fprintf(f,"  \"execution_profile\": \"%s\",\n",c.bootstrap()?"root_bootstrap_hle":"raw");
+    std::fprintf(f,"  \"execution_profile\": \"%s\",\n",c.bootstrap()?(c.bootstrap()->kernel_entry()?"kernel_entry_hle":"root_bootstrap_hle"):"raw");
     if(const auto k=c.bootstrap()){
         const auto& r=k->root();const auto& h=k->heap();
         std::fprintf(f,"  \"bootstrap\": {\"handled_calls\": %llu, \"cache_syncs\": %llu, \"last_service\": %u, \"last_pc\": \"%08x\", \"argc\": %u, ",

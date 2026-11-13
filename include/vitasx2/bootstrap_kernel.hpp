@@ -8,6 +8,10 @@ class SifRegisters;
 // Explicit HLE process bootstrap, not a BIOS, scheduler or generic syscall stub.
 class BootstrapKernel {
 public:
+    // Selected HLE kernel-entry state, installed once before guest execution.
+    // IE, IM2/IM3, EIE and EDI; the guest may subsequently change all these bits.
+    static constexpr u32 entry_status=0x00030c01;
+    bool kernel_entry() const {return kernel_entry_;}
     static constexpr u32 context_bytes=0x2a0,argument_bytes=324;
     static constexpr u32 return_pc=0x1fff0000,return_opcode=(0x67c0du<<6)|0x0cu;
     static constexpr u32 interrupt_return_pc=0x1fff0010,interrupt_return_opcode=(0x68c0du<<6)|0x0cu;
@@ -141,6 +145,7 @@ private:
     static void capture(Frame& frame,const Cpu& cpu);
     static void restore(const Frame& frame,Cpu& cpu);
     ElfImage image_{};
+    bool kernel_entry_=false;
     Root root_{};
     Heap heap_{};
     u32 osd_config_=default_osd_config;

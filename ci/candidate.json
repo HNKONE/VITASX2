@@ -1,6 +1,6 @@
 {
-  "version": "0.79.0",
-  "branch": "codex/ee-uncached-aliases-0.79.0",
+  "version": "0.80.0",
+  "branch": "codex/sif-rpc-reply-0.80.0",
   "publish": false,
-  "milestone": "Development: coherent SDK RAM aliases with canonical ELF/stack guards; unchanged SDK sends INIT_RPC and waits for real IOP reply without synthesized readiness"
+  "milestone": "Development: explicit kernel-entry HLE plus decoded laboratory IOP SIFCMD response; unchanged SDK enters main and blocks in init_scr on unmodeled GIF DMA offset 0x1000a080"
 }
