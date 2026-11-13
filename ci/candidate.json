@@ -1,6 +1,6 @@
 {
-  "version": "0.75.0",
-  "branch": "codex/dmac-interrupts-0.75.0",
+  "version": "0.76.0",
+  "branch": "codex/sif-registers-0.76.0",
   "publish": false,
-  "milestone": "Development: real DMAC IP1 routing and bounded guest handlers; unchanged SDK registers/enables SIF0 handler and reaches sceSifGetReg"
+  "milestone": "Development: bound SIF register services and decoded EE/IOP handshake; unchanged SDK waits for real CMDINIT and reaches CACHE after a decoded IOP peer response"
 }

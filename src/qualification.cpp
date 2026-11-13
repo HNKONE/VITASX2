@@ -2,6 +2,7 @@
 #include "vitasx2/qualification.hpp"
 #include "vitasx2/bootstrap_kernel.hpp"
 #include "vitasx2/sif0_dma.hpp"
+#include "vitasx2/sif.hpp"
 #include <cstdio>
 namespace vitasx2 {
 Qualification qualify_elf(Cpu& c,u64 budget) {
@@ -51,6 +52,11 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
         for(u8 byte:k->osd_extended())std::fprintf(f,"%02x",unsigned(byte));
         std::fputs("\"},\n",f);
     }else std::fputs("  \"osd_config\": null,\n",f);
+    if(const auto k=c.bootstrap()){
+        const auto b=c.sif();const auto& sys=k->sif_system();
+        std::fprintf(f,"  \"sif_registers\": {\"bound\": %s, \"reads\": %llu, \"writes\": %llu, \"last_register\": \"%08x\", \"system\": [\"%08x\",\"%08x\",\"%08x\"], \"mscom\": \"%08x\", \"smcom\": \"%08x\", \"msflag\": \"%08x\", \"smflag\": \"%08x\", \"control\": \"%08x\", \"iop_request_pending\": %s},\n",
+            k->sif_attached(c)?"true":"false",(unsigned long long)k->sif_reads(),(unsigned long long)k->sif_writes(),k->sif_last_register(),sys[0],sys[1],sys[2],b?b->mscom():0,b?b->smcom():0,b?b->msflg():0,b?b->smflg():0,b?b->control():0,b&&b->iop_request_pending()?"true":"false");
+    }else std::fputs("  \"sif_registers\": null,\n",f);
     if(const auto s=c.sif0_dma()){
         const auto d=s->dmac();
         std::fprintf(f,"  \"sif0_dma\": {\"profile\": \"bounded_packet_lab\", \"chcr\": \"%08x\", \"madr\": \"%08x\", \"qwc\": %u, \"armed\": %s, \"reads\": %llu, \"writes\": %llu, \"starts\": %llu, \"stops\": %llu, \"packets\": %llu, \"tags\": %llu, \"qwords\": %llu, \"dmac_control\": \"%08x\", \"dmac_status\": \"%08x\", \"native_irq_routed\": %s},\n",

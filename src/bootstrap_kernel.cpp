@@ -111,6 +111,9 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     const u32 service=thread_return?35:c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
     if(!thread_return&&service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
+    case 121:case 122:
+        if(!sif_call(c,service,result))return false;
+        break;
     case 18:case 19:case 22:case 23:case u32(-28):case u32(-29):
         if(!dmac_call(c,service,result))return false;
         break;
