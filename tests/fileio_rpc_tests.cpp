@@ -67,15 +67,16 @@ int unit(){
     check("A running peer cannot be reinstalled over live state",fresh()&&!iop_rpc::install(i,iop_rpc::Mode::EmptyRomFileIo));
     std::printf("IOP FILEIO SELFTEST %u/%u %s\n",passed,total,passed==total?"PASS":"FAIL");return passed==total?0:1;
 }
-int sdk(const char* file,const char* output,bool gs_control=false,bool kernel_imr=false,bool kernel_crt=false){
+int sdk(const char* file,const char* output,bool gs_control=false,bool kernel_imr=false,bool kernel_crt=false,bool display=false){
     Cpu c;GraphicsElfSession s(c);std::string error;
     if(!s.load_file(file,ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry))return 2;
-    if(gs_control)c.attach_gs_control(std::make_shared<GsControl>(kernel_crt?GsControl::Profile::KernelCrt:kernel_imr?GsControl::Profile::KernelImr:GsControl::Profile::Registers));
+    if(gs_control)c.attach_gs_control(std::make_shared<GsControl>(display?GsControl::Profile::KernelDisplay:kernel_crt?GsControl::Profile::KernelCrt:kernel_imr?GsControl::Profile::KernelImr:GsControl::Profile::Registers));
     if(c.run(50000)!=Stop::Budget)return 2;
     IopCpu i;i.attach_sif(c.sif());i.attach_sif1_dma(c.sif1_dma());
     if(!iop_rpc::install(i,iop_rpc::Mode::EmptyRomFileIo)||!iop_rpc::resume(i))return 2;
     auto q=qualify_elf(c,10122);
     auto report=[&](const char* suffix){return write_qualification(c,*s.gs(),*s.dma(),q,(std::string(output)+suffix).c_str(),error);};
+    std::unique_ptr<GifGs> before_dma;
     Sif1Dma::Receipt receipt{};
     for(unsigned n=0;n<2;++n)if(!c.sif1_dma()->receive(c,i,receipt)||!iop_rpc::resume(i)||i.r[2])return 1;
     std::vector<Sif0Dma::Qword> stream;
@@ -133,6 +134,15 @@ int sdk(const char* file,const char* output,bool gs_control=false,bool kernel_im
             q=qualify_elf(c,2);
             if(c.pc!=0x100ff4||c.instructions!=64221||c.exception_count||!report(".crt-return.json"))return 1;
         }
+        if(display&&call==2){
+            q=qualify_elf(c,4);if(c.pc!=0x101004||c.instructions!=64225||!report(".display-before.json"))return 1;
+            q=qualify_elf(c,1);if(c.pc!=0x101008||c.instructions!=64226||c.gs_control()->display_writes()!=1||!report(".pmode.json"))return 1;
+            q=qualify_elf(c,5);if(c.pc!=0x10101c||c.instructions!=64231||c.gs_control()->display_writes()!=2||!report(".dispfb.json"))return 1;
+            q=qualify_elf(c,2);if(c.pc!=0x101024||c.instructions!=64233||c.gs_control()->display_writes()!=3||!report(".display-after.json"))return 1;
+            q=qualify_elf(c,13);
+            if(c.pc!=0x101058||c.instructions!=64246||s.dma()->qwc()!=15||s.dma()->madr()!=0x11ed00||!report(".dma-before.json"))return 1;
+            before_dma=std::make_unique<GifGs>(*s.gs());
+        }
         q=qualify_elf(c,50000);
         const std::string suffix=".after-"+std::to_string(call)+".json";if(!report(suffix.c_str()))return 2;
     }
@@ -146,13 +156,36 @@ int sdk(const char* file,const char* output,bool gs_control=false,bool kernel_im
         ||c.gs_control()->writes()!=2||c.gs_control()->soft_resets()!=1||c.gs_control()->imr()!=0x7f00
         ||c.gs_control()->imr_gets()||c.gs_control()->imr_puts()!=1||s.kernel()->last_service()!=113
         ||c.sif1_dma()->queued()||s.kernel()->dmac_returns()!=5||word(c,0x125284)!=1))return 1;
-    if(kernel_crt&&(c.stop!=Stop::AddressError||c.fault_pc!=0x101004||c.code!=0xfe030000||c.fault_address!=0x12000000
+    if(kernel_crt&&!display&&(c.stop!=Stop::AddressError||c.fault_pc!=0x101004||c.code!=0xfe030000||c.fault_address!=0x12000000
         ||c.instructions!=64226||c.exception_count||!c.gs_control()->crt().configured||c.gs_control()->crt_sets()!=1||c.gs_control()->crt_writes()
         ||c.gs_control()->writes()!=2||c.gs_control()->soft_resets()!=1||c.gs_control()->imr()!=0x7f00
         ||s.kernel()->last_service()!=2||c.sif1_dma()->queued()||s.kernel()->dmac_returns()!=5||word(c,0x125284)!=1))return 1;
+    if(display){
+        if(c.stop!=Stop::AddressError||c.fault_pc!=0x101058||c.code!=0xac620000||c.fault_address!=GifDma::chcr_address
+            ||c.instructions!=64247||c.exception_count||c.gs_control()->display_writes()!=3
+            ||c.gs_control()->display().registers!=std::array<u64,6>{0xff62,0,0,0x1400,0x001bf9ff0983227cULL,0}
+            ||!c.gs_control()->crt().configured||c.gs_control()->crt_sets()!=1||c.gs_control()->crt_writes()
+            ||c.gs_control()->writes()!=2||c.gs_control()->soft_resets()!=1||c.gs_control()->imr()!=0x7f00
+            ||s.kernel()->last_service()!=2||c.sif1_dma()->queued()||s.kernel()->dmac_returns()!=5||word(c,0x125284)!=1
+            ||s.dma()->chcr()||s.dma()->madr()!=0x11ed00||s.dma()->qwc()!=15||s.dma()->transfers()||s.dma()->qwords()
+            ||s.gs()->qwords()||s.gs()->pixel_writes()||s.gs()->packet_open()||!before_dma
+            ||s.gs()->registers()!=before_dma->registers()||s.gs()->pixels()!=before_dma->pixels()
+            ||s.gs()->depth()!=before_dma->depth()||s.gs()->texture()!=before_dma->texture())return 1;
+        // Observe a copy of the existing decoder. Never feed or patch the live
+        // stream to bypass the original DMA transaction's rejected FRAME_1.
+        GifGs decoder=*s.gs();unsigned accepted=0;bool rejected=false;
+        std::printf("SDK_GIF_SETUP {\"source\":\"%08x\",\"qwc\":%u,\"qwords\":[",s.dma()->madr(),s.dma()->qwc());
+        for(unsigned n=0;n<s.dma()->qwc();++n){
+            u64 low=0,high=0;if(!c.read(s.dma()->madr()+n*16,8,low)||!c.read(s.dma()->madr()+n*16+8,8,high))return 1;
+            std::printf("%s[\"%016llx\",\"%016llx\"]",n?",":"",(unsigned long long)low,(unsigned long long)high);
+            if(!rejected){if(decoder.push(low,high))++accepted;else rejected=true;}
+        }
+        std::printf("],\"accepted_qwords\":%u}\n",accepted);
+        if(!rejected||accepted!=1)return 1;
+    }
     std::printf("SDK_FILEIO_RESULT {\"stop\":\"%s\",\"pc\":\"%08x\",\"instructions\":%llu,\"fault_address\":\"%08x\",\"irqs\":%llu,\"returns\":%llu,\"wakes\":%llu}\n",qualification_stop(c),c.fault_pc,(unsigned long long)c.instructions,c.fault_address,(unsigned long long)s.kernel()->dmac_interrupts(),(unsigned long long)s.kernel()->dmac_returns(),(unsigned long long)s.kernel()->thread_wakes());
     if(!report(""))return 2;
     return 0;
 }
 }
-int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-fileio"))return sdk(argv[2],argv[3]);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-control"))return sdk(argv[2],argv[3],true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-imr"))return sdk(argv[2],argv[3],true,true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-crt"))return sdk(argv[2],argv[3],true,true,true);if(argc==1)return unit();return 2;}
+int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-fileio"))return sdk(argv[2],argv[3]);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-control"))return sdk(argv[2],argv[3],true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-imr"))return sdk(argv[2],argv[3],true,true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-crt"))return sdk(argv[2],argv[3],true,true,true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-display"))return sdk(argv[2],argv[3],true,true,true,true);if(argc==1)return unit();return 2;}

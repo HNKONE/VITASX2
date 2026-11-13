@@ -16,7 +16,7 @@ a = p.parse_args()
 build = Path(a.build).resolve()
 configured = json.loads(subprocess.check_output([a.ctest, '--test-dir', str(build), '--show-only=json-v1'], text=True))
 expected = {t['name'] for t in configured['tests']}
-required = {'gs_crt_syscall', 'gs_imr_syscalls', 'gs_control', 'iop_fileio_rpc', 'idle_dmac_rpc', 'dmac_reset', 'sif_rpc_init', 'ee_ram_aliases', 'sif1_dma', 'cache_hit', 'sif_registers', 'dmac_interrupts', 'sif0_dma', 'branch_link', 'osd_config', 'thread_scheduler', 'semaphores', 'intc_handlers', 'intc12_dispatch', 'syscall_dispatch', 'ee_timers', 'bootstrap_kernel', 'ee_elf_profile', 'qualification_trace', 'compiled_homebrew', 'graphics_elf_file_io', 'ee_selftest', 'iop_selftest', 'sif_selftest', 'gif_selftest', 'gif_dma_selftest'}
+required = {'gs_display', 'gs_crt_syscall', 'gs_imr_syscalls', 'gs_control', 'iop_fileio_rpc', 'idle_dmac_rpc', 'dmac_reset', 'sif_rpc_init', 'ee_ram_aliases', 'sif1_dma', 'cache_hit', 'sif_registers', 'dmac_interrupts', 'sif0_dma', 'branch_link', 'osd_config', 'thread_scheduler', 'semaphores', 'intc_handlers', 'intc12_dispatch', 'syscall_dispatch', 'ee_timers', 'bootstrap_kernel', 'ee_elf_profile', 'qualification_trace', 'compiled_homebrew', 'graphics_elf_file_io', 'ee_selftest', 'iop_selftest', 'sif_selftest', 'gif_selftest', 'gif_dma_selftest'}
 if not required <= expected:
     raise SystemExit('Required integration tests are not configured: ' + ', '.join(sorted(required-expected)))
 with (build/'ctest-results.txt').open('w') as log:

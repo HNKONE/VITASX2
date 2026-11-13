@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.87.0 development — selected display-register bank
+
+- Add explicit KernelDisplay selection, inheriting CRT/IMR. Retain raw PMODE,
+  DISPFB1/2, DISPLAY1/2 and BGCOLOR values with scalar alias/width rules,
+  CSR read mirrors and privileged reset. Preserve earlier address maps.
+- Keep display observations separate from CRT validity and rendering state;
+  reset, reload and rejected operations retain the documented lifetime rules.
+- Add 13 mandatory display test groups and unchanged-SDK checkpoints. Original
+  display stores now reach GIF DMA at 00101058 / 64247 instructions.
+  Compare all 240 setup-packet bytes with the original linked ELF and identify
+  FRAME_1 FBW=10 as the first decoder rejection. Verify atomic DMA rollback.
+- Pass 100/100 Release and Debug ASan/UBSan tests. Preserve all 98 earlier
+  canonical reports; all 123 reports agree between host profiles.
+- No scanout/shared GS VRAM or SDK image is claimed. Keep milestone publication
+  disabled; no manual Vita test is needed for this intermediate step.
+
 ## 0.86.0 development — settled TV PCRTC configuration
 
 - Add explicit KernelCrt selection, inheriting the IMR ABI. SetGsCrt ID 2

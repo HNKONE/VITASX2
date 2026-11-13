@@ -1466,5 +1466,51 @@
     "blob_sha": "8055307e769f829c923193c14283dea4b6622423",
     "scope": "syncdata0/syncdata1 TV rows and setcrtc_old settled registers; no PLL delay, DVE or scanout emulation",
     "osd_video_output_bit": 3
+  },
+  "expected_gs_display": {
+    "stop": "address_or_device_access",
+    "pc": "00101058",
+    "opcode": "ac620000",
+    "fault_address": "1000a000",
+    "instructions": 64247,
+    "before": 64225,
+    "pmode": 64226,
+    "dispfb": 64231,
+    "after": 64233,
+    "dma_before": 64246,
+    "gs_display": {
+      "profile": "untimed_display_registers_lab",
+      "mmio_writes": 3,
+      "registers": [
+        "000000000000ff62",
+        "0000000000000000",
+        "0000000000000000",
+        "0000000000001400",
+        "001bf9ff0983227c",
+        "0000000000000000"
+      ]
+    },
+    "dma_request": {
+      "source": "0011ed00",
+      "qwc": 15,
+      "accepted_qwords": 1
+    },
+    "first_rejected_register": {
+      "name": "FRAME_1",
+      "address": "4c",
+      "value": "00000000000a0000",
+      "fbp": 0,
+      "fbw": 10,
+      "psm": 0,
+      "width_pixels": 640
+    }
+  },
+  "display_reference": {
+    "pcsx2_commit": "c83f7bd88f27f10f865942d2fc38cc7695f250c5",
+    "gs_cpp_blob": "a16d1b924d3e4ada43b0ca5986c6184dc2193c8b",
+    "gs_regs_blob": "c8d2b89a7671f3a6f4f071a38e7d299efdb146a9",
+    "ps2sdk_commit": "631461f08e9586d31972b9a88a4b1b11a93e1026",
+    "scr_printf_blob": "413aae83fafb7815388feb4d3f6f1892baa7616f",
+    "scope": "raw selected display-register bank, scalar writes, CSR read mirrors and privileged reset; no scanout or framebuffer rendering"
   }
 }

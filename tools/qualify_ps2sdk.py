@@ -747,3 +747,89 @@ for name,size in [('init_scr',0xe0),('SetGsCrt',0x10)]:
 provenance['gs_crt']={'selection':'explicit KernelCrt before execution','checkpoints':crt_expected,'reference':spec['crt_tv_reference'],'kernel_stub':dict(crt_stub,words=[f'{w:08x}' for w in crt_words]),'host_ee_patch':False,'video_timing_clock':False,'dve_device':False,'display_circuits':False,'settled_pcrtc_registers':True}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'gs_crt_check':'tv_timings_committed_and_sdk_returned','next_blocker':'PMODE MMIO store','pc':crt_observed['pc'],'instructions':crt_observed['instructions']},sort_keys=True))
+
+# Display registers are another explicit selection. Preserve every earlier
+# observation up to the first PMODE write, then execute the original stores
+# and DMA request without replacing the SDK's 640-pixel framebuffer setup.
+display_report=output/'gs-display-qualification.json'
+display_run=subprocess.run([str(fileio_tool),'--sdk-gs-display',str(elf),str(display_report)],env=env,text=True,capture_output=True)
+print(display_run.stdout,end='')
+assert display_run.returncode==0,display_run.stdout+display_run.stderr
+display_observed=json.loads(display_report.read_text());display_expected=spec['expected_gs_display']
+for key in ('stop','pc','opcode','fault_address','instructions','gs_display'):
+    assert display_observed[key]==display_expected[key],('gs_display',key,display_observed[key])
+assert display_observed==json.loads(Path(str(display_report)+'.after-2.json').read_text())
+zero_display={'profile':'untimed_display_registers_lab','mmio_writes':0,'registers':['0000000000000000']*6}
+for old_path in output.glob('gs-crt-qualification.json.*.json'):
+    name=old_path.name.removeprefix('gs-crt-qualification.json.')
+    if name=='after-2.json':continue
+    old=json.loads(old_path.read_text());new=json.loads(Path(str(display_report)+'.'+name).read_text())
+    assert new.pop('gs_display')==zero_display
+    assert new==old,('display_pre_store',name)
+display_states={name:json.loads(Path(str(display_report)+'.'+name+'.json').read_text()) for name in ('display-before','pmode','dispfb','display-after','dma-before')}
+for name,expected_count,offset,writes in [('display-before','before',0xcc,0),('pmode','pmode',0xd0,1),('dispfb','dispfb',0xe4,2),('display-after','after',0xec,3),('dma-before','dma_before',0x120,3)]:
+    state=display_states[name]
+    assert state['instructions']==display_expected[expected_count] and state['pc']==f"{symbols['init_scr']+offset:08x}"
+    assert state['stop']=='instruction_limit' and state['cp0']==crt_return['cp0']
+    words=display_expected['gs_display']['registers'].copy()
+    for index,threshold in [(0,1),(3,2),(4,3)]:
+        if writes<threshold:words[index]='0000000000000000'
+    assert state['gs_display']==dict(zero_display,mmio_writes=writes,registers=words)
+    for key in ('bootstrap','osd_config','sif_registers','sif1_dma','sif0_dma','syscall_dispatch','intc12_dispatch','intc_dispatch','dmac_dispatch','semaphores','intc','gs_control','gs_imr_syscalls','gs_crt','graphics'):
+        assert state[key]==crt_return[key],('display_boundary_preserved',name,key)
+assert display_states['display-before']['gpr']==crt_observed['gpr']
+assert display_states['pmode']['gpr']==display_states['display-before']['gpr']
+for n in range(32):
+    expected_gpr=display_states['dispfb']['gpr'][n]
+    if n==3:expected_gpr=dict(expected_gpr,low='000000001000a000')
+    assert display_states['display-after']['gpr'][n]==expected_gpr
+# Check every instruction in each newly traversed segment against unchanged
+# ELF bytes, including Dma02Wait's untaken branch and its real delay slot.
+for name,start,count,service in [('display-before',0xbc,4,None),('pmode',0xcc,1,0xff62),('dispfb',0xd0,5,None),('display-after',0xe4,2,None),('dma-before',0xec,13,0x1000a000)]:
+    trace=display_states[name]['trace'];assert len(trace)==count
+    for n,event in enumerate(trace):
+        pc=symbols['init_scr']+start+n*4;instruction=struct.unpack('<I',image_bytes(pc,4))[0]
+        assert event['pc']==f'{pc:08x}' and event['opcode']==f'{instruction:08x}'
+        assert event['fetched'] and event['counted'] and event['delay']==(start==0xec and n==4)
+        if service is not None:assert event['v1']==service
+assert [t['v1'] for t in display_states['display-before']['trace']]==[2,2,2,0xff62]
+assert [t['v1'] for t in display_states['dispfb']['trace']]==[0xff62,0xff62,0x10000000,0x10000000,0x10000000]
+assert [t['v1'] for t in display_states['display-after']['trace']]==[0x10000000,0x1000a000]
+assert [t['opcode'] for t in (display_states['pmode']['trace'][-1],display_states['dispfb']['trace'][-1],display_states['display-after']['trace'][-1])]==['fe030000','fe040090','fe0200a0']
+# Independently unpack the SDK's requested display circuit. DISPFB2 uses
+# 8 KiB base units and 64-pixel stride units. DISPLAY stores count-minus-one
+# output clocks/lines and magnification, independent of the rendering target.
+pmode,fb,window=(int(display_observed['gs_display']['registers'][n],16) for n in (0,3,4))
+assert [pmode&1,(pmode>>1)&1,(pmode>>2)&7,(pmode>>5)&1,(pmode>>6)&1,(pmode>>7)&1,(pmode>>8)&255]==[0,1,0,1,1,0,255]
+assert [fb&511,(fb>>9)&63,(fb>>15)&31,(fb>>32)&2047,(fb>>43)&2047]==[0,10,0,0,0]
+assert [window&4095,(window>>12)&2047,((window>>23)&15)+1,((window>>27)&3)+1,((window>>32)&4095)+1,((window>>44)&2047)+1]==[636,50,4,2,2560,448]
+assert display_observed['cp0']==crt_return['cp0'] and display_observed['cp0']['events']==0
+for key in ('bootstrap','osd_config','sif_registers','sif1_dma','sif0_dma','syscall_dispatch','intc12_dispatch','intc_dispatch','dmac_dispatch','semaphores','intc','gs_control','gs_imr_syscalls','gs_crt','graphics'):
+    assert display_observed[key]==crt_return[key],('display_final_preserved',key)
+assert display_observed['timers']==dict(crt_return['timers'],ee_cycles=64247)
+expected_threads=json.loads(json.dumps(crt_return['threads']));expected_threads['records'][0]['pc']=f"{symbols['init_scr']+0x124:08x}"
+assert display_observed['threads']==expected_threads
+assert display_observed['gpr']==display_states['dma-before']['gpr']
+assert [display_observed['gpr'][n]['low'] for n in (2,3,4)]==['0000000000000101','000000001000a000','000000001000a000']
+assert display_observed['trace']==[{'pc':display_expected['pc'],'opcode':display_expected['opcode'],'v1':0x1000a000,'delay':False,'fetched':True,'counted':True}]
+# The source packet is compared with all 240 bytes of the original static
+# setupscr.2 in the ELF. A diagnostic copy accepts only the header: FRAME_1
+# requests FBW=10, whereas the current renderer's explicit lab has FBW=1.
+packet_lines=[line for line in display_run.stdout.splitlines() if line.startswith('SDK_GIF_SETUP ')]
+assert len(packet_lines)==1
+packet=json.loads(packet_lines[0].removeprefix('SDK_GIF_SETUP '))
+for key,value in display_expected['dma_request'].items():assert packet[key]==value
+assert int(packet['source'],16)==symbols['setupscr.2']
+packet_bytes=b''.join(struct.pack('<QQ',*(int(word,16) for word in quad)) for quad in packet['qwords'])
+assert len(packet_bytes)==240 and packet_bytes==image_bytes(symbols['setupscr.2'],240)
+assert packet['qwords'][0]==['100000000000800e','000000000000000e']
+frame,address=(int(word,16) for word in packet['qwords'][packet['accepted_qwords']])
+assert address==0x4c and frame==0xa0000
+assert [frame&511,(frame>>16)&63,(frame>>24)&63]==[0,10,0]
+packet['packet_sha256']=hashlib.sha256(packet_bytes).hexdigest()
+packet['first_rejected_register']=display_expected['first_rejected_register']
+(output/'gs-display-packet.json').write_text(json.dumps(packet,indent=2,sort_keys=True)+'\n')
+(output/'gs-display-disassembly.txt').write_text(subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols['init_scr']),'--stop-address='+hex(symbols['init_scr']+0x150),str(elf)],text=True))
+provenance['gs_display']={'selection':'explicit KernelDisplay before execution','checkpoints':display_expected,'reference':spec['display_reference'],'host_ee_patch':False,'scanout':False,'shared_gs_vram':False,'gif_dma_rejected_atomically':True,'packet_sha256':packet['packet_sha256']}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'gs_display_check':'original_display_stores_reached_gif_dma','next_blocker':'FRAME_1 FBW=10 outside fixed 64x64 renderer','pc':display_observed['pc'],'instructions':display_observed['instructions']},sort_keys=True))
