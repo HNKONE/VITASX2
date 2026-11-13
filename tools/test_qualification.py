@@ -50,6 +50,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert (report['syscall_dispatch'] is not None)==bootstrap
         assert (report['intc12_dispatch'] is not None)==bootstrap
         assert (report['intc_dispatch'] is not None)==bootstrap
+        assert (report['semaphores'] is not None)==bootstrap
         if bootstrap:assert report['timers']['ee_cycles']==report['instructions']
         assert len(report['gpr'])==32 and len(report['trace'])<=32
         assert all(len(r['low'])==len(r['high'])==16 for r in report['gpr'])
@@ -133,6 +134,17 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert r['intc_dispatch']['handlers']==[] and r['intc_dispatch']['updates']==2
     r=run(prefix+[0x2403ffe6,0x2404001f,12,13],bootstrap=True,expected=0)
     assert r['gpr'][2]['low']=='ffffffffffffffff' and r['intc_dispatch']['mask_changes']==0
+    sema = load32(8,0x300000)+[0x24090003,0xad090004,0xad000008,0xad000014,0x01002025,0x24030040,12]
+    r=run(prefix+sema+[13],bootstrap=True,expected=0)
+    assert r['semaphores']=={'capacity':32,'updates':1,'queries':0,'records':[{'id':1,'count':0,'maximum':3,'initial':0,'option':'00000000'}]}
+    r=run(prefix+sema+[0x24040001,0x2403ffbd,12,0x3c050030,0x34a50100,0x2403ffb8,12,0x8ca80000,13],bootstrap=True,expected=0)
+    assert r['semaphores']['updates']==2 and r['semaphores']['queries']==1 and r['semaphores']['records'][0]['count']==1
+    assert r['gpr'][8]['low']=='0000000000000001'
+    r=run(prefix+sema+[0x24040001,0x24030044,12,13],bootstrap=True)
+    assert r['stop']=='kernel_syscall' and r['syscall']=={'id':68,'name':'WaitSema'}
+    assert r['semaphores']['updates']==1 and r['semaphores']['records'][0]['count']==0
+    r=run(prefix+sema+[0x24040001,0x24030041,12,13],bootstrap=True,expected=0)
+    assert r['semaphores']['updates']==2 and r['semaphores']['records']==[] and r['gpr'][2]['low']=='0000000000000001'
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()

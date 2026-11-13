@@ -100,6 +100,10 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     const u32 service=c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
     if(service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
+    case 64:case 65:case 66:case 68:case 69:case 71:
+    case u32(-67):case u32(-70):case u32(-72):case u32(-73):
+        if(!semaphore_call(c,service,result))return false;
+        break;
     case 16:case 17:case 20:case 21:case u32(-26):case u32(-27):
         if(!intc_call(c,service,result))return false;
         break;

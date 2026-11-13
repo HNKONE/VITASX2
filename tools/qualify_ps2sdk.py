@@ -53,7 +53,7 @@ for key in ('stop','entry','pc','instructions','opcode'):
 assert observed['syscall'] == {'id': expected['syscall_id'], 'name':'SetupThread'}
 assert observed['compatibility'] == 'not_established'
 assert observed['execution_profile'] == 'raw' and observed['bootstrap'] is None and observed['timers'] is None
-assert observed['syscall_dispatch'] is None and observed['intc12_dispatch'] is None and observed['intc_dispatch'] is None
+assert observed['syscall_dispatch'] is None and observed['intc12_dispatch'] is None and observed['intc_dispatch'] is None and observed['semaphores'] is None
 assert observed['cp0']['cause'] == '00000020' and observed['cp0']['epc'] == expected['pc']
 assert observed['cp0']['events'] == 1 and observed['cp0']['dispatched'] is False
 assert observed['graphics']['dma_transfers'] == observed['graphics']['pixel_writes'] == 0
@@ -87,6 +87,7 @@ assert bootstrap['trace'][-1]['pc'] == expected_bootstrap['pc']
 assert bootstrap['syscall_dispatch'] == expected_bootstrap['dispatch']
 assert bootstrap['intc12_dispatch'] == expected_bootstrap['intc12_dispatch']
 assert bootstrap['intc_dispatch'] == expected_bootstrap['intc_dispatch']
+assert bootstrap['semaphores'] == expected_bootstrap['semaphores']
 assert bootstrap['trace'][-1]['v1'] == expected_bootstrap['syscall_id']
 # Independently reconstruct work RAM from the original ELF's own SDK blobs.
 # This observes guest kCopy output; the script never writes guest RAM or code.
@@ -99,6 +100,7 @@ def image_bytes(address,count):
         if kind==1 and virtual<=address and address+count<=virtual+filesz:
             return elf_data[offset+address-virtual:offset+address-virtual+count]
     raise AssertionError('SDK symbol outside file-backed image')
+assert image_bytes(int(bootstrap['semaphores']['records'][0]['option'],16),16) == b'KernelTopThread\0'
 nm = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-nm'),'-n',str(elf)],text=True)
 symbols = {parts[2]:int(parts[0],16) for line in nm.splitlines() if len(parts:=line.split())==3}
 work = bytearray(0x20000)
