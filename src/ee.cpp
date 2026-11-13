@@ -89,6 +89,7 @@ void Cpu::reset(u32 entry) {
     bootstrap_.reset();
     timers_.reset();
     sif0_dma_.reset();
+    sif1_dma_.reset();
     std::memset(&GPR, 0, sizeof(GPR));
     std::memset(&HI, 0, sizeof(HI));
     std::memset(&LO, 0, sizeof(LO));

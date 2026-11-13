@@ -48,6 +48,8 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert (report['bootstrap'] is not None)==bootstrap
         assert (report['sif_registers'] is not None)==bootstrap
         assert (report['sif0_dma'] is not None)==bootstrap
+        assert (report['sif1_dma'] is not None)==bootstrap
+        if bootstrap:assert report['sif1_dma']['bound'] and report['sif1_dma']['queued']==0
         assert (report['dmac_dispatch'] is not None)==bootstrap
         assert (report['osd_config'] is not None)==bootstrap
         if bootstrap:

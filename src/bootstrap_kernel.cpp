@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/bootstrap_kernel.hpp"
 #include "vitasx2/sif0_dma.hpp"
+#include "vitasx2/sif1_dma.hpp"
 #include <cstring>
 namespace vitasx2 {
 namespace {
@@ -111,6 +112,13 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     const u32 service=thread_return?35:c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
     if(!thread_return&&service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
+    case 118:case u32(-118):case 119:case u32(-119):{
+        if(!root_.active||!sif_attached(c)||!c.sif1_dma()||!c.sif1_dma()->attached(c)
+            ||(interrupt_active_&&(service==118||service==119)))return false;
+        if(service==118||service==u32(-118))result=u64(s64(c.sif1_dma()->status(c.GPR.r[4].UL[0])));
+        else {u32 id=0;if(!c.sif1_dma()->submit(c,c.GPR.r[4].UL[0],c.GPR.r[5].UL[0],id))return false;result=id;}
+        break;
+    }
     case 121:case 122:
         if(!sif_call(c,service,result))return false;
         break;

@@ -8,6 +8,7 @@
 namespace vitasx2 {
 class SifRegisters;
 class Sif0Dma;
+class Sif1Dma;
 class BootstrapKernel;
 class EeTimers;
 class GifGs;
@@ -101,6 +102,8 @@ public:
     std::shared_ptr<SifRegisters> sif() const {return sif_;}
     void attach_sif0_dma(const std::shared_ptr<Sif0Dma>& device){sif0_dma_=device;}
     std::shared_ptr<Sif0Dma> sif0_dma() const {return sif0_dma_;}
+    void attach_sif1_dma(const std::shared_ptr<Sif1Dma>& device){sif1_dma_=device;}
+    std::shared_ptr<Sif1Dma> sif1_dma() const {return sif1_dma_;}
     void attach_gif(const std::shared_ptr<GifGs>& device){gif_=device;}
     std::shared_ptr<GifGs> gif() const {return gif_;}
     void attach_gif_dma(const std::shared_ptr<GifDma>& device);
@@ -168,5 +171,6 @@ private:
     std::shared_ptr<GifDma> gif_dma_;
     std::shared_ptr<BootstrapKernel> bootstrap_; // Opt-in process state; reset detaches.
     std::shared_ptr<EeTimers> timers_;
+    std::shared_ptr<Sif1Dma> sif1_dma_;
 };
 } // namespace vitasx2

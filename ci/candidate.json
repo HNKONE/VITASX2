@@ -1,6 +1,6 @@
 {
-  "version": "0.77.0",
-  "branch": "codex/cache-hit-0.77.0",
+  "version": "0.78.0",
+  "branch": "codex/sif-dma-submit-0.78.0",
   "publish": false,
-  "milestone": "Development: coherent EE data-cache hit maintenance; unchanged SDK with decoded register peer passes CACHE and stops at sceSifSetDma (119) before main"
+  "milestone": "Development: bounded SIF DMA submission/status and explicit EE-to-IOP delivery; unchanged SDK queues real INIT_CMD and reaches uncached RAM alias in sceSifInitRpc"
 }

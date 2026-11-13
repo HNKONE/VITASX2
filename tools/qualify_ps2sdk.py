@@ -53,6 +53,7 @@ for key in ('stop','entry','pc','instructions','opcode'):
 assert observed['syscall'] == {'id': expected['syscall_id'], 'name':'SetupThread'}
 assert observed['compatibility'] == 'not_established'
 assert observed['execution_profile'] == 'raw' and observed['bootstrap'] is None and observed['timers'] is None
+assert observed['sif1_dma'] is None
 assert observed['osd_config'] is None and observed['sif0_dma'] is None and observed['dmac_dispatch'] is None and observed['sif_registers'] is None
 assert observed['syscall_dispatch'] is None and observed['intc12_dispatch'] is None and observed['intc_dispatch'] is None and observed['semaphores'] is None and observed['threads'] is None
 assert observed['cp0']['cause'] == '00000020' and observed['cp0']['epc'] == expected['pc']
@@ -73,6 +74,7 @@ assert bootstrap['execution_profile'] == 'root_bootstrap_hle'
 assert bootstrap['compatibility'] == 'not_established'
 assert bootstrap['syscall'] is None and bootstrap['stop']=='instruction_limit'
 assert bootstrap['sif_registers']==expected_bootstrap['sif_registers']
+assert bootstrap['sif1_dma']==expected_bootstrap['sif1_dma']
 assert bootstrap['dmac_dispatch']==expected_bootstrap['dmac_dispatch']
 assert bootstrap['sif0_dma']==expected_bootstrap['sif0_dma']
 assert bootstrap['osd_config'] == expected_bootstrap['osd_config']
@@ -188,16 +190,41 @@ assert int(cache_checkpoint['pc'],16)==cache_pc+4
 assert struct.unpack('<I',image_bytes(cache_pc,4))[0]==0xbd180000
 assert cache_checkpoint['trace'][-1] == {'pc':f'{cache_pc:08x}','opcode':'bd180000','v1':0,'delay':False,'fetched':True,'counted':True}
 assert cache_checkpoint['syscall'] is None and cache_checkpoint['cp0']['events']==0
-for key,value in spec['expected_sif_peer'].items():
-    assert peer[key]==value, ('peer',key,peer[key],value)
-assert int(peer['entry'],16)==cache_pc+4
-assert int(peer['pc'],16)==symbols['sceSifSetDma']+4
+before_submit=json.loads(Path(str(peer_report)+'.submit.json').read_text())
+enqueued=json.loads(Path(str(peer_report)+'.enqueue.json').read_text())
+delivered=json.loads(Path(str(peer_report)+'.delivered.json').read_text())
+for label,report,expected_key in [('peer',peer,'expected_sif_peer'),('before_submit',before_submit,'expected_before_submit'),('enqueued',enqueued,'expected_sif_enqueue'),('delivered',delivered,'expected_sif_delivered')]:
+    for key,value in spec[expected_key].items():
+        assert report[key]==value, (label,key,report[key],value)
+assert int(before_submit['entry'],16)==cache_pc+4
+assert int(before_submit['pc'],16)==symbols['sceSifSetDma']+4
 assert struct.unpack('<2I',image_bytes(symbols['sceSifSetDma'],8))==(0x24030077,12)
-assert peer['trace'][-1] == {'pc':peer['pc'],'opcode':'0000000c','v1':119,'delay':False,'fetched':True,'counted':True}
+assert enqueued['trace'][-1] == {'pc':before_submit['pc'],'opcode':'0000000c','v1':119,'delay':False,'fetched':True,'counted':True}
+assert enqueued['gpr'][2]['low']=='0000000000000001' and enqueued['bootstrap']['last_service']==119
+assert int(peer['entry'],16)==symbols['sceSifSetDma']+8
+assert int(peer['pc'],16)==symbols['sceSifInitRpc']+0xb0
+assert struct.unpack('<I',image_bytes(int(peer['pc'],16),4))[0]==0x8c430010
+assert peer['trace'][-1]['pc']==peer['pc'] and peer['trace'][-1]['opcode']=='8c430010'
+assert int(peer['gpr'][2]['low'],16)+16==int(peer['fault_address'],16)
 assert int(peer['sif_registers']['system'][1],16)==symbols['_sif_cmd_data']
-assert peer['syscall']=={'id':119,'name':'sceSifSetDma'}
+assert peer['syscall'] is None and peer['cp0']['events']==0
 assert peer['graphics']['dma_transfers']==peer['graphics']['pixel_writes']==0
+receipt=json.loads(next(line[len('SDK_SIF1_RECEIPT '):] for line in peer_run.stdout.splitlines() if line.startswith('SDK_SIF1_RECEIPT ')))
+assert receipt==spec['expected_sif_receipt']
+# Logical SIFCMD header:20-byte INIT_CMD, no extra data/destination, opt0.
+# All32 wire bytes (including padding) were loaded by decoded IOP instructions.
+assert receipt['words'][:4]==['00000014','00000000','80000002','00000000']
+assert int(receipt['words'][4],16)==symbols['pktbuf']|0x20000000
+wire_hash=2166136261
+for byte in struct.pack('<8I',*(int(word,16) for word in receipt['words'])):
+    wire_hash=((wire_hash^byte)*16777619)&0xffffffff
+assert enqueued['sif1_dma']['batches'][0]['hash']==f'{wire_hash:08x}'
+assert enqueued['sif1_dma']['queued']==peer['sif1_dma']['queued']==1
+assert peer['sif1_dma']['completions']==0 and delivered['sif1_dma']['completions']==1
+assert delivered['sif1_dma']['queued']==0 and delivered['sif1_dma']['delivered_bytes']==32
+assert all(peer[k]==delivered[k] for k in peer if k!='sif1_dma'), 'Explicit receive must not advance EE or invent IRQ/graphics work'
 provenance['sif_registers'] = bootstrap['sif_registers']
+provenance['sif_dma_submission']={'before':spec['expected_before_submit'],'enqueued':spec['expected_sif_enqueue'],'receipt':receipt,'delivered':spec['expected_sif_delivered'],'scope':'bounded explicit consumer, no native DMA6/DMA10/FIFO scheduler or IOP runtime'}
 provenance['coherent_cache_hit'] = {'checkpoint':spec['expected_cache_hit'],'last_instruction':cache_checkpoint['trace'][-1],'profile':'coherent_memory_no_cache_lines'}
 provenance['decoded_iop_register_peer'] = {'summary':peer_summary,'ee_state':spec['expected_sif_peer'],'scope':'original register fixture, no IOP runtime or DMA producer'}
 provenance['dmac_dispatch'] = bootstrap['dmac_dispatch']

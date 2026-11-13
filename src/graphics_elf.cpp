@@ -5,9 +5,9 @@
 
 namespace vitasx2 {
 GraphicsElfSession::GraphicsElfSession(Cpu& cpu)
-    :cpu_(cpu),prior_gs_(cpu.gif()),prior_dma_(cpu.gif_dma()),prior_sif0_(cpu.sif0_dma()),prior_sif_(cpu.sif()) {}
+    :cpu_(cpu),prior_gs_(cpu.gif()),prior_dma_(cpu.gif_dma()),prior_sif0_(cpu.sif0_dma()),prior_sif_(cpu.sif()),prior_sif1_(cpu.sif1_dma()) {}
 GraphicsElfSession::~GraphicsElfSession() {
-    if(loaded()){cpu_.attach_bootstrap({});cpu_.attach_timers({});cpu_.attach_gif(prior_gs_);cpu_.attach_gif_dma(prior_dma_);cpu_.attach_sif0_dma(prior_sif0_);cpu_.attach_sif(prior_sif_);}
+    if(loaded()){cpu_.attach_bootstrap({});cpu_.attach_timers({});cpu_.attach_gif(prior_gs_);cpu_.attach_gif_dma(prior_dma_);cpu_.attach_sif0_dma(prior_sif0_);cpu_.attach_sif(prior_sif_);cpu_.attach_sif1_dma(prior_sif1_);}
 }
 bool GraphicsElfSession::load_file(const char* path,ExceptionMode mode,std::string& error,bool bootstrap,const std::vector<std::string>& args) {
     error.clear();
@@ -19,6 +19,7 @@ bool GraphicsElfSession::load_file(const char* path,ExceptionMode mode,std::stri
     auto gs=std::make_shared<GifGs>();auto dma=std::make_shared<GifDma>(std::make_shared<DmacRegisters>(bootstrap));
     auto sif0=bootstrap?std::make_shared<Sif0Dma>(dma->dmac()):nullptr;
     auto sif=bootstrap?std::make_shared<SifRegisters>():prior_sif_;
+    auto sif1=bootstrap?std::make_shared<Sif1Dma>(sif):nullptr;
     // The file loader validates every segment before mutating the CPU.
     if(!load_elf_file(cpu_,path,error,kernel?&image:nullptr))return false;
     if(kernel){kernel->set_image(std::move(image));kernel->sif_bridge_=sif;}
@@ -28,6 +29,7 @@ bool GraphicsElfSession::load_file(const char* path,ExceptionMode mode,std::stri
     cpu_.attach_gif(gs_);cpu_.attach_gif_dma(dma_);cpu_.exception_mode=mode;
     sif0_=std::move(sif0);cpu_.attach_sif0_dma(sif0_);
     sif_=std::move(sif);cpu_.attach_sif(sif_);
+    sif1_=std::move(sif1);cpu_.attach_sif1_dma(sif1_);
     return true;
 }
 bool write_graphics_ppm(const GifGs& gs,const char* path,std::string& error) {
