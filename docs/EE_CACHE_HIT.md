@@ -1,5 +1,7 @@
 # 0.77.0: EE cache hit maintenance in coherent lab memory
 
+The historical sceSifSetDma stop below advances in [0.78.0](SIF_DMA_SUBMISSION.md).
+
 The EE decoder accepts three data-cache hit operations (major opcode `0x2f`):
 
 | Mode (rt) | EE operation | Selected coherent-memory behavior |

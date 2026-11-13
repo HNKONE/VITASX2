@@ -31,10 +31,35 @@ int sdk_peer(const char* file,const char* output){
     if(!write_qualification(c,*session.gs(),*session.dma(),checkpoint,cache_report.c_str(),error))return 2;
     const bool cache=c.stop==Stop::Budget&&c.instructions==50104&&c.pc==0x107a1c&&c.code==0xbd180000&&!c.exception_count
         &&checkpoint.count&&checkpoint.trace[checkpoint.count-1].pc==0x107a18&&checkpoint.trace[checkpoint.count-1].opcode==0xbd180000&&checkpoint.trace[checkpoint.count-1].counted;
+    const auto before=qualify_elf(c,17);
+    const std::string before_report=std::string(output)+".submit.json";
+    if(!write_qualification(c,*session.gs(),*session.dma(),before,before_report.c_str(),error))return 2;
+    const auto submitted=qualify_elf(c,1);
+    const std::string submitted_report=std::string(output)+".enqueue.json";
+    if(!write_qualification(c,*session.gs(),*session.dma(),submitted,submitted_report.c_str(),error))return 2;
+    const bool queued=c.stop==Stop::Budget&&c.instructions==50122&&c.pc==0x108e68&&c.GPR.r[2].UD[0]==1&&c.sif1_dma()->queued()==1;
+    std::array<u32,8> expected{};const auto transfer=c.sif1_dma()->transfer(0,0);
+    if(!queued||!transfer||transfer->bytes!=32||transfer->destination!=0x18000)return 1;
+    for(unsigned n=0;n<8;++n)expected[n]=word(c,transfer->source+n*4);
     const auto q=qualify_elf(c,10000);
     if(!write_qualification(c,*session.gs(),*session.dma(),q,output,error))return 2;
     std::printf("SDK_SIF_PEER {\"iop_instructions\":%llu,\"iop_exceptions\":%llu,\"ee_instructions\":%llu,\"ee_pc\":\"%08x\",\"ee_opcode\":\"%08x\",\"ee_stop\":\"%s\"}\n",(unsigned long long)i.instructions,(unsigned long long)i.exception_count,(unsigned long long)c.instructions,c.fault_pc,c.code,qualification_stop(c));
-    return peer&&cache&&c.stop==Stop::Exception&&c.fault_pc==0x108e64&&c.code==12&&c.instructions==50122&&c.GPR.r[3].UL[0]==119&&c.cp0.cause==0x20&&c.exception_count==1&&session.kernel()->sif_system()[0]==0x18000&&session.kernel()->sif_system()[1]==0x124f40&&session.kernel()->sif_writes()==2?0:1;
+    // Explicit bounded consumer seam, not an IOP DMA10 implementation. Observe
+    // pending first, then deliver genuine queued bytes and execute IOP loads.
+    i.attach_sif1_dma(c.sif1_dma());Sif1Dma::Receipt receipt{};
+    bool delivered=c.sif1_dma()->receive(c,i,receipt)&&receipt.id==1&&receipt.payload_bytes==32&&receipt.interrupt_requests==1;
+    u32 at=i.pc;std::vector<u32> reader={0x3c080001,0x35088000};
+    for(unsigned n=0;n<8;++n)reader.push_back(0x8d000000u|((16+n)<<16)|(n*4));
+    reader.push_back(0);reader.push_back(13);
+    for(u32 op:reader){i.write(at,4,op);at+=4;}i.stop=Stop::Running;
+    delivered &= i.run(100)==Stop::Break&&i.instructions==19&&!i.exception_count;
+    for(unsigned n=0;n<8;++n)delivered &= i.r[16+n]==expected[n];
+    std::printf("SDK_SIF1_RECEIPT {\"id\":%u,\"payload_bytes\":%u,\"interrupt_requests\":%u,\"iop_instructions\":%llu,\"iop_exceptions\":%llu,\"words\":[",receipt.id,receipt.payload_bytes,receipt.interrupt_requests,(unsigned long long)i.instructions,(unsigned long long)i.exception_count);
+    for(unsigned n=0;n<8;++n)std::printf("%s\"%08x\"",n?",":"",i.r[16+n]);
+    std::puts("]}");
+    const std::string delivered_report=std::string(output)+".delivered.json";
+    if(!write_qualification(c,*session.gs(),*session.dma(),q,delivered_report.c_str(),error))return 2;
+    return peer&&cache&&queued&&delivered&&c.stop==Stop::AddressError&&c.fault_pc==0x105fd0&&c.fault_address==0x20123f10&&c.code==0x8c430010&&c.instructions==50155&&!c.exception_count&&session.kernel()->sif_system()[0]==0x18000&&session.kernel()->sif_system()[1]==0x124f40&&session.kernel()->sif_writes()==2?0:1;
 }
 }
 int main(int argc,char** argv){

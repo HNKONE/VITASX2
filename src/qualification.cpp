@@ -2,6 +2,7 @@
 #include "vitasx2/qualification.hpp"
 #include "vitasx2/bootstrap_kernel.hpp"
 #include "vitasx2/sif0_dma.hpp"
+#include "vitasx2/sif1_dma.hpp"
 #include "vitasx2/sif.hpp"
 #include <cstdio>
 namespace vitasx2 {
@@ -57,6 +58,16 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
         std::fprintf(f,"  \"sif_registers\": {\"bound\": %s, \"reads\": %llu, \"writes\": %llu, \"last_register\": \"%08x\", \"system\": [\"%08x\",\"%08x\",\"%08x\"], \"mscom\": \"%08x\", \"smcom\": \"%08x\", \"msflag\": \"%08x\", \"smflag\": \"%08x\", \"control\": \"%08x\", \"iop_request_pending\": %s},\n",
             k->sif_attached(c)?"true":"false",(unsigned long long)k->sif_reads(),(unsigned long long)k->sif_writes(),k->sif_last_register(),sys[0],sys[1],sys[2],b?b->mscom():0,b?b->smcom():0,b?b->msflg():0,b?b->smflg():0,b?b->control():0,b&&b->iop_request_pending()?"true":"false");
     }else std::fputs("  \"sif_registers\": null,\n",f);
+    if(const auto s=c.sif1_dma()){
+        std::fprintf(f,"  \"sif1_dma\": {\"profile\": \"bounded_submission_lab\", \"bound\": %s, \"capacity\": %u, \"queued\": %u, \"next_id\": %u, \"last_completed\": %u, \"submissions\": %llu, \"completions\": %llu, \"submitted_bytes\": %llu, \"delivered_bytes\": %llu, \"status_queries\": %llu, \"batches\": [",
+            s->attached(c)?"true":"false",Sif1Dma::capacity,s->queued(),s->next_id(),s->last_completed(),(unsigned long long)s->submissions(),(unsigned long long)s->completions(),(unsigned long long)s->submitted_bytes(),(unsigned long long)s->delivered_bytes(),(unsigned long long)s->status_queries());
+        for(unsigned n=0;n<s->queued();++n){const auto b=s->summary(n);
+            std::fprintf(f,"%s{\"id\": %u, \"logical_bytes\": %u, \"payload_bytes\": %u, \"hash\": \"%08x\", \"transfers\": [",n?",":"",b.id,b.logical_bytes,b.payload_bytes,b.hash);
+            for(unsigned k=0;k<b.transfers;++k){const auto t=s->transfer(n,k);
+                std::fprintf(f,"%s{\"source\": \"%08x\", \"destination\": \"%08x\", \"size\": %u, \"bytes\": %u, \"attributes\": \"%08x\"}",k?",":"",t->source,t->destination,t->size,t->bytes,t->attributes);
+            }std::fputs("]}",f);
+        }std::fputs("]},\n",f);
+    }else std::fputs("  \"sif1_dma\": null,\n",f);
     if(const auto s=c.sif0_dma()){
         const auto d=s->dmac();
         std::fprintf(f,"  \"sif0_dma\": {\"profile\": \"bounded_packet_lab\", \"chcr\": \"%08x\", \"madr\": \"%08x\", \"qwc\": %u, \"armed\": %s, \"reads\": %llu, \"writes\": %llu, \"starts\": %llu, \"stops\": %llu, \"packets\": %llu, \"tags\": %llu, \"qwords\": %llu, \"dmac_control\": \"%08x\", \"dmac_status\": \"%08x\", \"native_irq_routed\": %s},\n",
@@ -114,7 +125,7 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
         std::fputs("]},\n",f);
     }else std::fputs("  \"timers\": null,\n",f);
     const char* name="unimplemented";
-    switch(service){case 18:name="AddDmacHandler";break;case 19:name="RemoveDmacHandler";break;case 22:name="EnableDmac";break;case 23:name="DisableDmac";break;case u32(-28):name="iEnableDmac";break;case u32(-29):name="iDisableDmac";break;case 119:name="sceSifSetDma";break;case 120:name="sceSifSetDChain";break;case u32(-120):name="isceSifSetDChain";break;case 16:name="AddIntcHandler2";break;case 17:name="RemoveIntcHandler";break;case 20:name="EnableIntc";break;case 21:name="DisableIntc";break;case 74:name="SetOsdConfigParam";break;case 75:name="GetOsdConfigParam";break;case 110:name="SetOsdConfigParam2";break;case 111:name="GetOsdConfigParam2";break;case 121:name="sceSifSetReg";break;case 122:name="sceSifGetReg";break;case 32:name="CreateThread";break;case 33:name="DeleteThread";break;case 34:name="StartThread";break;case 35:name="ExitThread";break;case 41:name="ChangeThreadPriority";break;case 43:name="RotateThreadReadyQueue";break;case u32(-47):name="iGetThreadId";break;case 64:name="CreateSema";break;case 65:name="DeleteSema";break;case 66:name="SignalSema";break;case 68:name="WaitSema";break;case 69:name="PollSema";break;case 71:name="ReferSemaStatus";break;case u32(-67):name="iSignalSema";break;case u32(-70):name="iPollSema";break;case u32(-72):name="iReferSemaStatus";break;case u32(-73):name="iDeleteSema";break;case 60:name="SetupThread";break;case 61:name="SetupHeap";break;case 62:name="EndOfHeap";break;case 47:name="GetThreadId";break;case 100:name="FlushCache";break;case 116:name="SetSyscall";break;case 127:name="GetMemorySize";break;}
+    switch(service){case 18:name="AddDmacHandler";break;case 19:name="RemoveDmacHandler";break;case 22:name="EnableDmac";break;case 23:name="DisableDmac";break;case u32(-28):name="iEnableDmac";break;case u32(-29):name="iDisableDmac";break;case 118:name="sceSifDmaStat";break;case u32(-118):name="isceSifDmaStat";break;case u32(-119):name="isceSifSetDma";break;case 119:name="sceSifSetDma";break;case 120:name="sceSifSetDChain";break;case u32(-120):name="isceSifSetDChain";break;case 16:name="AddIntcHandler2";break;case 17:name="RemoveIntcHandler";break;case 20:name="EnableIntc";break;case 21:name="DisableIntc";break;case 74:name="SetOsdConfigParam";break;case 75:name="GetOsdConfigParam";break;case 110:name="SetOsdConfigParam2";break;case 111:name="GetOsdConfigParam2";break;case 121:name="sceSifSetReg";break;case 122:name="sceSifGetReg";break;case 32:name="CreateThread";break;case 33:name="DeleteThread";break;case 34:name="StartThread";break;case 35:name="ExitThread";break;case 41:name="ChangeThreadPriority";break;case 43:name="RotateThreadReadyQueue";break;case u32(-47):name="iGetThreadId";break;case 64:name="CreateSema";break;case 65:name="DeleteSema";break;case 66:name="SignalSema";break;case 68:name="WaitSema";break;case 69:name="PollSema";break;case 71:name="ReferSemaStatus";break;case u32(-67):name="iSignalSema";break;case u32(-70):name="iPollSema";break;case u32(-72):name="iReferSemaStatus";break;case u32(-73):name="iDeleteSema";break;case 60:name="SetupThread";break;case 61:name="SetupHeap";break;case 62:name="EndOfHeap";break;case 47:name="GetThreadId";break;case 100:name="FlushCache";break;case 116:name="SetSyscall";break;case 127:name="GetMemorySize";break;}
     if(syscall)std::fprintf(f,"  \"syscall\": {\"id\": %u, \"name\": \"%s\"},\n",service,name);
     else std::fputs("  \"syscall\": null,\n",f);
     std::fprintf(f,"  \"cp0\": {\"status\": \"%08x\", \"cause\": \"%08x\", \"epc\": \"%08x\", \"bad_vaddr\": \"%08x\", \"events\": %llu, \"dispatched\": %s},\n",c.cp0.status,c.cp0.cause,c.cp0.epc,c.cp0.bad_vaddr,(unsigned long long)c.exception_count,c.exception.dispatched?"true":"false");

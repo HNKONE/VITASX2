@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.78.0 development — 2026-11-13 (no VPK candidate)
+
+- Implement119/118 and exact interrupt forms for a bounded SIF DMA submission
+  queue. Own real rounded source bytes, return positive handles, retain
+  pending status until an explicit consumer copies every byte into IOP RAM.
+- Require29 sender/receiver/ABI/lifetime/guard groups and exact SDK checkpoints
+  before/after submission and delivery. Decoded IOP instructions verify all
+  eight words of the unmodified SDK INIT_CMD packet, including padding.
+- Original PS2SDK now reaches an unsupported RAM alias at sceSifInitRpc+b0
+  after50155 instructions. No RPC reply, native DMA6/DMA10 engine or main.
+- Keep queue, consumer, IRQ and timing limits explicit; publication disabled.
+
 ## 0.77.0 development — 2026-11-13 (no VPK candidate)
 
 - Decode EE data-cache hit DHWBIN/DHIN/DHWOIN in the existing coherent memory

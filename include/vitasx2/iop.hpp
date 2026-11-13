@@ -39,6 +39,8 @@ public:
     bool request_intc(unsigned bit);
     void attach_sif(const std::shared_ptr<SifRegisters>& bridge){sif_=bridge;}
     std::shared_ptr<SifRegisters> sif() const {return sif_;}
+    void attach_sif1_dma(const std::shared_ptr<Sif1Dma>& device){sif1_dma_=device;}
+    std::shared_ptr<Sif1Dma> sif1_dma() const {return sif1_dma_;}
     u32 intc_status() const {return intc_status_;}
     u32 intc_mask() const {return intc_mask_;}
     u32 intc_control() const {return intc_control_;}
@@ -68,5 +70,6 @@ private:
     u32 intc_status_=0,intc_mask_=0,intc_control_=0;
     std::shared_ptr<SifRegisters> sif_;
     u8 local_[local_size]{};
+    std::shared_ptr<Sif1Dma> sif1_dma_;
 };
 } // namespace vitasx2

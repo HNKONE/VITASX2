@@ -637,3 +637,16 @@ from PCSX2 `pcsx2/Cache.cpp`, revision
 and adds no cache arrays. With no resident or dirty lines, these operations
 preserve the existing coherent RAM shared by CPU fetch/data and DMA.
 Tag/data/index operations remain unsupported. See `docs/EE_CACHE_HIT.md`.
+
+
+## Bounded SIF DMA submission in 0.78.0
+
+Separately written GPL-3.0-or-later transport/descriptor code follows the
+installed pinned PS2DEV2.0.0 SifDmaTransfer_t layout and attribute definitions.
+Play! PS2OS.cpp at `1aba03844b08324ba99224f69cb8de5eb66357bc` informs selected
+integer status/return,16-byte source/word destination alignment and rounded
+size rules. Its timer-based completion shortcut is not used. PCSX2 Sif1.cpp
+at `d983b2b0665c40acb0455433eb656eebcb9efaf2` documents the native
+FIFO/DMA6/DMA10 mechanism that is not included. No additional upstream code
+is copied. The explicit consumer copies real queued bytes into owned IOP RAM
+without fabricating IRQs or an IOP runtime. See `docs/SIF_DMA_SUBMISSION.md`.

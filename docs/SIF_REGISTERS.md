@@ -93,3 +93,8 @@ No manual Vita test is requested. Normal Vita ELF launch remains raw. CI
 cross-builds/checks the intermediate VPK with candidate publication disabled.
 The next instruction boundary is CACHE 0x18; native IOP DMA production remains
 further integration work.
+
+
+[0.78.0](SIF_DMA_SUBMISSION.md) adds a separate bounded transport for actual
+SIF DMA descriptors/bytes. It shares this bridge identity but does not alter
+mailbox ownership or synthesize command/RPC readiness.
