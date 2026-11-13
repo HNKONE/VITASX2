@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "vitasx2/graphics_elf.hpp"
+#include "vitasx2/sif.hpp"
+#include "vitasx2/qualification.hpp"
+#include "sif_cmd_lab_peer.hpp"
+#include <cstdio>
+#include <cstring>
+using namespace vitasx2;
+namespace {
+u32 word(const Cpu& c,u32 a){u64 v=0;c.read(a,4,v);return u32(v);}
+u32 word(const IopCpu& i,u32 a){u32 v=0;i.read(a,4,v);return v;}
+std::vector<u64> state(const Cpu& c){
+    std::vector<u64> v={c.pc,c.next_pc,c.cp0.status,c.cp0.cause,c.cp0.epc,c.instructions,u64(c.stop),c.exception_count,c.gif_dma()->control(),c.gif_dma()->status()};
+    for(const auto& r:c.GPR.r){v.push_back(r.UD[0]);v.push_back(r.UD[1]);}return v;
+}
+int unit(const char* file){
+    Cpu c;GraphicsElfSession s(c);std::string error;unsigned total=0,passed=0;
+    auto check=[&](const char* name,bool ok){++total;passed+=ok;std::printf("%s SIF RPC %02u %s\n",ok?"PASS":"FAIL",total,name);};
+    auto load=[&](bool b,BootstrapProfile p=BootstrapProfile::Diagnostic){return s.load_file(file,ExceptionMode::Stop,error,b,{},p);};
+    check("Raw entry retains zero Status and DMAE without kernel",load(false)&&!s.kernel()&&!c.cp0.status&&!s.dma()->control());
+    check("Diagnostic bootstrap retains its original cold state",load(true)&&!s.kernel()->kernel_entry()&&!c.cp0.status&&!s.dma()->control());
+    check("Explicit kernel entry sets only selected initial Status and DMAE",load(true,BootstrapProfile::KernelEntry)&&s.kernel()->kernel_entry()&&c.cp0.status==0x30c01&&s.dma()->control()==1&&!s.dma()->status()&&!c.instructions&&!c.exception_count&&!s.kernel()->handled_calls()&&!s.kernel()->root().active);
+    const auto held=s.kernel();const auto dma=s.dma();const auto before=state(c);
+    bool ok=!load(false,BootstrapProfile::KernelEntry)&&!error.empty()&&state(c)==before&&s.kernel()==held&&s.dma()==dma;
+    ok &= !load(true,static_cast<BootstrapProfile>(99))&&state(c)==before&&s.kernel()==held&&s.dma()==dma;
+    ok &= !s.load_file(file,ExceptionMode::Vector,error,true,{},BootstrapProfile::KernelEntry)&&state(c)==before&&s.kernel()==held;
+    check("Invalid profile combinations reject before touching existing session",ok);
+    ok=!s.load_file("",ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry)&&state(c)==before&&s.kernel()==held;
+    check("Missing ELF retains entry profile and devices transactionally",ok);
+    // Original instruction fixture, independent of the unchanged SDK executable.
+    u32 at=c.pc;for(u32 op:{0x3c080003u,0x35080c11u,0x40886000u,0x42000039u,0x40026000u,0x42000038u,0x40036000u,13u}){c.write(at,4,op);at+=4;}
+    check("Guest user-mode DI/EI control EIE without host intervention",c.run(100)==Stop::Break&&c.GPR.r[2].UL[0]==0x20c11&&c.GPR.r[3].UL[0]==0x30c11&&c.cp0.status==0x30c11);
+    check("Guest may clear DMAE without profile forcing it back",c.write(GifDma::ctrl_address,4,0)&&c.run(1)==Stop::Break&&!s.dma()->control());
+    check("Reload restores fresh selected entry state",load(true,BootstrapProfile::KernelEntry)&&s.kernel()!=held&&c.cp0.status==0x30c01&&s.dma()->control()==1&&!c.instructions);
+    check("Reload into diagnostic profile clears previous entry assumptions",load(true)&&!s.kernel()->kernel_entry()&&!c.cp0.status&&!s.dma()->control());
+    IopCpu i;auto bridge=std::make_shared<SifRegisters>();
+    auto fresh=[&](){i.reset();i.attach_sif(bridge);return sif_cmd_lab::install(i)&&sif_cmd_lab::resume(i);};
+    auto request=[&](std::vector<u32> words){for(unsigned n=0;n<words.size();++n)i.write(sif_cmd_lab::request+n*4,4,words[n]);};
+    auto response=[&](){std::vector<u32> out;for(unsigned n=0;n<12;++n)out.push_back(word(i,sif_cmd_lab::reply+n*4));return out;};
+    auto first=[&](u32 dest=0x20124000){request({20,0,0x80000002,0,dest,0,1,0});return sif_cmd_lab::resume(i)&&word(i,sif_cmd_lab::state+4)==1;};
+    auto second=[&](){request({16,0,0x80000002,1});return sif_cmd_lab::resume(i)&&word(i,sif_cmd_lab::state+4)==2;};
+    check("Decoded IOP stores advertise receive address and CMDINIT",fresh()&&bridge->smcom()==sif_cmd_lab::request&&bridge->smflg()==0x20000&&!i.exception_count);
+    check("INIT_CMD learns advertised EE buffer without creating a response",first()&&word(i,sif_cmd_lab::state)==0x124000&&response()==std::vector<u32>(12,0));
+    check("Second INIT_CMD builds exact SET_SREG(0,1) chain using IOP instructions",second()&&response()==std::vector<u32>({0x70000002,0x124000,0,0,24,0,0x80000001,0,0,1,0,0})&&i.r[2]==0&&i.instructions==124);
+    const auto reply=response();check("Further resume cannot acknowledge a duplicate request",sif_cmd_lab::resume(i)&&i.r[2]==0xffffffff&&word(i,sif_cmd_lab::state+4)==2&&response()==reply&&!sif_cmd_lab::install(i));
+    ok=true;for(unsigned n=0;n<4;++n){ok &= fresh();std::vector<u32> p={20,0,0x80000002,0,0x20124000};p[n]^=1;request(p);
+        ok &= sif_cmd_lab::resume(i)&&i.r[2]==0xffffffff&&!word(i,sif_cmd_lab::state+4)&&response()==std::vector<u32>(12,0);}
+    check("Malformed first header rejects without state or response writes",ok);
+    ok=true;for(u32 dest:{0u,0x20000000u,0x20124001u,0x22000000u,0x21fffff0u,0x10124000u,0x30124000u}){ok &= fresh();request({20,0,0x80000002,0,dest});ok &= sif_cmd_lab::resume(i)&&i.r[2]==0xffffffff&&!word(i,sif_cmd_lab::state+4)&&response()==std::vector<u32>(12,0);}
+    check("Zero, unaligned, out-of-range and unselected EE buffers reject",ok);
+    ok=true;for(unsigned n=0;n<4;++n){ok &= fresh()&&first();std::vector<u32> p={16,0,0x80000002,1};p[n]^=1;request(p);
+        ok &= sif_cmd_lab::resume(i)&&i.r[2]==0xffffffff&&word(i,sif_cmd_lab::state+4)==1&&response()==std::vector<u32>(12,0);}
+    check("Malformed RPC-init header retains learned state without response",ok);
+    check("Last full payload in EE RAM is accepted without overflow",fresh()&&first(0x21ffffe0)&&second()&&word(i,sif_cmd_lab::reply+4)==0x1ffffe0);
+    std::printf("SIF RPC SELFTEST %u/%u %s\n",passed,total,passed==total?"PASS":"FAIL");return passed==total?0:1;
+}
+int sdk(const char* file,const char* output){
+    Cpu c;GraphicsElfSession s(c);std::string error;
+    if(!s.load_file(file,ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry))return 2;
+    if(c.run(50000)!=Stop::Budget||c.cp0.status!=0x30c11)return 1;
+    IopCpu i;i.attach_sif(c.sif());i.attach_sif1_dma(c.sif1_dma());
+    if(!sif_cmd_lab::install(i)||!sif_cmd_lab::resume(i))return 2;
+    auto q=qualify_elf(c,10122);
+    auto report=[&](const char* suffix){return write_qualification(c,*s.gs(),*s.dma(),q,(std::string(output)+suffix).c_str(),error);};
+    const u32 sregs=word(c,0x124f5c);
+    if(c.stop!=Stop::Budget||c.instructions!=60122||c.pc!=0x107e50||c.cp0.status!=0x30c11||c.sif1_dma()->queued()!=2||word(c,sregs)||s.kernel()->sif_system()[2]||!report(".waiting.json"))return 1;
+    Sif1Dma::Receipt receipt;
+    for(unsigned n=0;n<2;++n){
+        if(!c.sif1_dma()->receive(c,i,receipt)||receipt.id!=n+1||receipt.payload_bytes!=(n?16:32)||receipt.interrupt_requests!=1||!sif_cmd_lab::resume(i)||i.r[2]||word(i,sif_cmd_lab::state+4)!=n+1)return 1;
+    }
+    if(word(i,sif_cmd_lab::state+4)!=2||i.r[2])return 1;
+    std::vector<Sif0Dma::Qword> stream;
+    for(unsigned n=0;n<3;++n){const u32 a=sif_cmd_lab::reply+n*16;stream.push_back({u64(word(i,a))|(u64(word(i,a+4))<<32),u64(word(i,a+8))|(u64(word(i,a+12))<<32)});}
+    std::printf("SDK_RPC_REPLY {\"iop_instructions\":%llu,\"iop_exceptions\":%llu,\"learned_buffer\":\"%08x\",\"sregs\":\"%08x\",\"wire_words\":[",(unsigned long long)i.instructions,(unsigned long long)i.exception_count,word(i,sif_cmd_lab::state),sregs);
+    for(unsigned n=0;n<12;++n)std::printf("%s\"%08x\"",n?",":"",word(i,sif_cmd_lab::reply+n*4));
+    std::puts("]}");
+    if(stream[0].low!=(u64(0x125200)<<32|0x70000002)||stream[0].high||stream[1].low!=24||stream[1].high!=0x80000001||stream[2].low!=(u64(1)<<32)||stream[2].high||i.instructions!=124)return 1;
+    const auto before=state(c);
+    if(!c.sif0_dma()->receive(c,stream))return 1;
+    auto after=state(c);after[9]=before[9];
+    if(after!=before||word(c,sregs)||s.kernel()->sif_system()[2]||s.dma()->status()!=0x200020||!report(".delivered.json"))return 1;
+    q=qualify_elf(c,1);
+    if(c.instructions!=60122||!s.kernel()->dmac_active()||s.kernel()->dmac_interrupts()!=1||c.pc!=0x1087e0||word(c,sregs)||!report(".interrupt.json"))return 1;
+    unsigned flag_writes=0;
+    for(unsigned n=0;n<1024&&!s.kernel()->dmac_returns()&&c.stop==Stop::Budget;++n){
+        const u32 old=word(c,sregs),at=c.pc;u32 opcode=0;c.instruction_word(at,opcode);
+        q=qualify_elf(c,1);
+        if(word(c,sregs)!=old){
+            ++flag_writes;
+            std::printf("SDK_RPC_FLAG {\"pc\":\"%08x\",\"opcode\":\"%08x\",\"before\":%u,\"after\":%u,\"rpcinit\":%u,\"in_callback\":%s}\n",at,opcode,old,word(c,sregs),s.kernel()->sif_system()[2],s.kernel()->dmac_active()?"true":"false");
+            if(old||word(c,sregs)!=1||!s.kernel()->dmac_active()||!report(".flag.json"))return 1;
+        }
+    }
+    after=state(c);after[5]=before[5];after[9]=before[9];
+    if(after!=before||flag_writes!=1||word(c,sregs)!=1||s.kernel()->sif_system()[2]||s.kernel()->dmac_returns()!=1||s.kernel()->dmac_active()||!report(".ready.json"))return 1;
+    q=qualify_elf(c,20000);
+    if(!report(""))return 2;
+    std::printf("SDK_RPC_RESULT {\"stop\":\"%s\",\"pc\":\"%08x\",\"instructions\":%llu,\"sreg0\":%u,\"rpcinit\":%u,\"irqs\":%llu,\"returns\":%llu}\n",qualification_stop(c),c.fault_pc,(unsigned long long)c.instructions,word(c,sregs),s.kernel()->sif_system()[2],(unsigned long long)s.kernel()->dmac_interrupts(),(unsigned long long)s.kernel()->dmac_returns());
+    return c.stop==Stop::AddressError&&c.fault_pc==0x100f68&&c.code==0xac400000&&c.fault_address==0x1000a080&&c.instructions==60242&&!c.exception_count&&word(c,sregs)==1&&s.kernel()->sif_system()[2]==1&&s.kernel()->dmac_interrupts()==1&&s.kernel()->dmac_returns()==1&&c.sif0_dma()->armed()&&c.sif1_dma()->queued()==0?0:1;
+}
+}
+int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-rpc"))return sdk(argv[2],argv[3]);if(argc==2)return unit(argv[1]);return 2;}

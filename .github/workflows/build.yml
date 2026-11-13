@@ -123,6 +123,14 @@ jobs:
             build-host/sdk-qualification/sif-peer-qualification.json.alias.json
             build-host/sdk-qualification/sif-peer-qualification.json.rpc-delivered.json
             build-host/sdk-qualification/sif-peer-qualification.json.waiting.json
+            build-host/sdk-qualification/kernel-entry-qualification.json
+            build-host/sdk-qualification/rpc-reply-qualification.json
+            build-host/sdk-qualification/rpc-reply-qualification.json.waiting.json
+            build-host/sdk-qualification/rpc-reply-qualification.json.delivered.json
+            build-host/sdk-qualification/rpc-reply-qualification.json.interrupt.json
+            build-host/sdk-qualification/rpc-reply-qualification.json.flag.json
+            build-host/sdk-qualification/rpc-reply-qualification.json.ready.json
+            build-host/sdk-qualification/rpc-main-disassembly.txt
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt
             build-host/sdk-qualification/alarm-disassembly.txt

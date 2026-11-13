@@ -253,6 +253,73 @@ assert waiting['stop']=='instruction_limit' and waiting['cp0']['events']==0 and 
 assert waiting['sif_registers']==peer['sif_registers'] and waiting['sif_registers']['system'][2]=='00000000'
 assert waiting['bootstrap']==peer['bootstrap'] and waiting['graphics']==peer['graphics']
 assert waiting['sif1_dma']==rpc_delivered['sif1_dma'], 'Delivery alone cannot synthesize RPC completion'
+# An independently selected kernel-entry profile installs initial IE/EIE/EDI,
+# IM2/IM3 and DMAE before the first guest instruction. Never patch EE state to
+# escape a wait. Original decoded IOP code constructs the reply from real SIF1
+# requests; the real SDK SIF0 interrupt handler performs the sreg store.
+entry_report=output/'kernel-entry-qualification.json'
+child=subprocess.run([str(a.host.resolve()),'--qualify-kernel',str(elf),str(entry_report),'0'],env=env)
+entry=json.loads(entry_report.read_text())
+assert child.returncode==2 and entry['execution_profile']=='kernel_entry_hle'
+assert entry['instructions']==entry['attempts']==0 and entry['trace']==[]
+assert entry['cp0']['status']=='00030c01' and entry['cp0']['events']==0
+assert entry['sif0_dma']['dmac_control']=='00000001' and entry['sif0_dma']['dmac_status']=='00000000'
+assert not entry['bootstrap']['root']['active'] and entry['bootstrap']['handled_calls']==0
+rpc_report=output/'rpc-reply-qualification.json'
+rpc_tool=a.host.resolve().with_name('vitasx2_sif_rpc_tests')
+rpc_run=subprocess.run([str(rpc_tool),'--sdk-rpc',str(elf),str(rpc_report)],env=env,text=True,capture_output=True)
+print(rpc_run.stdout,end='')
+assert rpc_run.returncode==0, rpc_run.stdout+rpc_run.stderr
+def rpc_line(prefix):
+    return json.loads(next(line[len(prefix):] for line in rpc_run.stdout.splitlines() if line.startswith(prefix)))
+reply=rpc_line('SDK_RPC_REPLY ');flag=rpc_line('SDK_RPC_FLAG ');rpc_result=rpc_line('SDK_RPC_RESULT ')
+rpc=json.loads(rpc_report.read_text())
+stages={name:json.loads(Path(str(rpc_report)+'.'+name+'.json').read_text()) for name in ('waiting','delivered','interrupt','flag','ready')}
+rpc_expected=spec['expected_rpc_reply']
+for key in ('stop','pc','opcode','fault_address','instructions','attempts'):
+    assert rpc[key]==rpc_expected[key], ('rpc_reply',key,rpc[key],rpc_expected[key])
+assert reply['iop_instructions']==rpc_expected['iop_instructions'] and reply['iop_exceptions']==0
+assert reply['learned_buffer']==f"{symbols['pktbuf']:08x}" and reply['sregs']==f"{symbols['sregs']:08x}"
+assert [int(w,16) for w in reply['wire_words']]==[0x70000002,symbols['pktbuf'],0,0,24,0,0x80000001,0,0,1,0,0]
+assert flag=={'pc':rpc_expected['flag_pc'],'opcode':rpc_expected['flag_opcode'],'before':0,'after':1,'rpcinit':0,'in_callback':True}
+flag_pc=int(flag['pc'],16)
+assert flag_pc==symbols['set_sreg']+0x18
+assert struct.unpack('<I',image_bytes(flag_pc,4))[0]==int(flag['opcode'],16)
+assert int(rpc['pc'],16)==symbols['init_scr']+0x30
+assert struct.unpack('<I',image_bytes(int(rpc['pc'],16),4))[0]==int(rpc['opcode'],16)
+# Actual counted main->init_scr call and its delay slot, read from the original ELF.
+main_call=next(t for t in rpc['trace'] if int(t['pc'],16)==symbols['main']+0x10)
+assert main_call['counted'] and main_call['opcode']==f"{0x0c000000|(symbols['init_scr']>>2):08x}"
+assert struct.unpack('<I',image_bytes(symbols['main']+0x10,4))[0]==int(main_call['opcode'],16)
+assert rpc_result=={'stop':rpc['stop'],'pc':rpc['pc'],'instructions':rpc['instructions'],'sreg0':1,'rpcinit':1,'irqs':1,'returns':1}
+for state in [rpc,*stages.values()]:
+    assert state['execution_profile']=='kernel_entry_hle' and state['compatibility']=='not_established'
+    assert state['cp0']['events']==0 and state['graphics']['pixel_writes']==state['graphics']['dma_transfers']==0
+wait=stages['waiting'];delivered_reply=stages['delivered'];interrupt=stages['interrupt'];flag_state=stages['flag'];ready=stages['ready']
+assert wait['pc']==rpc_expected['waiting_pc'] and wait['instructions']==rpc_expected['waiting_instructions']
+assert wait['sif1_dma']['queued']==2 and wait['dmac_dispatch']['irqs']==0
+assert wait['cp0']['status']=='00030c11' and wait['sif0_dma']['armed']
+assert delivered_reply['sif1_dma']['queued']==0 and delivered_reply['sif1_dma']['delivered_bytes']==48
+assert delivered_reply['sif0_dma']['dmac_status']=='00200020' and not delivered_reply['sif0_dma']['armed']
+assert delivered_reply['gpr']==wait['gpr'] and delivered_reply['cp0']==wait['cp0']
+assert delivered_reply['instructions']==wait['instructions'] and delivered_reply['pc']==wait['pc']
+assert int(interrupt['pc'],16)==symbols['_SifCmdIntHandler'] and interrupt['instructions']==wait['instructions']
+assert interrupt['attempts']==1 and not interrupt['trace'][-1]['counted']
+assert interrupt['dmac_dispatch']['active'] and interrupt['dmac_dispatch']['channel']=='00000005'
+assert flag_state['instructions']==rpc_expected['flag_instructions'] and flag_state['dmac_dispatch']['active']
+assert flag_state['trace']==[{'pc':flag['pc'],'opcode':flag['opcode'],'v1':0,'delay':True,'fetched':True,'counted':True}]
+assert ready['instructions']==rpc_expected['ready_instructions'] and ready['pc']==wait['pc']
+assert ready['gpr']==wait['gpr'] and ready['cp0']==wait['cp0']
+assert ready['dmac_dispatch']['irqs']==ready['dmac_dispatch']['irq_returns']==1 and not ready['dmac_dispatch']['active']
+assert ready['sif0_dma']['armed'] and ready['sif0_dma']['starts']==2
+assert ready['sif0_dma']['packets']==ready['sif0_dma']['tags']==1 and ready['sif0_dma']['qwords']==2
+assert all(stages[n]['sif_registers']['system'][2]=='00000000' for n in stages)
+assert rpc['sif_registers']['system'][2]=='00000001' and rpc['sif1_dma']==ready['sif1_dma']
+rpc_disassembly=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols['main']),'--stop-address='+hex(symbols['main']+0x40),str(elf)],text=True)
+rpc_disassembly+=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols['init_scr']),'--stop-address='+hex(symbols['init_scr']+0x50),str(elf)],text=True)
+(output/'rpc-main-disassembly.txt').write_text(rpc_disassembly)
+provenance['execution_profiles'].append('kernel_entry_hle')
+provenance['rpc_reply']={'reply':reply,'guest_flag_store':flag,'result':rpc_result,'next_blocker':rpc_expected,'scope':'explicit kernel-entry HLE and original decoded IOP protocol fixture; bounded SIF1/SIF0 seams, no native IOP OS or DMA9/10 scheduler','entry_status':'00030c01','entry_dmae':1,'midrun_host_ee_patch':False,'main_reached':True,'graphics_output':False}
 provenance['sif_registers'] = bootstrap['sif_registers']
 provenance['sif_dma_submission']={'before':spec['expected_before_submit'],'enqueued':spec['expected_sif_enqueue'],'receipt':receipt,'delivered':spec['expected_sif_delivered'],'scope':'bounded explicit consumer, no native DMA6/DMA10/FIFO scheduler or IOP runtime'}
 provenance['sdk_uncached_ram']={'alias_checkpoint':spec['expected_alias_checkpoint'],'observation':observation,'rpc_request_receipt':rpc_receipt,'rpc_delivered':spec['expected_rpc_delivered'],'still_waiting':spec['expected_rpc_waiting'],'profile':'flat32MiB_20000000_30000000_no_TLB_cache_timing'}

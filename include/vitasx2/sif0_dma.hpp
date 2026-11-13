@@ -4,7 +4,8 @@
 #include <vector>
 namespace vitasx2 {
 // Bounded whole-packet IOP->EE receive seam. No fabricated source/FIFO data,
-// IOP DMA9 execution, stall control or native DMAC interrupt delivery.
+// IOP DMA9 execution or stall control. Completion uses the shared selected
+// DMAC status/interrupt route; bootstrap guest callbacks are explicit HLE.
 class Sif0Dma {
 public:
     struct Qword {u64 low=0,high=0;};
