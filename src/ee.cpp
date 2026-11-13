@@ -699,11 +699,18 @@ bool Cpu::step() {
     const unsigned rt = (code >> 16) & 31, rd = (code >> 11) & 31;
     const unsigned fn = code & 63;
     const bool was_delay = delay_slot;
-    const bool is_branch = (op == 1 && rt <= 3) || op == 2 || op == 3 || (op >= 4 && op <= 7)
+    const bool link_branch = op == 1 && rt >= 0x10 && rt <= 0x13;
+    const bool is_branch = (op == 1 && rt <= 3) || link_branch || op == 2 || op == 3 || (op >= 4 && op <= 7)
         || (op >= 0x14 && op <= 0x17) || (op == 0 && (fn == 8 || fn == 9))
         || (op == 0x11 && rs == 8 && rt <= 3);
     if (was_delay && is_branch) {
         // Branches in delay slots are not implemented; do not silently guess.
+        fail(Stop::Unsupported, at);
+        return false;
+    }
+    if (link_branch && rs == 31) {
+        // The EE ISA leaves this source/link-register alias undefined.
+        // Retain a visible unsupported stop before modifying architectural state.
         fail(Stop::Unsupported, at);
         return false;
     }
@@ -728,7 +735,7 @@ bool Cpu::step() {
         case 0x07: ops::SRAV(*this); break;
         case 0x08: case 0x09: {
             const u32 target = GPR.r[rs].UL[0];
-            if (fn == 9 && rd) GPR.r[rd].UD[0] = u64(s64(s32(at + 8)));
+            if (fn == 9 && rd) GPR.r[rd].UD[0] = u32(at + 8);
             next_pc = target; delay_slot = true; break;
         }
         case 0x0a: ops::MOVZ(*this); break;
@@ -790,6 +797,13 @@ bool Cpu::step() {
             case 1: branch(GPR.r[rs].SD[0] >= 0); break;
             case 2: branch(GPR.r[rs].SD[0] < 0, true); break;
             case 3: branch(GPR.r[rs].SD[0] >= 0, true); break;
+            case 0x10:case 0x11:case 0x12:case 0x13:{
+                const bool taken = (rt & 1) ? GPR.r[rs].SD[0] >= 0 : GPR.r[rs].SD[0] < 0;
+                // Like PCSX2's _SetLink, write the 32-bit PC+8 into the low
+                // 64-bit lane unconditionally; retain the independent upper lane.
+                GPR.r[31].UD[0] = u32(at + 8);
+                branch(taken, rt & 2);break;
+            }
             case 8: if (GPR.r[rs].SD[0] >= s64(s16(code))) raise(13, at); break;
             case 9: if (GPR.r[rs].UD[0] >= u64(s64(s16(code)))) raise(13, at); break;
             case 10: if (GPR.r[rs].SD[0] < s64(s16(code))) raise(13, at); break;
@@ -802,7 +816,7 @@ bool Cpu::step() {
             }
             break;
         case 2: case 3:
-            if (op == 3) GPR.r[31].UD[0] = u64(s64(s32(at + 8)));
+            if (op == 3) GPR.r[31].UD[0] = u32(at + 8);
             next_pc = ((at + 4) & 0xf0000000u) | ((code & 0x03ffffffu) << 2);
             delay_slot = true; break;
         case 4: case 0x14: branch(GPR.r[rs].UD[0] == GPR.r[rt].UD[0], op == 0x14); break;

@@ -18,16 +18,16 @@
     "opcode": "0000000c"
   },
   "expected_bootstrap": {
-    "stop": "unsupported_instruction",
+    "stop": "address_or_device_access",
     "entry": "00100e80",
-    "pc": "0011e370",
-    "opcode": "04110001",
-    "instructions": 36528,
-    "fault_address": "00000000",
-    "handled_calls": 125,
-    "cache_syncs": 5,
-    "last_service": 66,
-    "last_pc": "001058a4",
+    "pc": "00107c3c",
+    "opcode": "8c420000",
+    "instructions": 37217,
+    "fault_address": "1000c000",
+    "handled_calls": 126,
+    "cache_syncs": 6,
+    "last_service": 100,
+    "last_pc": "001058c4",
     "root": {
       "active": true,
       "id": 1,
@@ -46,9 +46,9 @@
       "end": "01fdf000"
     },
     "syscall_id": null,
-    "stack_pointer": "0000000001ffed10",
-    "arg0": "0000000000000006",
-    "arg1": "00000000001217f3",
+    "stack_pointer": "0000000001ffecd0",
+    "arg0": "0000000000000000",
+    "arg1": "0000000000000000",
     "dispatch": {
       "updates": 14,
       "calls": 15,
@@ -129,7 +129,7 @@
     },
     "timers": {
       "clock": "instruction_lab_1_ee_cycle",
-      "ee_cycles": 36528,
+      "ee_cycles": 37217,
       "reads": 3,
       "writes": 3,
       "irq_events": 0,
@@ -148,7 +148,7 @@
         },
         {
           "index": 2,
-          "count": 34,
+          "count": 35,
           "mode": "00000382",
           "target": 65535
         },
@@ -338,8 +338,8 @@
           "wait_semaphore": 0,
           "runs": 2,
           "blocks": 0,
-          "pc": "0011e374",
-          "sp": "01ffed10"
+          "pc": "00107c40",
+          "sp": "01ffecd0"
         },
         {
           "id": 2,
@@ -367,6 +367,6 @@
       "extended_writes": 0,
       "extended": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     },
-    "first_blocker": "BGEZAL/BAL at _init+8 (0011e370), before main"
+    "first_blocker": "SIF0 CHCR read (1000c000) at sceSifInitCmd+0x13c (00107c3c), before main"
   }
 }

@@ -187,6 +187,25 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert r['syscall']=={'id':110,'name':'SetOsdConfigParam2'} and r['osd_config']['extended_writes']==0
     r=run([0x2403006f,12,13])
     assert r['syscall']=={'id':111,'name':'GetOsdConfigParam2'} and r['osd_config'] is None
+    r=run([0x04110002,0x24080007,13,0x03e00008,0x25080001],expected=0)
+    assert r['instructions']==5 and r['gpr'][8]['low']=='0000000000000008'
+    assert r['gpr'][31]['low']==f'{entry+8:016x}' and r['cp0']['events']==0
+    r=run([0x04100002,0x03e04025,13],expected=0)
+    assert r['instructions']==3 and r['gpr'][8]['low']==r['gpr'][31]['low']==f'{entry+8:016x}'
+    r=run([0x04120001,0x8c010001,13],expected=0)
+    assert r['instructions']==2 and r['attempts']==2 and r['cp0']['events']==0
+    assert [t['pc'] for t in r['trace']]==[f'{entry:08x}',f'{entry+8:08x}']
+    assert r['gpr'][31]['low']==f'{entry+8:016x}'
+    r=run([0x04130002,0x8c010001,13,13])
+    assert r['stop']=='address_or_device_access' and r['cp0']['cause']=='80000010' and r['cp0']['epc']==f'{entry:08x}'
+    assert r['gpr'][31]['low']==f'{entry+8:016x}' and r['trace'][-1]['delay'] is True
+    r=run([0x10000002,0x04110001,13,13])
+    assert r['stop']=='unsupported_instruction' and r['instructions']==1 and r['attempts']==2
+    assert r['trace'][-1]['fetched'] is True and r['trace'][-1]['counted'] is False and r['trace'][-1]['delay'] is True
+    assert r['gpr'][31]['low']=='0000000000000000'
+    r=run([0x07f10001,0,13])
+    assert r['stop']=='unsupported_instruction' and r['instructions']==0 and r['attempts']==1 and r['cp0']['events']==0
+    assert r['gpr'][31]['low']=='0000000000000000' and not r['trace'][-1]['counted']
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()
