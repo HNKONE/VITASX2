@@ -445,6 +445,86 @@ idle_disassembly=subprocess.check_output([str(objdump),'-d','--start-address='+h
 idle_disassembly+=subprocess.check_output([str(objdump),'-d','--start-address='+hex(loop_pc-16),'--stop-address='+hex(loop_pc+40),str(elf)],text=True)
 (output/'idle-bind-disassembly.txt').write_text(idle_disassembly)
 provenance['idle_rpc_round_trip']={'response':end,'guest_wake':wake_event,'retry':retry_event,'checkpoints':expected_absent,'server_present':False,'native_iop_runtime':False,'host_ee_patch':False,'delay_loop_skipped':False,'scope':'selected HLE all-waiting DMAC callback plus original decoded IOP absent-server fixture; explicit bounded transports'}
+# A separate explicit empty-rom0 endpoint completes FileIO's real calls.
+# Code comes from the core's original decoded IOP program, not patched EE
+# service results, a host filesystem, native IRX or synthetic ROM contents.
+fileio_report=output/'fileio-qualification.json'
+fileio_tool=a.host.resolve().with_name('vitasx2_fileio_tests')
+fileio_run=subprocess.run([str(fileio_tool),'--sdk-fileio',str(elf),str(fileio_report)],env=env,text=True,capture_output=True)
+print(fileio_run.stdout,end='')
+assert fileio_run.returncode==0, fileio_run.stdout+fileio_run.stderr
+def fileio_line(prefix):return json.loads(next(line[len(prefix):] for line in fileio_run.stdout.splitlines() if line.startswith(prefix)))
+fio_bound=fileio_line('SDK_FILEIO_BOUND ')
+fio_calls=[json.loads(line[len('SDK_FILEIO_CALL '):]) for line in fileio_run.stdout.splitlines() if line.startswith('SDK_FILEIO_CALL ')]
+fio_result=fileio_line('SDK_FILEIO_RESULT ')
+file_expected=spec['expected_fileio']
+fio_stages={name:json.loads(Path(str(fileio_report)+'.'+name+'.json').read_text()) for name in ('bind-wait','bound-return','open-wait',*[f'{stage}-{n}' for n in range(3) for stage in ('delivered','returned','after')])}
+final_fileio=json.loads(fileio_report.read_text())
+assert all(fio_stages['bind-wait'][k]==fio_wait[k] for k in fio_wait if k not in ('entry','attempts'))
+assert fio_bound['iop_instructions']==file_expected['bind_instructions']
+expected_bound=[0x70000004,symbols['pktbuf'],0,0,64,0,0x80000008,0,0,int(bind['source'],16),0,symbols['_fio_cd'],0x80000009,int(file_expected['server'],16),int(file_expected['arguments'],16),0,0,0,0,0]
+assert [int(w,16) for w in fio_bound['words']]==expected_bound
+assert fio_stages['bound-return']['instructions']==file_expected['bound_return'] and fio_stages['bound-return']['threads']['current']==1
+assert fio_stages['bound-return']['gpr']==fio_wait['gpr'] and fio_stages['bound-return']['cp0']==fio_wait['cp0']
+assert fio_stages['open-wait']['instructions']==file_expected['waiting'][0]
+assert len(fio_calls)==3
+for n,call in enumerate(fio_calls):
+    waiting=fio_stages['open-wait'] if n==0 else fio_stages[f'after-{n-1}']
+    delivered_file=fio_stages[f'delivered-{n}'];returned_file=fio_stages[f'returned-{n}'];after_file=fio_stages[f'after-{n}']
+    assert call['operation']==file_expected['operations'][n] and call['id']==file_expected['ids'][n]
+    assert call['result']==file_expected['results'][n] and call['qwords']==file_expected['qwords'][n]
+    assert call['iop_instructions']==file_expected['iop_instructions'][n]
+    packet=[int(w,16) for w in call['packet']];arguments=[int(w,16) for w in call['arguments']]
+    result_dest=symbols['_fio_recv_data'] if n<2 else int(file_expected['argument_sources'][n],16)
+    expected_packet=[(file_expected['sizes'][n]<<8)|64,int(file_expected['arguments'],16),0x8000000a,0,5,int(bind['source'],16),n+3,symbols['_fio_cd'],call['operation'],file_expected['sizes'][n],result_dest,4,1,int(file_expected['server'],16),0,0]
+    assert packet==expected_packet
+    assert waiting['instructions']==file_expected['waiting'][n] and waiting['stop']=='no_runnable_thread'
+    batch=waiting['sif1_dma']['batches'][0]
+    assert batch['id']==call['id'] and batch['hash']==file_expected['hashes'][n]
+    assert batch['transfers']==[{'source':file_expected['argument_sources'][n],'destination':file_expected['arguments'],'size':file_expected['sizes'][n],'bytes':(file_expected['sizes'][n]+15)&~15,'attributes':'00000000'},{'source':bind['source'],'destination':'00018000','size':64,'bytes':64,'attributes':'00000044'}]
+    if n==0:
+        arg_bytes=struct.pack('<68I',*arguments)
+        assert arguments[0]==1 and arg_bytes[4:260].split(b'\0',1)[0]==b'rom0:ROMVER'
+    elif n==1:assert arguments==[0xfffffffe,0x01ffed00,14,symbols['_fio_intr_data']]
+    else:assert arguments==[0xfffffffe]
+    reply_words=[int(w,16) for w in call['reply']]
+    result_bits=call['result']&0xffffffff
+    common=[0x10000001,result_dest,0,0,result_bits,0,0,0,0x70000004,symbols['pktbuf'],0,0,0x440,result_dest,0x80000008,0,0,int(bind['source'],16),0,symbols['_fio_cd'],0x8000000a,0,0,0,0,0,0,0]
+    expected_response=common if n!=1 else [0x10000003,symbols['_fio_intr_data'],0,0,0,0,arguments[1],0]+[0]*8+common
+    assert reply_words==expected_response and len(reply_words)==call['qwords']*4
+    assert delivered_file['instructions']==waiting['instructions'] and delivered_file['stop']=='no_runnable_thread'
+    assert delivered_file['gpr']==waiting['gpr'] and delivered_file['cp0']==waiting['cp0'] and delivered_file['timers']==waiting['timers']
+    assert delivered_file['threads']==waiting['threads'] and delivered_file['sif1_dma']['queued']==0
+    assert delivered_file['sif0_dma']['dmac_status']=='00200020' and not delivered_file['sif0_dma']['armed']
+    assert returned_file['instructions']==file_expected['returned'][n] and returned_file['threads']['current']==1
+    assert returned_file['gpr']==waiting['gpr'] and returned_file['cp0']==waiting['cp0']
+    assert returned_file['threads']['wakes']==n+2 and returned_file['dmac_dispatch']['irq_returns']==n+3
+    semaphores={s['id']:s for s in returned_file['semaphores']['records']}
+    assert semaphores[20]['count']==1 and semaphores[21]['count']==0
+    assert returned_file['sif0_dma']['armed'] and returned_file['sif0_dma']['packets']==n+3
+    assert after_file['instructions']==file_expected['after'][n]
+    if n<2:assert after_file['threads']['records'][0]['wait_semaphore']==23+n
+for key in ('stop','pc','opcode','fault_address','instructions'):assert final_fileio[key]==file_expected[key], ('fileio',key,final_fileio[key])
+assert final_fileio==fio_stages['after-2']
+assert fio_result=={'stop':file_expected['stop'],'pc':file_expected['pc'],'instructions':file_expected['instructions'],'fault_address':file_expected['fault_address'],'irqs':5,'returns':5,'wakes':4}
+assert final_fileio['sif1_dma']['queued']==0 and final_fileio['sif1_dma']['submissions']==final_fileio['sif1_dma']['completions']==6
+assert final_fileio['sif1_dma']['submitted_bytes']==final_fileio['sif1_dma']['delivered_bytes']==608
+assert final_fileio['sif0_dma']['packets']==5 and final_fileio['sif0_dma']['tags']==9 and final_fileio['sif0_dma']['qwords']==24
+assert final_fileio['threads']['current']==1 and final_fileio['threads']['wakes']==4
+assert final_fileio['trace'][-1]=={'pc':file_expected['pc'],'opcode':file_expected['opcode'],'v1':0xffffffff,'delay':True,'fetched':True,'counted':True}
+assert int(file_expected['pc'],16)==symbols['init_scr']+0xa8
+assert int(final_fileio['trace'][-2]['pc'],16)==int(file_expected['pc'],16)-4
+assert final_fileio['trace'][-2]['opcode']==f"{0x0c000000|(symbols['GsPutIMR']>>2):08x}"
+assert struct.unpack('<I',image_bytes(int(file_expected['pc'],16),4))[0]==int(file_expected['opcode'],16)
+for state in fio_stages.values():
+    assert state['execution_profile']=='kernel_entry_hle' and state['compatibility']=='not_established'
+    assert state['cp0']['events']==0 and state['graphics']==fio_wait['graphics']
+    assert state['sif_registers']['system'][2]=='00000001'
+fileio_disassembly=''
+for name,size in [('fioOpen',0x130),('fioRead',0x110),('fioClose',0xe0),('GetRomNameWithIODriver',0x90),('init_scr',0xc0)]:
+    fileio_disassembly+=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols[name]),'--stop-address='+hex(symbols[name]+size),str(elf)],text=True)
+(output/'fileio-rom-disassembly.txt').write_text(fileio_disassembly)
+provenance['empty_rom_fileio']={'profile':'original_decoded_empty_rom0_peer','bound':fio_bound,'calls':fio_calls,'result':fio_result,'checkpoints':file_expected,'file_data_provided':False,'host_filesystem_access':False,'host_ee_patch':False,'native_iop_os':False,'read_error_behavior':'pinned small invalid-descriptor READ returns zero bytes and zero-sized metadata'}
 provenance['execution_profiles'].append('kernel_entry_hle')
 provenance['rpc_reply']={'reply':reply,'guest_flag_store':flag,'result':rpc_result,'former_blocker_checkpoint':rpc_expected,'scope':'explicit kernel-entry HLE and original decoded IOP protocol fixture; bounded SIF1/SIF0 seams, no native IOP OS or DMA9/10 scheduler','entry_status':'00030c01','entry_dmae':1,'midrun_host_ee_patch':False,'main_reached':True,'graphics_output':False}
 provenance['sif_registers'] = bootstrap['sif_registers']

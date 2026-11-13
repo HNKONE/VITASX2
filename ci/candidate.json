@@ -1,6 +1,6 @@
 {
-  "version": "0.82.0",
-  "branch": "codex/idle-sif-rpc-0.82.0",
+  "version": "0.83.0",
+  "branch": "codex/empty-rom-fileio-0.83.0",
   "publish": false,
-  "milestone": "Development: owned DMAC IRQ resumes all-waiting HLE process; decoded missing-server RPC END wakes SDK and triggers genuine bind retry"
+  "milestone": "Development: decoded empty-rom0 FileIO endpoint binds and handles OPEN/small READ/CLOSE; unchanged SDK reaches GS CSR reset"
 }

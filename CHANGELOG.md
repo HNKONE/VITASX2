@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.83.0 development — 2026-11-13 (no VPK candidate)
+
+- Promote the original decoded IOP peer into the core with explicit Command,
+  AbsentBind and EmptyRomFileIo modes. Preserve legacy test wrappers and
+  program behavior; expose guarded install/resume/reply observation APIs.
+- Add a single-client empty rom0: endpoint for readonly OPEN, invalid-fd
+  small READ and CLOSE. No descriptors/data are fabricated: results are
+  ENOENT, pinned FileIO's zero-byte read behavior, and EBADF respectively.
+- Validate command/packet/client/result pointers, ABI sizes, namespace/mode,
+  terminators and disjoint DMA destinations before reply/state writes.
+  Emit actual IOP CNT/END chains, including48-byte read metadata.
+- Require25 new endpoint/ABI/pointer/loop/budget/negative groups. The unchanged
+  SDK binds, issues all three FileIO calls, receives data and RPC END through
+  SIF0, executes its own callbacks and returns from GetRomName.
+- Pin the next stop: original SD at00100fe0, in GsPutIMR's branch delay slot,
+  targets GS CSR12001000 after64209 instructions. Five callbacks returned,
+  four waiters were woken, all608 SIF1 payload bytes completed; no pixels.
+- Require39 canonical SDK reports in Release and Debug, retaining all27
+  earlier reports. Empty namespace only; no ROM data, host filesystem, native
+  IRX/IOP OS or automatic DMA9/10 scheduling. Vita publication stays disabled.
+
 ## 0.82.0 development — 2026-11-13 (no VPK candidate)
 
 - Permit an owned single-source GIF/SIF0 DMAC completion to enter the HLE
