@@ -1,5 +1,8 @@
 # 0.73.0: EE conditional branch and link
 
+Historical SDK blocker:0.74.0 adds SIF0 reception/arming and reaches
+AddDmacHandler. See [SIF0_DMA](SIF0_DMA.md).
+
 The ordinary EE decoder now executes all four REGIMM link branches. `BAL` is
 the assembler alias of BGEZAL with source register zero; it needs no separate
 opcode or ELF-specific handling.

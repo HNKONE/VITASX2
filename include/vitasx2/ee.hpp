@@ -7,6 +7,7 @@
 
 namespace vitasx2 {
 class SifRegisters;
+class Sif0Dma;
 class BootstrapKernel;
 class EeTimers;
 class GifGs;
@@ -97,6 +98,8 @@ public:
     // Shared mailbox attachment survives CPU resets; bus reset is explicit.
     void attach_sif(const std::shared_ptr<SifRegisters>& bridge){sif_=bridge;}
     std::shared_ptr<SifRegisters> sif() const {return sif_;}
+    void attach_sif0_dma(const std::shared_ptr<Sif0Dma>& device){sif0_dma_=device;}
+    std::shared_ptr<Sif0Dma> sif0_dma() const {return sif0_dma_;}
     void attach_gif(const std::shared_ptr<GifGs>& device){gif_=device;}
     std::shared_ptr<GifGs> gif() const {return gif_;}
     void attach_gif_dma(const std::shared_ptr<GifDma>& device){gif_dma_=device;}
@@ -158,6 +161,7 @@ private:
     u32 intc_status_ = 0, intc_mask_ = 0;
     // Optional bus ownership follows rare state, preserving hot CPU offsets.
     std::shared_ptr<SifRegisters> sif_;
+    std::shared_ptr<Sif0Dma> sif0_dma_;
     std::shared_ptr<GifGs> gif_;
     std::shared_ptr<GifDma> gif_dma_;
     std::shared_ptr<BootstrapKernel> bootstrap_; // Opt-in process state; reset detaches.

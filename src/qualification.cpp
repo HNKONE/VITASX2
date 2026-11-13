@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/qualification.hpp"
 #include "vitasx2/bootstrap_kernel.hpp"
+#include "vitasx2/sif0_dma.hpp"
 #include <cstdio>
 namespace vitasx2 {
 Qualification qualify_elf(Cpu& c,u64 budget) {
@@ -50,6 +51,11 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
         for(u8 byte:k->osd_extended())std::fprintf(f,"%02x",unsigned(byte));
         std::fputs("\"},\n",f);
     }else std::fputs("  \"osd_config\": null,\n",f);
+    if(const auto s=c.sif0_dma()){
+        const auto d=s->dmac();
+        std::fprintf(f,"  \"sif0_dma\": {\"profile\": \"bounded_packet_lab\", \"chcr\": \"%08x\", \"madr\": \"%08x\", \"qwc\": %u, \"armed\": %s, \"reads\": %llu, \"writes\": %llu, \"starts\": %llu, \"stops\": %llu, \"packets\": %llu, \"tags\": %llu, \"qwords\": %llu, \"dmac_control\": \"%08x\", \"dmac_status\": \"%08x\", \"native_irq_routed\": false},\n",
+            s->chcr(),s->madr(),s->qwc(),s->armed()?"true":"false",(unsigned long long)s->reads(),(unsigned long long)s->writes(),(unsigned long long)s->starts(),(unsigned long long)s->stops(),(unsigned long long)s->packets(),(unsigned long long)s->tags(),(unsigned long long)s->qwords(),d?d->control():0,d?d->status():0);
+    }else std::fputs("  \"sif0_dma\": null,\n",f);
     if(const auto k=c.bootstrap()){
         u32 hash=2166136261u;
         for(u32 a=0x70000;a<0x90000;a+=4){u64 word=0;c.read(a,4,word);for(unsigned n=0;n<4;++n){hash^=u8(word>>(n*8));hash*=16777619u;}}
@@ -94,7 +100,7 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
         std::fputs("]},\n",f);
     }else std::fputs("  \"timers\": null,\n",f);
     const char* name="unimplemented";
-    switch(service){case 16:name="AddIntcHandler2";break;case 17:name="RemoveIntcHandler";break;case 20:name="EnableIntc";break;case 21:name="DisableIntc";break;case 74:name="SetOsdConfigParam";break;case 75:name="GetOsdConfigParam";break;case 110:name="SetOsdConfigParam2";break;case 111:name="GetOsdConfigParam2";break;case 121:name="sceSifSetReg";break;case 122:name="sceSifGetReg";break;case 32:name="CreateThread";break;case 33:name="DeleteThread";break;case 34:name="StartThread";break;case 35:name="ExitThread";break;case 41:name="ChangeThreadPriority";break;case 43:name="RotateThreadReadyQueue";break;case u32(-47):name="iGetThreadId";break;case 64:name="CreateSema";break;case 65:name="DeleteSema";break;case 66:name="SignalSema";break;case 68:name="WaitSema";break;case 69:name="PollSema";break;case 71:name="ReferSemaStatus";break;case u32(-67):name="iSignalSema";break;case u32(-70):name="iPollSema";break;case u32(-72):name="iReferSemaStatus";break;case u32(-73):name="iDeleteSema";break;case 60:name="SetupThread";break;case 61:name="SetupHeap";break;case 62:name="EndOfHeap";break;case 47:name="GetThreadId";break;case 100:name="FlushCache";break;case 116:name="SetSyscall";break;case 127:name="GetMemorySize";break;}
+    switch(service){case 18:name="AddDmacHandler";break;case 120:name="sceSifSetDChain";break;case u32(-120):name="isceSifSetDChain";break;case 16:name="AddIntcHandler2";break;case 17:name="RemoveIntcHandler";break;case 20:name="EnableIntc";break;case 21:name="DisableIntc";break;case 74:name="SetOsdConfigParam";break;case 75:name="GetOsdConfigParam";break;case 110:name="SetOsdConfigParam2";break;case 111:name="GetOsdConfigParam2";break;case 121:name="sceSifSetReg";break;case 122:name="sceSifGetReg";break;case 32:name="CreateThread";break;case 33:name="DeleteThread";break;case 34:name="StartThread";break;case 35:name="ExitThread";break;case 41:name="ChangeThreadPriority";break;case 43:name="RotateThreadReadyQueue";break;case u32(-47):name="iGetThreadId";break;case 64:name="CreateSema";break;case 65:name="DeleteSema";break;case 66:name="SignalSema";break;case 68:name="WaitSema";break;case 69:name="PollSema";break;case 71:name="ReferSemaStatus";break;case u32(-67):name="iSignalSema";break;case u32(-70):name="iPollSema";break;case u32(-72):name="iReferSemaStatus";break;case u32(-73):name="iDeleteSema";break;case 60:name="SetupThread";break;case 61:name="SetupHeap";break;case 62:name="EndOfHeap";break;case 47:name="GetThreadId";break;case 100:name="FlushCache";break;case 116:name="SetSyscall";break;case 127:name="GetMemorySize";break;}
     if(syscall)std::fprintf(f,"  \"syscall\": {\"id\": %u, \"name\": \"%s\"},\n",service,name);
     else std::fputs("  \"syscall\": null,\n",f);
     std::fprintf(f,"  \"cp0\": {\"status\": \"%08x\", \"cause\": \"%08x\", \"epc\": \"%08x\", \"bad_vaddr\": \"%08x\", \"events\": %llu, \"dispatched\": %s},\n",c.cp0.status,c.cp0.cause,c.cp0.epc,c.cp0.bad_vaddr,(unsigned long long)c.exception_count,c.exception.dispatched?"true":"false");

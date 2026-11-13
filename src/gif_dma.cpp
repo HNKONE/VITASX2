@@ -15,14 +15,14 @@ bool GifDma::read(u32 a,unsigned bytes,u32& value) const {
     case chcr_address:value=chcr_;break;case madr_address:value=madr_;break;case qwc_address:value=qwc_;break;
     case tadr_address:value=tadr_;break;
     case asr0_address:value=asr0_;break;case asr1_address:value=asr1_;break;
-    case ctrl_address:value=ctrl_;break;case stat_address:value=stat_;break;default:return false;
+    case ctrl_address:value=control();break;case stat_address:value=status();break;default:return false;
     }return true;
 }
 bool GifDma::write(u32 a,unsigned bytes,u32 value,Cpu& cpu) {
     if(!mapped(a,bytes))return false;
     switch(physical(a)) {
-    case ctrl_address:if(value>1)return false;ctrl_=value;return true;
-    case stat_address:if(value&~u32(4))return false;stat_ &= ~value;return true;
+    case ctrl_address:return dmac_->write_control(value);
+    case stat_address:return dmac_->write_status(value);
     case madr_address:if((value&15) || value>Cpu::ram_size)return false;madr_=value;return true;
     case tadr_address:if((value&15) || value>Cpu::ram_size)return false;tadr_=value;return true;
     case asr0_address:if((value&15) || value>Cpu::ram_size)return false;asr0_=value;return true;
@@ -35,7 +35,7 @@ bool GifDma::write(u32 a,unsigned bytes,u32 value,Cpu& cpu) {
     const bool chain=value==0x105;
     // Chain resumes with preloaded QWC, deferred starts and normal zero-QWC
     // wrap remain outside the selected synchronous profile.
-    if((value!=0x101 && !chain) || ctrl_!=1 || !cpu.gif() || (chain ? qwc_!=0:qwc_==0))return false;
+    if((value!=0x101 && !chain) || control()!=1 || !cpu.gif() || (chain ? qwc_!=0:qwc_==0))return false;
     // Stage the whole bounded request once. A late malformed GIF value must
     // not turn a failed CPU SW into a partially committed graphics transfer.
     const auto target=cpu.gif();std::unique_ptr<GifGs> staged(new(std::nothrow) GifGs(*target));
@@ -83,7 +83,7 @@ bool GifDma::write(u32 a,unsigned bytes,u32 value,Cpu& cpu) {
         }
         if(!ended)return false; // Includes cycles and missing terminators.
     }
-    *target=*staged;madr_=final_madr;tadr_=final_tadr;qwords_+=delivered;qwc_=0;chcr_=final_chcr;stat_|=4;++transfers_;
+    *target=*staged;madr_=final_madr;tadr_=final_tadr;qwords_+=delivered;qwc_=0;chcr_=final_chcr;dmac_->complete_gif();++transfers_;
     if(chain){asr0_=stack[0];asr1_=stack[1];if(peak>peak_depth_)peak_depth_=peak;++chains_;tags_+=read_tags;}
     return true;
 }

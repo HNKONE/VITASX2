@@ -18,16 +18,16 @@
     "opcode": "0000000c"
   },
   "expected_bootstrap": {
-    "stop": "address_or_device_access",
+    "stop": "kernel_syscall",
     "entry": "00100e80",
-    "pc": "00107c3c",
-    "opcode": "8c420000",
-    "instructions": 37217,
-    "fault_address": "1000c000",
-    "handled_calls": 126,
+    "pc": "00108654",
+    "opcode": "0000000c",
+    "instructions": 37235,
+    "fault_address": "00000000",
+    "handled_calls": 127,
     "cache_syncs": 6,
-    "last_service": 100,
-    "last_pc": "001058c4",
+    "last_service": 120,
+    "last_pc": "00108694",
     "root": {
       "active": true,
       "id": 1,
@@ -45,10 +45,10 @@
       "begin": "00128820",
       "end": "01fdf000"
     },
-    "syscall_id": null,
+    "syscall_id": 18,
     "stack_pointer": "0000000001ffecd0",
-    "arg0": "0000000000000000",
-    "arg1": "0000000000000000",
+    "arg0": "0000000000000005",
+    "arg1": "00000000001087e0",
     "dispatch": {
       "updates": 14,
       "calls": 15,
@@ -110,7 +110,7 @@
         }
       ]
     },
-    "syscall_name": null,
+    "syscall_name": "AddDmacHandler",
     "intc12_dispatch": {
       "handler": "80076478",
       "updates": 1,
@@ -120,16 +120,16 @@
       "return_pc": "1fff0010"
     },
     "cp0": {
-      "status": "00000010",
-      "cause": "00000000",
-      "epc": "00000000",
+      "status": "00000012",
+      "cause": "00000020",
+      "epc": "00108654",
       "bad_vaddr": "00000000",
-      "events": 0,
+      "events": 1,
       "dispatched": false
     },
     "timers": {
       "clock": "instruction_lab_1_ee_cycle",
-      "ee_cycles": 37217,
+      "ee_cycles": 37235,
       "reads": 3,
       "writes": 3,
       "irq_events": 0,
@@ -338,7 +338,7 @@
           "wait_semaphore": 0,
           "runs": 2,
           "blocks": 0,
-          "pc": "00107c40",
+          "pc": "00108658",
           "sp": "01ffecd0"
         },
         {
@@ -367,6 +367,23 @@
       "extended_writes": 0,
       "extended": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     },
-    "first_blocker": "SIF0 CHCR read (1000c000) at sceSifInitCmd+0x13c (00107c3c), before main"
+    "first_blocker": "AddDmacHandler (18) for channel5 after genuine SIF0 arming, before main",
+    "sif0_dma": {
+      "profile": "bounded_packet_lab",
+      "chcr": "00000184",
+      "madr": "00000000",
+      "qwc": 0,
+      "armed": true,
+      "reads": 1,
+      "writes": 1,
+      "starts": 1,
+      "stops": 0,
+      "packets": 0,
+      "tags": 0,
+      "qwords": 0,
+      "dmac_control": "00000000",
+      "dmac_status": "00000000",
+      "native_irq_routed": false
+    }
   }
 }

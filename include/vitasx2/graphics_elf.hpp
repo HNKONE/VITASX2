@@ -5,6 +5,7 @@
 #include "vitasx2/ee_timers.hpp"
 #include "vitasx2/gif.hpp"
 #include "vitasx2/gif_dma.hpp"
+#include "vitasx2/sif0_dma.hpp"
 
 namespace vitasx2 {
 // Reuse the caller's EE RAM allocation; restore its graphics attachments on exit.
@@ -25,6 +26,7 @@ private:
     std::shared_ptr<BootstrapKernel> kernel_;
     std::shared_ptr<GifGs> prior_gs_,gs_;
     std::shared_ptr<GifDma> prior_dma_,dma_;
+    std::shared_ptr<Sif0Dma> prior_sif0_,sif0_;
 };
 bool write_graphics_ppm(const GifGs& gs,const char* path,std::string& error);
 // Independent reference for the original compiled tiles.c fixture only.
