@@ -53,6 +53,7 @@ for key in ('stop','entry','pc','instructions','opcode'):
 assert observed['syscall'] == {'id': expected['syscall_id'], 'name':'SetupThread'}
 assert observed['compatibility'] == 'not_established'
 assert observed['execution_profile'] == 'raw' and observed['bootstrap'] is None and observed['timers'] is None
+assert observed['osd_config'] is None
 assert observed['syscall_dispatch'] is None and observed['intc12_dispatch'] is None and observed['intc_dispatch'] is None and observed['semaphores'] is None and observed['threads'] is None
 assert observed['cp0']['cause'] == '00000020' and observed['cp0']['epc'] == expected['pc']
 assert observed['cp0']['events'] == 1 and observed['cp0']['dispatched'] is False
@@ -70,7 +71,9 @@ for key in ('stop','entry','pc','opcode','instructions','fault_address'):
     assert bootstrap[key] == expected_bootstrap[key], (key,bootstrap[key],expected_bootstrap[key])
 assert bootstrap['execution_profile'] == 'root_bootstrap_hle'
 assert bootstrap['compatibility'] == 'not_established'
-assert bootstrap['syscall'] == {'id':expected_bootstrap['syscall_id'],'name':expected_bootstrap['syscall_name']}
+assert bootstrap['syscall'] is None
+assert bootstrap['stop']=='unsupported_instruction' and bootstrap['opcode']=='04110001'
+assert bootstrap['osd_config'] == expected_bootstrap['osd_config']
 assert bootstrap['cp0'] == expected_bootstrap['cp0']
 for key in ('handled_calls','cache_syncs','last_service','last_pc','root','heap'):
     assert bootstrap['bootstrap'][key] == expected_bootstrap[key], key
@@ -89,7 +92,7 @@ assert bootstrap['intc12_dispatch'] == expected_bootstrap['intc12_dispatch']
 assert bootstrap['intc_dispatch'] == expected_bootstrap['intc_dispatch']
 assert bootstrap['semaphores'] == expected_bootstrap['semaphores']
 assert bootstrap['threads'] == expected_bootstrap['threads']
-assert bootstrap['trace'][-1]['v1'] == expected_bootstrap['syscall_id']
+assert bootstrap['trace'][-1]['fetched'] and bootstrap['cp0']['events']==0
 # Independently reconstruct work RAM from the original ELF's own SDK blobs.
 # This observes guest kCopy output; the script never writes guest RAM or code.
 elf_data = elf.read_bytes()
@@ -104,6 +107,8 @@ def image_bytes(address,count):
 assert image_bytes(int(bootstrap['semaphores']['records'][0]['option'],16),16) == b'KernelTopThread\0'
 nm = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-nm'),'-n',str(elf)],text=True)
 symbols = {parts[2]:int(parts[0],16) for line in nm.splitlines() if len(parts:=line.split())==3}
+assert int(bootstrap['pc'],16) == symbols['_init']+8
+assert struct.unpack('<I',image_bytes(symbols['_init']+8,4))[0] == 0x04110001
 # Independently tie the scheduled worker to the original SDK symbols/stub.
 worker = bootstrap['threads']['records'][1]
 assert int(worker['entry'],16) == symbols['topThread']
@@ -115,7 +120,7 @@ assert struct.unpack('<I',image_bytes(symbols['WaitSema']+4,4))[0] == 12
 assert worker['state']==4 and worker['wait_semaphore']==1 and worker['runs']==worker['blocks']==1
 work = bytearray(0x20000)
 blobs = []
-for destination,name,size_name in [(0x76000,'srcfile','size_srcfile'),(0x82000,'eenull','size_eenull')]:
+for destination,name,size_name in [(0x75000,'tlbsrc','size_tlbsrc'),(0x76000,'srcfile','size_srcfile'),(0x82000,'eenull','size_eenull')]:
     count = struct.unpack('<I',image_bytes(symbols[size_name],4))[0]
     assert count and count%4==0 and destination+count<=0x90000
     block = image_bytes(symbols[name],count)
@@ -134,7 +139,7 @@ later_disassembly = subprocess.check_output([str(objdump),'-d','--start-address=
 later_disassembly += subprocess.check_output([str(objdump),'-d','--start-address='+hex(stop_pc-4),'--stop-address='+hex(stop_pc+12),str(elf)],text=True)
 (output/'alarm-disassembly.txt').write_text(later_disassembly.replace(str(elf),elf.name))
 compiler = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-gcc'),'--version'], text=True).splitlines()[0]
-provenance = {'archive':spec['archive'],'archive_sha256_verified':True,'sources':spec['sources'],'compiler':compiler,'elf_sha256':hashlib.sha256(elf.read_bytes()).hexdigest(),'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','raw_first_missing_service':'SetupThread (60)','bootstrap_check':'expected_later_blocker_reproduced','bootstrap_first_missing_service':expected_bootstrap['first_missing_service'],'guest_copied_blobs':blobs,'guest_work_hash':f'{work_hash:08x}','timer_profile':'instruction_lab_1_ee_cycle','bootstrap_handled_calls':bootstrap['bootstrap']['handled_calls'],'sdk_source_modified':False,'guest_patch_applied':False,'core_pc_or_opcode_patch_applied':False,'execution_profiles':['raw','root_bootstrap_hle']}
+provenance = {'archive':spec['archive'],'archive_sha256_verified':True,'sources':spec['sources'],'compiler':compiler,'elf_sha256':hashlib.sha256(elf.read_bytes()).hexdigest(),'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','raw_first_missing_service':'SetupThread (60)','bootstrap_check':'expected_later_blocker_reproduced','bootstrap_first_blocker':expected_bootstrap['first_blocker'],'guest_copied_blobs':blobs,'guest_work_hash':f'{work_hash:08x}','timer_profile':'instruction_lab_1_ee_cycle','bootstrap_handled_calls':bootstrap['bootstrap']['handled_calls'],'sdk_source_modified':False,'guest_patch_applied':False,'core_pc_or_opcode_patch_applied':False,'execution_profiles':['raw','root_bootstrap_hle']}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','service':'SetupThread','id':60,'pc':observed['pc'],'instructions':observed['instructions']},sort_keys=True))
 print(json.dumps({'bootstrap_check':'expected_later_blocker_reproduced','emulation_status':'blocked','pc':bootstrap['pc'],'fault_address':bootstrap['fault_address'],'instructions':bootstrap['instructions'],'handled_calls':bootstrap['bootstrap']['handled_calls']},sort_keys=True))

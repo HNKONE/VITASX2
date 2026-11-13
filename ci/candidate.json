@@ -1,6 +1,6 @@
 {
-  "version": "0.71.0",
-  "branch": "codex/thread-scheduler-0.71.0",
+  "version": "0.72.0",
+  "branch": "codex/osd-config-0.72.0",
   "publish": false,
-  "milestone": "Development: cooperative EE thread contexts and semaphore blocking/wakeup; unchanged SDK runs KernelTopThread and reaches OSD configuration"
+  "milestone": "Development: process-local basic and extended OSD configuration; unchanged SDK completes _InitSys and reaches BGEZAL/BAL in _init, before main"
 }

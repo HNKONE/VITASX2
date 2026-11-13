@@ -18,16 +18,16 @@
     "opcode": "0000000c"
   },
   "expected_bootstrap": {
-    "stop": "kernel_syscall",
+    "stop": "unsupported_instruction",
     "entry": "00100e80",
-    "pc": "00107974",
-    "opcode": "0000000c",
-    "instructions": 19511,
+    "pc": "0011e370",
+    "opcode": "04110001",
+    "instructions": 36528,
     "fault_address": "00000000",
-    "handled_calls": 29,
-    "cache_syncs": 3,
-    "last_service": 68,
-    "last_pc": "001058b4",
+    "handled_calls": 125,
+    "cache_syncs": 5,
+    "last_service": 66,
+    "last_pc": "001058a4",
     "root": {
       "active": true,
       "id": 1,
@@ -45,24 +45,44 @@
       "begin": "00128820",
       "end": "01fdf000"
     },
-    "syscall_id": 75,
-    "stack_pointer": "0000000001ffed00",
-    "arg0": "0000000001ffed08",
-    "arg1": "0000000000000001",
+    "syscall_id": null,
+    "stack_pointer": "0000000001ffed10",
+    "arg0": "0000000000000006",
+    "arg1": "00000000001217f3",
     "dispatch": {
-      "updates": 7,
-      "calls": 8,
-      "returns": 8,
+      "updates": 14,
+      "calls": 15,
+      "returns": 15,
       "depth": 0,
       "peak_depth": 1,
       "return_pc": "1fff0000",
       "work_begin": "00070000",
       "work_end": "00090000",
-      "work_hash": "b962f3d4",
+      "work_hash": "fb32452b",
       "handlers": [
         {
           "id": 8,
           "address": "800766a4"
+        },
+        {
+          "id": 85,
+          "address": "80075098"
+        },
+        {
+          "id": 86,
+          "address": "80075118"
+        },
+        {
+          "id": 87,
+          "address": "80075168"
+        },
+        {
+          "id": 88,
+          "address": "800751c8"
+        },
+        {
+          "id": 89,
+          "address": "80075220"
         },
         {
           "id": 90,
@@ -70,7 +90,7 @@
         },
         {
           "id": 91,
-          "address": "80076000"
+          "address": "80075000"
         },
         {
           "id": 252,
@@ -90,7 +110,7 @@
         }
       ]
     },
-    "syscall_name": "GetOsdConfigParam",
+    "syscall_name": null,
     "intc12_dispatch": {
       "handler": "80076478",
       "updates": 1,
@@ -100,16 +120,16 @@
       "return_pc": "1fff0010"
     },
     "cp0": {
-      "status": "00000012",
-      "cause": "00000020",
-      "epc": "00107974",
+      "status": "00000010",
+      "cause": "00000000",
+      "epc": "00000000",
       "bad_vaddr": "00000000",
-      "events": 1,
+      "events": 0,
       "dispatched": false
     },
     "timers": {
       "clock": "instruction_lab_1_ee_cycle",
-      "ee_cycles": 19511,
+      "ee_cycles": 36528,
       "reads": 3,
       "writes": 3,
       "irq_events": 0,
@@ -128,7 +148,7 @@
         },
         {
           "index": 2,
-          "count": 1,
+          "count": 34,
           "mode": "00000382",
           "target": 65535
         },
@@ -164,10 +184,9 @@
         }
       ]
     },
-    "first_missing_service": "GetOsdConfigParam (75) in InitExecPS2",
     "semaphores": {
       "capacity": 32,
-      "updates": 2,
+      "updates": 47,
       "queries": 0,
       "records": [
         {
@@ -176,6 +195,125 @@
           "maximum": 255,
           "initial": 0,
           "option": "00121818"
+        },
+        {
+          "id": 2,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 3,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 4,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 5,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 6,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 7,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 8,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 9,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 10,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 11,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 12,
+          "count": 0,
+          "maximum": 255,
+          "initial": 0,
+          "option": "00000000"
+        },
+        {
+          "id": 13,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 14,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 15,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 16,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 17,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 18,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
         }
       ]
     },
@@ -200,8 +338,8 @@
           "wait_semaphore": 0,
           "runs": 2,
           "blocks": 0,
-          "pc": "00107978",
-          "sp": "01ffed00"
+          "pc": "0011e374",
+          "sp": "01ffed10"
         },
         {
           "id": 2,
@@ -220,6 +358,15 @@
           "sp": "00124ed0"
         }
       ]
-    }
+    },
+    "osd_config": {
+      "word": "00012018",
+      "reads": 4,
+      "writes": 2,
+      "extended_reads": 1,
+      "extended_writes": 0,
+      "extended": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "first_blocker": "BGEZAL/BAL at _init+8 (0011e370), before main"
   }
 }

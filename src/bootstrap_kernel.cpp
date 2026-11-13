@@ -104,6 +104,41 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     const u32 service=thread_return?35:c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
     if(!thread_return&&service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
+    case 110:case 111:{
+        if(!root_.active||interrupt_active_)return false;
+        const u32 address=c.GPR.r[4].UL[0],size=c.GPR.r[5].UL[0],offset=c.GPR.r[6].UL[0];
+        if(size>0x7fffffffu||offset>0x7fffffffu)return false;
+        // Byte buffers, clipped to the SDK replacement's 128-byte bank.
+        // Empty transfers never dereference their pointer. Preflight the
+        // complete effective range before changing either bank or guest RAM.
+        const u32 count=offset<osd_extended_bytes?(size<osd_extended_bytes-offset?size:osd_extended_bytes-offset):0;
+        if(count&&(!address||!c.main_ram_mapped(address,count)))return false;
+        if(service==110){
+            std::array<u8,osd_extended_bytes> bytes{};
+            for(u32 n=0;n<count;++n){u64 v=0;if(!c.read(address+n,1,v))return false;bytes[n]=u8(v);}
+            for(u32 n=0;n<count;++n)osd_extended_[offset+n]=bytes[n];
+            ++osd_extended_writes_;returns=false;
+        }else{
+            if(count&&!c.copy_to_ram(address,osd_extended_.data()+offset,count))return false;
+            ++osd_extended_reads_;result=0; // Selected system-configuration result, not a byte count.
+        }
+        break;
+    }
+    case 74:case 75:{
+        const u32 address=c.GPR.r[4].UL[0];
+        // These SDK services are void. Invalid requests retain the native
+        // syscall exception rather than fabricating a success/error return.
+        if(!root_.active||interrupt_active_||!address||(address&3)||!c.main_ram_mapped(address,4))return false;
+        if(service==74){
+            u64 value=0;if(!c.read(address,4,value))return false;
+            osd_config_=u32(value);++osd_writes_;
+        }else{
+            std::array<u8,4> bytes{};for(unsigned n=0;n<4;++n)bytes[n]=u8(osd_config_>>(8*n));
+            if(!c.copy_to_ram(address,bytes.data(),bytes.size()))return false;
+            ++osd_reads_;
+        }
+        returns=false;break;
+    }
     case 32:case 33:case 34:case 35:case 41:case 43:
         if(!thread_call(c,service,result))return false;
         break;
