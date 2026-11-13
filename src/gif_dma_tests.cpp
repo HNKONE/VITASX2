@@ -69,9 +69,11 @@ bool gif_dma_self_tests(Cpu& c,Emit emit,void* context) {
         && c.write(GifDma::ctrl_address|alias,4,1) && c.write(GifDma::chcr_address|alias,4,0x101) && verify_gif_reglist_target(*g);}
     check("Eight exact word registers and completed starts share physical/KSEG aliases",mapping);fresh();
 
-    bool holes=true;for(u32 a:{0x10009ffcu,0x1000a004u,0x1000a060u,0x1000dffcu,0x1000e004u,0x1000e020u,0x3000a000u,0xc000a000u}){
+    bool holes=true;for(u32 a:{0x10009ffcu,0x1000a004u,0x1000a060u,0x1000dffcu,0x1000e004u,0x1000e020u,0xc000a000u}){
         u64 v=0xabcdef;auto before=state(*g,*d);holes &= !c.mapped(a,4) && !c.read(a,4,v) && v==0xabcdef && !c.write(a,4,1) && state(*g,*d)==before;}
-    check("Holes, other channels, SADR and fake aliases remain unmapped",holes);
+    for(u32 a:{0x2000a000u,0x3000a000u}){u64 value=0;const auto before=state(*g,*d);
+        holes &= c.main_ram_mapped(a,4)&&c.write(a,4,0xdeadbeef)&&c.read(0xa000,4,value)&&value==0xdeadbeef&&state(*g,*d)==before;}
+    check("Holes stay unmapped; SDK RAM windows do not alias DMA registers",holes);
 
     bool widths=true;for(unsigned bytes:{0u,1u,2u,8u,16u})for(unsigned off:{0u,1u,2u,3u}){u64 v=77;auto before=state(*g,*d);
         widths &= !c.mapped(GifDma::chcr_address+off,bytes) && !c.writable_mapped(GifDma::chcr_address+off,bytes)

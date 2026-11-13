@@ -1,6 +1,6 @@
 {
-  "version": "0.78.0",
-  "branch": "codex/sif-dma-submit-0.78.0",
+  "version": "0.79.0",
+  "branch": "codex/ee-uncached-aliases-0.79.0",
   "publish": false,
-  "milestone": "Development: bounded SIF DMA submission/status and explicit EE-to-IOP delivery; unchanged SDK queues real INIT_CMD and reaches uncached RAM alias in sceSifInitRpc"
+  "milestone": "Development: coherent SDK RAM aliases with canonical ELF/stack guards; unchanged SDK sends INIT_RPC and waits for real IOP reply without synthesized readiness"
 }

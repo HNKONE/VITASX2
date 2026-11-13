@@ -27,7 +27,7 @@ bool supported_flags(u32 flags,unsigned abi_version) {
 }
 struct Segment { u32 offset, address, filesz, memsz, flags; };
 u32 canonical(u32 address) {
-    return address >= 0x80000000u && address < 0xc0000000u ? address & 0x1fffffffu : address;
+    return Cpu::canonical_address(address);
 }
 } // namespace
 

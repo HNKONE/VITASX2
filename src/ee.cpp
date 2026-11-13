@@ -124,11 +124,9 @@ bool Cpu::reset_boot() {
 }
 
 bool Cpu::physical(u32 address, std::size_t count, u32& offset) {
-    // Only main RAM and the unmapped KSEG0/KSEG1 aliases. No blanket masking
-    // of MMIO/TLB addresses: unsupported devices must fail visibly.
-    offset = address;
-    if (address >= 0x80000000u && address < 0xc0000000u)
-        offset &= 0x1fffffffu;
+    // Preserve the direct RAM path; SDK aliases are bounded to two 32-MiB
+    // windows. Other guest virtual regions are not blanket-masked into RAM.
+    offset = address < ram_size ? address : canonical_address(address);
     return offset < ram_size && count <= ram_size - offset;
 }
 

@@ -75,7 +75,7 @@ TestStats rom_tests(Cpu& c,Emit emit,void* context,unsigned first_index) {
     for(u32 alias:aliases) {
         bounds &= !c.mapped(alias-1,2) && !c.mapped(alias+Cpu::rom_size-4,8)
             && !c.mapped(alias,std::numeric_limits<std::size_t>::max());
-        if(alias==0x9fc00000)bounds &= c.main_ram_mapped(alias+Cpu::rom_size,1) && c.writable_mapped(alias+Cpu::rom_size,1);
+        if(alias!=boot)bounds &= c.main_ram_mapped(alias+Cpu::rom_size,1) && c.writable_mapped(alias+Cpu::rom_size,1);
         else bounds &= !c.mapped(alias+Cpu::rom_size,1);
     }
     for(u32 fake: {0x3fc00000u,0x5fc00000u,0x7fc00000u,0xdfc00000u,0xffc00000u})bounds &= !c.mapped(fake,1);
@@ -111,7 +111,7 @@ TestStats rom_tests(Cpu& c,Emit emit,void* context,unsigned first_index) {
         restart(c,{13});c.pc=alias+Cpu::rom_size-4;c.next_pc=c.pc+4;
         end_fetch &= c.run(1)==Stop::Break && c.fault_pc==alias+Cpu::rom_size-4 && c.instructions==1;
         c.stop=Stop::Running;
-        if(alias==0x9fc00000)end_fetch &= c.run(1)==Stop::Break && c.fault_pc==0xa0000000 && c.instructions==2;
+        if(alias!=boot)end_fetch &= c.run(1)==Stop::Break && c.fault_pc==alias+Cpu::rom_size && c.instructions==2;
         else end_fetch &= c.run(1)==Stop::AddressError && c.fault_pc==alias+Cpu::rom_size && c.instructions==1;
     }
     check("Final ROM word and next-region RAM/unmapped fetch rules",end_fetch);

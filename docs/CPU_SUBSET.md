@@ -12,6 +12,8 @@ described in [FPU_SUBSET.md](FPU_SUBSET.md).
 | Region | Access |
 |---|---|
 | `0x00000000–0x01ffffff` | 32 MiB RAM, data and instructions |
+| `0x20000000–0x21ffffff` | SDK uncached RAM view, same backing in this flat lab |
+| `0x30000000–0x31ffffff` | SDK UCAB RAM view, same backing without timing/cache effects |
 | `0x80000000–0x81ffffff` | RAM KSEG0 alias, data and instructions |
 | `0xa0000000–0xa1ffffff` | RAM KSEG1 alias, data and instructions |
 | `0x70000000–0x70003fff` | Separate 16 KiB scratchpad, data only in this lab |
@@ -40,6 +42,7 @@ A fully validated ELF unloads ROM before reset; a rejected ELF preserves it.
 Self-tests and the benchmark start without a ROM.
 
 Read/fetch aliases follow the table. No access may span a region boundary.
+Since 0.79.0, after 0x1fffffff comes the selected RAM view 0x20000000.
 After 0x9fffffff comes 0xa0000000, a valid RAM alias; a separate fetch there
 uses RAM. An access spanning the ROM/RAM boundary is still rejected.
 Scratchpad remains data-only. All scalar, COP1, quadword and unaligned merge
@@ -402,3 +405,12 @@ CACHE major opcode 0x2f selects DHWBIN (rt=18), DHIN (1a) and DHWOIN (1c)
 with no data/MMIO transaction in this coherent lab. Other modes remain
 unsupported. No cache lines, TLB, privilege or hardware timing model is added.
 See [the selected contract and SDK checkpoints](EE_CACHE_HIT.md).
+
+
+## SDK RAM views in 0.79.0
+
+The flat lab preconfigures two bounded32-MiB views at 20000000/30000000.
+CPU access, ELF metadata/overlap checks and HLE stack/callback guards share
+canonical RAM addresses. Native TLB/cache/acceleration behavior is not added.
+See [EE_RAM_ALIASES](EE_RAM_ALIASES.md) for exact boundaries, real RPC
+request/reply-wait evidence and regression coverage.

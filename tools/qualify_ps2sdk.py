@@ -193,7 +193,10 @@ assert cache_checkpoint['syscall'] is None and cache_checkpoint['cp0']['events']
 before_submit=json.loads(Path(str(peer_report)+'.submit.json').read_text())
 enqueued=json.loads(Path(str(peer_report)+'.enqueue.json').read_text())
 delivered=json.loads(Path(str(peer_report)+'.delivered.json').read_text())
-for label,report,expected_key in [('peer',peer,'expected_sif_peer'),('before_submit',before_submit,'expected_before_submit'),('enqueued',enqueued,'expected_sif_enqueue'),('delivered',delivered,'expected_sif_delivered')]:
+alias_checkpoint=json.loads(Path(str(peer_report)+'.alias.json').read_text())
+rpc_delivered=json.loads(Path(str(peer_report)+'.rpc-delivered.json').read_text())
+waiting=json.loads(Path(str(peer_report)+'.waiting.json').read_text())
+for label,report,expected_key in [('peer',peer,'expected_sif_peer'),('before_submit',before_submit,'expected_before_submit'),('enqueued',enqueued,'expected_sif_enqueue'),('delivered',delivered,'expected_sif_delivered'),('alias',alias_checkpoint,'expected_alias_checkpoint'),('rpc_delivered',rpc_delivered,'expected_rpc_delivered'),('waiting',waiting,'expected_rpc_waiting')]:
     for key,value in spec[expected_key].items():
         assert report[key]==value, (label,key,report[key],value)
 assert int(before_submit['entry'],16)==cache_pc+4
@@ -201,11 +204,23 @@ assert int(before_submit['pc'],16)==symbols['sceSifSetDma']+4
 assert struct.unpack('<2I',image_bytes(symbols['sceSifSetDma'],8))==(0x24030077,12)
 assert enqueued['trace'][-1] == {'pc':before_submit['pc'],'opcode':'0000000c','v1':119,'delay':False,'fetched':True,'counted':True}
 assert enqueued['gpr'][2]['low']=='0000000000000001' and enqueued['bootstrap']['last_service']==119
-assert int(peer['entry'],16)==symbols['sceSifSetDma']+8
-assert int(peer['pc'],16)==symbols['sceSifInitRpc']+0xb0
-assert struct.unpack('<I',image_bytes(int(peer['pc'],16),4))[0]==0x8c430010
-assert peer['trace'][-1]['pc']==peer['pc'] and peer['trace'][-1]['opcode']=='8c430010'
-assert int(peer['gpr'][2]['low'],16)+16==int(peer['fault_address'],16)
+alias_pc=symbols['sceSifInitRpc']+0xb0
+assert int(alias_checkpoint['entry'],16)==symbols['sceSifSetDma']+8
+assert int(alias_checkpoint['pc'],16)==alias_pc+4
+assert struct.unpack('<I',image_bytes(alias_pc,4))[0]==0x8c430010
+assert alias_checkpoint['trace'][-1]['pc']==f'{alias_pc:08x}' and alias_checkpoint['trace'][-1]['opcode']=='8c430010'
+assert alias_checkpoint['trace'][-1]['fetched'] and alias_checkpoint['trace'][-1]['counted']
+assert int(peer['entry'],16)==alias_pc+4
+assert int(peer['pc'],16)==symbols['sceSifGetSreg']+8
+assert peer['opcode']=='00042080' and peer['trace'][-1]['opcode']=='00042080'
+assert struct.unpack('<I',image_bytes(symbols['sceSifGetSreg']+4,4))[0]==0x00042080
+assert struct.unpack('<I',image_bytes(symbols['sceSifInitRpc']+0x170,4))[0]==0x1040fffd
+assert any(int(t['pc'],16)==symbols['sceSifInitRpc']+0x170 and t['opcode']=='1040fffd' for t in peer['trace'])
+observation=json.loads(next(line[len('SDK_RPC_WAIT '):] for line in peer_run.stdout.splitlines() if line.startswith('SDK_RPC_WAIT ')))
+assert observation==spec['expected_rpc_wait_observation']
+table,count=struct.unpack('<2I',image_bytes(symbols['_sif_rpc_data']+4,8))
+assert int(observation['table'],16)==table|0x20000000 and observation['count']==count==32
+assert int(observation['sregs'],16)==symbols['sregs'] and observation['sreg0']==observation['rpcinit']==0
 assert int(peer['sif_registers']['system'][1],16)==symbols['_sif_cmd_data']
 assert peer['syscall'] is None and peer['cp0']['events']==0
 assert peer['graphics']['dma_transfers']==peer['graphics']['pixel_writes']==0
@@ -219,12 +234,28 @@ wire_hash=2166136261
 for byte in struct.pack('<8I',*(int(word,16) for word in receipt['words'])):
     wire_hash=((wire_hash^byte)*16777619)&0xffffffff
 assert enqueued['sif1_dma']['batches'][0]['hash']==f'{wire_hash:08x}'
-assert enqueued['sif1_dma']['queued']==peer['sif1_dma']['queued']==1
+assert enqueued['sif1_dma']['queued']==1 and peer['sif1_dma']['queued']==2
 assert peer['sif1_dma']['completions']==0 and delivered['sif1_dma']['completions']==1
-assert delivered['sif1_dma']['queued']==0 and delivered['sif1_dma']['delivered_bytes']==32
+assert delivered['sif1_dma']['queued']==1 and delivered['sif1_dma']['delivered_bytes']==32
 assert all(peer[k]==delivered[k] for k in peer if k!='sif1_dma'), 'Explicit receive must not advance EE or invent IRQ/graphics work'
+rpc_receipt=json.loads(next(line[len('SDK_SIF1_RPC_RECEIPT '):] for line in peer_run.stdout.splitlines() if line.startswith('SDK_SIF1_RPC_RECEIPT ')))
+assert rpc_receipt==spec['expected_rpc_request_receipt']
+assert rpc_receipt['words']==['00000010','00000000','80000002','00000001']
+wire_hash=2166136261
+for byte in struct.pack('<4I',*(int(word,16) for word in rpc_receipt['words'])):
+    wire_hash=((wire_hash^byte)*16777619)&0xffffffff
+assert peer['sif1_dma']['batches'][1]['hash']==f'{wire_hash:08x}'
+assert struct.unpack('<I',image_bytes(symbols['sceSifInitRpc']+0x144,4))[0]==0x24030001
+assert struct.unpack('<I',image_bytes(symbols['sceSifInitRpc']+0x164,4))[0]==0xac433f4c
+assert rpc_delivered['sif1_dma']['queued']==0 and rpc_delivered['sif1_dma']['completions']==2 and rpc_delivered['sif1_dma']['delivered_bytes']==48
+assert all(peer[k]==rpc_delivered[k] for k in peer if k!='sif1_dma')
+assert waiting['stop']=='instruction_limit' and waiting['cp0']['events']==0 and waiting['fault_address']=='00000000'
+assert waiting['sif_registers']==peer['sif_registers'] and waiting['sif_registers']['system'][2]=='00000000'
+assert waiting['bootstrap']==peer['bootstrap'] and waiting['graphics']==peer['graphics']
+assert waiting['sif1_dma']==rpc_delivered['sif1_dma'], 'Delivery alone cannot synthesize RPC completion'
 provenance['sif_registers'] = bootstrap['sif_registers']
 provenance['sif_dma_submission']={'before':spec['expected_before_submit'],'enqueued':spec['expected_sif_enqueue'],'receipt':receipt,'delivered':spec['expected_sif_delivered'],'scope':'bounded explicit consumer, no native DMA6/DMA10/FIFO scheduler or IOP runtime'}
+provenance['sdk_uncached_ram']={'alias_checkpoint':spec['expected_alias_checkpoint'],'observation':observation,'rpc_request_receipt':rpc_receipt,'rpc_delivered':spec['expected_rpc_delivered'],'still_waiting':spec['expected_rpc_waiting'],'profile':'flat32MiB_20000000_30000000_no_TLB_cache_timing'}
 provenance['coherent_cache_hit'] = {'checkpoint':spec['expected_cache_hit'],'last_instruction':cache_checkpoint['trace'][-1],'profile':'coherent_memory_no_cache_lines'}
 provenance['decoded_iop_register_peer'] = {'summary':peer_summary,'ee_state':spec['expected_sif_peer'],'scope':'original register fixture, no IOP runtime or DMA producer'}
 provenance['dmac_dispatch'] = bootstrap['dmac_dispatch']

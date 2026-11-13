@@ -61,6 +61,13 @@ struct Cp0State {
 class Cpu {
 public:
     static constexpr u32 ram_size = 32u * 1024u * 1024u;
+    // Selected flat lab mappings, not TLB/cache/accelerated-bus emulation.
+    // Normalize only the two 32-MiB SDK RAM windows and existing KSEG aliases.
+    static constexpr u32 canonical_address(u32 address) {
+        const u32 window=address&0xfe000000u;
+        if(window==0x20000000u||window==0x30000000u)return address&0x01ffffffu;
+        return address>=0x80000000u&&address<0xc0000000u?address&0x1fffffffu:address;
+    }
     static constexpr u32 scratch_base = 0x70000000;
     static constexpr u32 scratch_size = 16u * 1024u;
     static constexpr u32 rom_base = 0x1fc00000;
