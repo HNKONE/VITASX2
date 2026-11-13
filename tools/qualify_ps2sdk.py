@@ -72,7 +72,8 @@ for key in ('stop','entry','pc','opcode','instructions','fault_address'):
 assert bootstrap['execution_profile'] == 'root_bootstrap_hle'
 assert bootstrap['compatibility'] == 'not_established'
 assert bootstrap['syscall'] is None
-assert bootstrap['stop']=='unsupported_instruction' and bootstrap['opcode']=='04110001'
+assert bootstrap['stop']=='address_or_device_access' and bootstrap['opcode']=='8c420000'
+assert bootstrap['fault_address']=='1000c000' and bootstrap['gpr'][2]['low']=='000000001000c000'
 assert bootstrap['osd_config'] == expected_bootstrap['osd_config']
 assert bootstrap['cp0'] == expected_bootstrap['cp0']
 for key in ('handled_calls','cache_syncs','last_service','last_pc','root','heap'):
@@ -107,8 +108,23 @@ def image_bytes(address,count):
 assert image_bytes(int(bootstrap['semaphores']['records'][0]['option'],16),16) == b'KernelTopThread\0'
 nm = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-nm'),'-n',str(elf)],text=True)
 symbols = {parts[2]:int(parts[0],16) for line in nm.splitlines() if len(parts:=line.split())==3}
-assert int(bootstrap['pc'],16) == symbols['_init']+8
+assert int(bootstrap['pc'],16) == symbols['sceSifInitCmd']+0x13c
 assert struct.unpack('<I',image_bytes(symbols['_init']+8,4))[0] == 0x04110001
+# Decode the original LUI/ORI/LW sequence leading to the missing SIF0 channel.
+assert struct.unpack('<3I',image_bytes(symbols['sceSifInitCmd']+0x134,12)) == (0x3c021000,0x3442c000,0x8c420000)
+# Stop immediately after the original BAL's delay slot, independently of the
+# later SIF blocker. The real opcode, link and counted slot must be observable.
+link_report = output/'link-checkpoint.json'
+link_run = subprocess.run([str(a.host.resolve()),'--qualify-bootstrap',str(elf),str(link_report),'36529'],env=env)
+checkpoint = json.loads(link_report.read_text())
+assert link_run.returncode==2 and checkpoint['stop']=='instruction_limit'
+assert checkpoint['instructions']==36529 and checkpoint['cp0']['events']==0
+assert int(checkpoint['pc'],16)==symbols['_init']+16
+assert int(checkpoint['gpr'][31]['low'],16)==symbols['_init']+16
+assert checkpoint['trace'][-2]['opcode']=='04110001' and checkpoint['trace'][-2]['counted']
+assert checkpoint['trace'][-1]['pc']==f"{symbols['_init']+12:08x}" and checkpoint['trace'][-1]['delay'] and checkpoint['trace'][-1]['counted']
+for offset,target in [(0xa4,'_init'),(0xb0,'main')]:
+    assert struct.unpack('<I',image_bytes(symbols['_main']+offset,4))[0] == 0x0c000000|((symbols[target]>>2)&0x3ffffff)
 # Independently tie the scheduled worker to the original SDK symbols/stub.
 worker = bootstrap['threads']['records'][1]
 assert int(worker['entry'],16) == symbols['topThread']
@@ -140,6 +156,7 @@ later_disassembly += subprocess.check_output([str(objdump),'-d','--start-address
 (output/'alarm-disassembly.txt').write_text(later_disassembly.replace(str(elf),elf.name))
 compiler = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-gcc'),'--version'], text=True).splitlines()[0]
 provenance = {'archive':spec['archive'],'archive_sha256_verified':True,'sources':spec['sources'],'compiler':compiler,'elf_sha256':hashlib.sha256(elf.read_bytes()).hexdigest(),'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','raw_first_missing_service':'SetupThread (60)','bootstrap_check':'expected_later_blocker_reproduced','bootstrap_first_blocker':expected_bootstrap['first_blocker'],'guest_copied_blobs':blobs,'guest_work_hash':f'{work_hash:08x}','timer_profile':'instruction_lab_1_ee_cycle','bootstrap_handled_calls':bootstrap['bootstrap']['handled_calls'],'sdk_source_modified':False,'guest_patch_applied':False,'core_pc_or_opcode_patch_applied':False,'execution_profiles':['raw','root_bootstrap_hle']}
+provenance['bal_checkpoint'] = {'instructions':checkpoint['instructions'],'pc':checkpoint['pc'],'ra':checkpoint['gpr'][31]['low'],'branch':checkpoint['trace'][-2],'delay_slot':checkpoint['trace'][-1]}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','service':'SetupThread','id':60,'pc':observed['pc'],'instructions':observed['instructions']},sort_keys=True))
 print(json.dumps({'bootstrap_check':'expected_later_blocker_reproduced','emulation_status':'blocked','pc':bootstrap['pc'],'fault_address':bootstrap['fault_address'],'instructions':bootstrap['instructions'],'handled_calls':bootstrap['bootstrap']['handled_calls']},sort_keys=True))

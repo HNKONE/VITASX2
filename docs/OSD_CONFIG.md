@@ -1,5 +1,8 @@
 # 0.72.0: selected process-local OSD configuration
 
+Historical SDK blocker:0.73.0 subsequently implements the conditional link
+branches and reaches SIF0 CHCR in sceSifInitCmd. See [BRANCH_LINK](BRANCH_LINK.md).
+
 The opt-in root-bootstrap HLE profile implements the four OSD configuration
 services used by PS2SDK. State belongs to the loaded process and is shared by
 its threads and ordinary syscall capsules. There is no EEPROM, console ROM

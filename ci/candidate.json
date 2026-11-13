@@ -1,6 +1,6 @@
 {
-  "version": "0.72.0",
-  "branch": "codex/osd-config-0.72.0",
+  "version": "0.73.0",
+  "branch": "codex/branch-link-0.73.0",
   "publish": false,
-  "milestone": "Development: process-local basic and extended OSD configuration; unchanged SDK completes _InitSys and reaches BGEZAL/BAL in _init, before main"
+  "milestone": "Development: all four conditional EE link branches and consistent virtual-PC links; unchanged SDK passes BAL and reaches SIF0 CHCR in sceSifInitCmd before main"
 }
