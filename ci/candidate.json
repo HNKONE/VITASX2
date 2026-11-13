@@ -1,6 +1,6 @@
 {
-  "version": "0.69.0",
-  "branch": "codex/intc-handlers-0.69.0",
+  "version": "0.70.0",
+  "branch": "codex/semaphores-0.70.0",
   "publish": false,
-  "milestone": "Development: bounded INTC handler lists, mask services and chained IRQ callbacks; SDK completes timer2 startup and reaches CreateSema"
+  "milestone": "Development: bounded root semaphore lifecycle and non-blocking operations; SDK reaches KernelTopThread CreateThread"
 }

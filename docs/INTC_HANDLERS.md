@@ -1,3 +1,6 @@
+Historical 0.69.0 baseline; the CreateSema blocker below is resolved by
+[0.70.0 SEMAPHORES](SEMAPHORES.md).
+
 # 0.69.0 development: selected INTC handler lists
 
 The opt-in root-bootstrap HLE profile now implements AddIntcHandler2 (16),

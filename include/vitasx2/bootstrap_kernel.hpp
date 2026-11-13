@@ -13,6 +13,8 @@ public:
     static constexpr unsigned syscall_slots=256,max_depth=4;
     static constexpr unsigned intc_slots=32;
     struct IntcHandler {u32 id=0,cause=0,address=0,arg=0,gp=0;};
+    static constexpr unsigned semaphore_slots=32;
+    struct Semaphore {u32 id=0,count=0,maximum=0,initial=0,option=0;};
     struct Root {
         bool active=false;
         u32 id=0,gp=0,stack_base=0,stack_size=0,stack_top=0,initial_sp=0,args=0,exit=0,priority=0;
@@ -53,6 +55,10 @@ public:
     u64 list_callback_returns() const {return list_callback_returns_;}
     bool list_active() const {return interrupt_active_&&interrupt_general_;}
     u32 interrupt_cause() const {return interrupt_active_?interrupt_cause_:0xffffffffu;}
+    const std::array<Semaphore,semaphore_slots>& semaphores() const {return semaphores_;}
+    const Semaphore* semaphore(u32 id) const;
+    u64 semaphore_updates() const {return semaphore_updates_;}
+    u64 semaphore_queries() const {return semaphore_queries_;}
 private:
     friend class GraphicsElfSession;
     void set_image(ElfImage image){image_=std::move(image);}
@@ -65,6 +71,7 @@ private:
     bool intc_call(Cpu& cpu,u32 service,u64& result);
     bool interrupt_list(Cpu& cpu,u32 pending);
     bool next_intc_callback(Cpu& cpu);
+    bool semaphore_call(Cpu& cpu,u32 service,u64& result);
     struct Frame {
         std::array<Gpr,32> gpr{};
         Gpr hi{},lo{};
@@ -99,5 +106,8 @@ private:
     u32 next_intc_id_=1,interrupt_cause_=12;
     bool interrupt_general_=false;
     u64 intc_updates_=0,intc_mask_changes_=0,list_interrupts_=0,list_returns_=0,list_callbacks_=0,list_callback_returns_=0;
+    std::array<Semaphore,semaphore_slots> semaphores_{};
+    u32 next_semaphore_id_=1;
+    u64 semaphore_updates_=0,semaphore_queries_=0;
 };
 } // namespace vitasx2

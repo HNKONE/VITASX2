@@ -66,6 +66,13 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
         }
         std::fputs("]},\n",f);
     }else std::fputs("  \"intc_dispatch\": null,\n",f);
+    if(const auto k=c.bootstrap()){
+        std::fprintf(f,"  \"semaphores\": {\"capacity\": %u, \"updates\": %llu, \"queries\": %llu, \"records\": [",BootstrapKernel::semaphore_slots,(unsigned long long)k->semaphore_updates(),(unsigned long long)k->semaphore_queries());
+        bool comma=false;for(const auto& s:k->semaphores())if(s.id){
+            std::fprintf(f,"%s{\"id\": %u, \"count\": %u, \"maximum\": %u, \"initial\": %u, \"option\": \"%08x\"}",comma?",":"",s.id,s.count,s.maximum,s.initial,s.option);comma=true;
+        }
+        std::fputs("]},\n",f);
+    }else std::fputs("  \"semaphores\": null,\n",f);
     std::fprintf(f,"  \"intc\": {\"status\": \"%08x\", \"mask\": \"%08x\"},\n",c.intc_status(),c.intc_mask());
     if(const auto t=c.timers()){
         std::fprintf(f,"  \"timers\": {\"clock\": \"instruction_lab_1_ee_cycle\", \"ee_cycles\": %llu, \"reads\": %llu, \"writes\": %llu, \"irq_events\": %llu, \"counters\": [",
@@ -74,7 +81,7 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
         std::fputs("]},\n",f);
     }else std::fputs("  \"timers\": null,\n",f);
     const char* name="unimplemented";
-    switch(service){case 16:name="AddIntcHandler2";break;case 17:name="RemoveIntcHandler";break;case 20:name="EnableIntc";break;case 21:name="DisableIntc";break;case 64:name="CreateSema";break;case 60:name="SetupThread";break;case 61:name="SetupHeap";break;case 62:name="EndOfHeap";break;case 47:name="GetThreadId";break;case 100:name="FlushCache";break;case 116:name="SetSyscall";break;case 127:name="GetMemorySize";break;}
+    switch(service){case 16:name="AddIntcHandler2";break;case 17:name="RemoveIntcHandler";break;case 20:name="EnableIntc";break;case 21:name="DisableIntc";break;case 32:name="CreateThread";break;case 64:name="CreateSema";break;case 65:name="DeleteSema";break;case 66:name="SignalSema";break;case 68:name="WaitSema";break;case 69:name="PollSema";break;case 71:name="ReferSemaStatus";break;case u32(-67):name="iSignalSema";break;case u32(-70):name="iPollSema";break;case u32(-72):name="iReferSemaStatus";break;case u32(-73):name="iDeleteSema";break;case 60:name="SetupThread";break;case 61:name="SetupHeap";break;case 62:name="EndOfHeap";break;case 47:name="GetThreadId";break;case 100:name="FlushCache";break;case 116:name="SetSyscall";break;case 127:name="GetMemorySize";break;}
     if(syscall)std::fprintf(f,"  \"syscall\": {\"id\": %u, \"name\": \"%s\"},\n",service,name);
     else std::fputs("  \"syscall\": null,\n",f);
     std::fprintf(f,"  \"cp0\": {\"status\": \"%08x\", \"cause\": \"%08x\", \"epc\": \"%08x\", \"bad_vaddr\": \"%08x\", \"events\": %llu, \"dispatched\": %s},\n",c.cp0.status,c.cp0.cause,c.cp0.epc,c.cp0.bad_vaddr,(unsigned long long)c.exception_count,c.exception.dispatched?"true":"false");

@@ -20,14 +20,14 @@
   "expected_bootstrap": {
     "stop": "kernel_syscall",
     "entry": "00100e80",
-    "pc": "00105874",
+    "pc": "001078e4",
     "opcode": "0000000c",
-    "instructions": 19429,
+    "instructions": 19451,
     "fault_address": "00000000",
-    "handled_calls": 23,
+    "handled_calls": 24,
     "cache_syncs": 3,
-    "last_service": 20,
-    "last_pc": "001098d4",
+    "last_service": 64,
+    "last_pc": "00105874",
     "root": {
       "active": true,
       "id": 1,
@@ -45,9 +45,9 @@
       "begin": "00128820",
       "end": "01fdf000"
     },
-    "syscall_id": 64,
+    "syscall_id": 32,
     "stack_pointer": "0000000001ffecd0",
-    "arg0": "0000000001ffecf8",
+    "arg0": "0000000001ffecd0",
     "arg1": "0000000000000f82",
     "dispatch": {
       "updates": 7,
@@ -90,7 +90,7 @@
         }
       ]
     },
-    "syscall_name": "CreateSema",
+    "syscall_name": "CreateThread",
     "intc12_dispatch": {
       "handler": "80076478",
       "updates": 1,
@@ -102,14 +102,14 @@
     "cp0": {
       "status": "00000012",
       "cause": "00000020",
-      "epc": "00105874",
+      "epc": "001078e4",
       "bad_vaddr": "00000000",
       "events": 1,
       "dispatched": false
     },
     "timers": {
       "clock": "instruction_lab_1_ee_cycle",
-      "ee_cycles": 19429,
+      "ee_cycles": 19451,
       "reads": 3,
       "writes": 3,
       "irq_events": 0,
@@ -164,6 +164,20 @@
         }
       ]
     },
-    "first_missing_service": "CreateSema (64) in InitThread"
+    "first_missing_service": "CreateThread (32), KernelTopThread creation in InitThread",
+    "semaphores": {
+      "capacity": 32,
+      "updates": 1,
+      "queries": 0,
+      "records": [
+        {
+          "id": 1,
+          "count": 0,
+          "maximum": 255,
+          "initial": 0,
+          "option": "00121818"
+        }
+      ]
+    }
   }
 }
