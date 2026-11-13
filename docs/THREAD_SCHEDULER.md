@@ -1,5 +1,8 @@
 # 0.71.0 development: selected cooperative EE threads
 
+Historical SDK blocker:0.72.0 subsequently implements OSD configuration and
+reaches BGEZAL/BAL in `_init`, before main. See [OSD_CONFIG](OSD_CONFIG.md).
+
 The opt-in root-bootstrap HLE profile now creates, starts and switches actual
 EE guest threads. The unchanged SDK's KernelTopThread executes through the
 normal decoder, blocks in WaitSema and yields the CPU back to its root.

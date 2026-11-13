@@ -34,6 +34,15 @@ public:
     void schedule(Cpu& cpu);
     const Root& root() const {return root_;}
     const Heap& heap() const {return heap_;}
+    // Explicit process-local OSD2 word: English, component, 4:3, UTC.
+    static constexpr u32 default_osd_config=0x00012018;
+    u32 osd_config() const {return osd_config_;}
+    u64 osd_reads() const {return osd_reads_;}
+    u64 osd_writes() const {return osd_writes_;}
+    static constexpr unsigned osd_extended_bytes=128;
+    const std::array<u8,osd_extended_bytes>& osd_extended() const {return osd_extended_;}
+    u64 osd_extended_reads() const {return osd_extended_reads_;}
+    u64 osd_extended_writes() const {return osd_extended_writes_;}
     const ElfImage& image() const {return image_;}
     u64 handled_calls() const {return handled_;}
     u64 cache_syncs() const {return cache_syncs_;}
@@ -111,6 +120,10 @@ private:
     ElfImage image_{};
     Root root_{};
     Heap heap_{};
+    u32 osd_config_=default_osd_config;
+    u64 osd_reads_=0,osd_writes_=0;
+    std::array<u8,osd_extended_bytes> osd_extended_{};
+    u64 osd_extended_reads_=0,osd_extended_writes_=0;
     std::array<u8,argument_bytes> arguments_{};
     unsigned argc_=0;
     u64 handled_=0,cache_syncs_=0;

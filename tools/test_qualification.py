@@ -46,6 +46,10 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert report['schema']==1 and report['compatibility']=='not_established'
         assert report['execution_profile']==('root_bootstrap_hle' if bootstrap else 'raw')
         assert (report['bootstrap'] is not None)==bootstrap
+        assert (report['osd_config'] is not None)==bootstrap
+        if bootstrap:
+            assert len(report['osd_config']['extended'])==256
+            assert len(bytes.fromhex(report['osd_config']['extended']))==128
         assert (report['timers'] is not None)==bootstrap
         assert (report['syscall_dispatch'] is not None)==bootstrap
         assert (report['intc12_dispatch'] is not None)==bootstrap
@@ -166,6 +170,23 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     r=run(prefix+[0x24030023,12,13],bootstrap=True)
     assert r['stop']=='no_runnable_thread' and r['cp0']['events']==0 and r['threads']['current']==0
     assert r['threads']['records'][0]['state']==16 and r['threads']['blocked_stops']==1
+    r=run(prefix+load32(4,0x300000)+[0x2403004b,12,0x8c880000,13],bootstrap=True,expected=0)
+    assert r['osd_config']=={'word':'00012018','reads':1,'writes':0,'extended_reads':0,'extended_writes':0,'extended':'00'*128}
+    assert r['gpr'][8]['low']=='0000000000012018'
+    r=run(prefix+load32(4,0x300000)+load32(8,0x89abcdef)+[0xac880000,0x2403004a,12,0x24840004,0x2403004b,12,0x8c890000,13],bootstrap=True,expected=0)
+    assert r['osd_config']['word']=='89abcdef' and r['osd_config']['writes']==r['osd_config']['reads']==1
+    assert r['gpr'][9]['low']=='ffffffff89abcdef'
+    r=run(prefix+load32(4,0x300001)+[0x240800a7,0xa0880000,0x24057fff,0x2406007f,0x2403006e,12,0x24840001,0x2403006f,12,0x90890000,13],bootstrap=True,expected=0)
+    assert r['osd_config']['extended']=='00'*127+'a7'
+    assert r['osd_config']['extended_reads']==r['osd_config']['extended_writes']==1 and r['gpr'][9]['low']=='00000000000000a7'
+    assert r['gpr'][2]['low']=='0000000000000000'
+    r=run(prefix+[0x00002025,0x2403004b,12,13],bootstrap=True)
+    assert r['stop']=='kernel_syscall' and r['syscall']=={'id':75,'name':'GetOsdConfigParam'}
+    assert r['osd_config']['reads']==0 and r['osd_config']['word']=='00012018'
+    r=run(prefix+load32(4,0x300000)+[0x2405ffff,0x00003025,0x2403006e,12,13],bootstrap=True)
+    assert r['syscall']=={'id':110,'name':'SetOsdConfigParam2'} and r['osd_config']['extended_writes']==0
+    r=run([0x2403006f,12,13])
+    assert r['syscall']=={'id':111,'name':'GetOsdConfigParam2'} and r['osd_config'] is None
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()
