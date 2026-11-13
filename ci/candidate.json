@@ -1,6 +1,6 @@
 {
-  "version": "0.80.0",
-  "branch": "codex/sif-rpc-reply-0.80.0",
+  "version": "0.81.0",
+  "branch": "codex/dmac-reset-0.81.0",
   "publish": false,
-  "milestone": "Development: explicit kernel-entry HLE plus decoded laboratory IOP SIFCMD response; unchanged SDK enters main and blocks in init_scr on unmodeled GIF DMA offset 0x1000a080"
+  "milestone": "Development: selected SDK DMA reset completes; unchanged Hello World reaches real FileIO RPC bind and blocks awaiting IOP service"
 }

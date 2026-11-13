@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.81.0 development — 2026-11-13 (no VPK candidate)
+
+- Add five exact word reset slots to the selected shared DMAC profile:
+  GIF's unused0x1000a080 slot plus D_PCR/D_SQWC/D_RBSR/D_RBOR. Only zero
+  configuration is accepted; reads return the selected reset value zero.
+  Count accepted writes and report the bounded profile separately.
+- Extend selected D_STAT low-half W1C acknowledgements to all16 positions,
+  retaining mask commands only for GIF/SIF0. Invalid high masks reject the
+  entire write before any acknowledgement. Legacy GIF-only behavior stays.
+- Require20 new decoded-program/alias/lane/merge/reset/ownership/negative
+  groups. Keep MMIO out of RAM merge operations and SDK RAM aliases.
+- The unchanged SDK executes its former failing SW, completes all five
+  reset-slot stores, preserves SIF0 mask/armed state and calls GetRomName.
+  It sends a genuine64-byte FileIO RPC BIND to server0x80000001, then blocks
+  in WaitSema after60519 instructions with no native exception or graphics.
+- Require20 SDK execution reports in both host profiles, including the
+  original reset trace, ROM-query branch/delay slot and pending bind bytes.
+  Native IOP FileIO and manual Vita candidate publication remain pending.
+
 ## 0.80.0 development — 2026-11-13 (no VPK candidate)
 
 - Add explicit KernelEntry bootstrap selection and host --qualify-kernel.

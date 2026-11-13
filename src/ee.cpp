@@ -135,7 +135,7 @@ bool Cpu::mapped(u32 address, std::size_t count) const {
     return memory(address, count) != nullptr || intc_access(address, count, reg, shift)
         || (sif_ && SifRegisters::ee_mapped(address,count))
         || (sif0_dma_ && Sif0Dma::mapped(address,count))
-        || (gif_dma_ && GifDma::mapped(address,count))
+        || (gif_dma_ && gif_dma_->mapped_register(address,count))
         || (timers_ && EeTimers::mapped(address,count))
         || (bootstrap_ && bootstrap_->gate(address,count));
 }
@@ -146,7 +146,7 @@ bool Cpu::writable_mapped(u32 address, std::size_t count) const {
         || (sif_ && SifRegisters::ee_writable_mapped(address,count))
         || (sif0_dma_ && Sif0Dma::mapped(address,count))
         || (gif_ && count==16 && GifGs::port(address))
-        || (gif_dma_ && GifDma::mapped(address,count))
+        || (gif_dma_ && gif_dma_->mapped_register(address,count))
         || (timers_ && EeTimers::mapped(address,count));
 }
 
@@ -555,7 +555,7 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
         // Do not apply RAM read/modify/write semantics to INTC W1C/XOR writes.
         if (intc_register(aligned) >= 0 || (sif_ && SifRegisters::ee_mapped(aligned,4))
             || (sif0_dma_ && Sif0Dma::mapped(aligned,4))
-            || (gif_dma_ && GifDma::mapped(aligned,4))
+            || (gif_dma_ && gif_dma_->mapped_register(aligned,4))
             || (timers_ && EeTimers::mapped(aligned,4))) {
             fail(Stop::AddressError, at, address); return false;
         }

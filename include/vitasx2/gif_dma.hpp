@@ -14,6 +14,7 @@ public:
     static constexpr u32 ctrl_address=0x1000e000,stat_address=0x1000e010,max_qwc=1024;
     static constexpr unsigned max_tags=64;
     static bool mapped(u32 address,std::size_t count);
+    bool mapped_register(u32 address,std::size_t count) const {return mapped(address,count)||dmac_->initialization_mapped(address,count);}
     bool read(u32 address,unsigned bytes,u32& value) const;
     bool write(u32 address,unsigned bytes,u32 value,Cpu& cpu);
     void reset(){dmac_->reset();chcr_=madr_=qwc_=tadr_=asr0_=asr1_=peak_depth_=0;transfers_=qwords_=chains_=tags_=0;}

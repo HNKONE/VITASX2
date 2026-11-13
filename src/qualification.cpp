@@ -68,6 +68,9 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
             }std::fputs("]}",f);
         }std::fputs("]},\n",f);
     }else std::fputs("  \"sif1_dma\": null,\n",f);
+    if(d.dmac()->has_sif0()){
+        std::fprintf(f,"  \"dmac_initialization\": {\"profile\": \"zero_reset_lab\", \"writes\": %llu},\n",(unsigned long long)d.dmac()->initialization_writes());
+    }else std::fputs("  \"dmac_initialization\": null,\n",f);
     if(const auto s=c.sif0_dma()){
         const auto d=s->dmac();
         std::fprintf(f,"  \"sif0_dma\": {\"profile\": \"bounded_packet_lab\", \"chcr\": \"%08x\", \"madr\": \"%08x\", \"qwc\": %u, \"armed\": %s, \"reads\": %llu, \"writes\": %llu, \"starts\": %llu, \"stops\": %llu, \"packets\": %llu, \"tags\": %llu, \"qwords\": %llu, \"dmac_control\": \"%08x\", \"dmac_status\": \"%08x\", \"native_irq_routed\": %s},\n",

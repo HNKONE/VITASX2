@@ -48,6 +48,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert (report['bootstrap'] is not None)==bootstrap
         assert (report['sif_registers'] is not None)==bootstrap
         assert (report['sif0_dma'] is not None)==bootstrap
+        assert report['dmac_initialization']==({'profile':'zero_reset_lab','writes':0} if bootstrap else None)
         assert (report['sif1_dma'] is not None)==bootstrap
         if bootstrap:assert report['sif1_dma']['bound'] and report['sif1_dma']['queued']==0
         assert (report['dmac_dispatch'] is not None)==bootstrap
@@ -79,6 +80,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert kernel_entry['instructions']==kernel_entry['attempts']==0 and kernel_entry['trace']==[]
     assert kernel_entry['cp0']['status']=='00030c01' and kernel_entry['cp0']['events']==0
     assert kernel_entry['sif0_dma']['dmac_control']=='00000001' and kernel_entry['sif0_dma']['dmac_status']=='00000000'
+    assert kernel_entry['dmac_initialization']=={'profile':'zero_reset_lab','writes':0}
     assert not kernel_entry['bootstrap']['root']['active'] and kernel_entry['bootstrap']['handled_calls']==0
     r=run([0x2403003c,12,13])
     assert r['syscall']=={'id':60,'name':'SetupThread'} and r['instructions']==2

@@ -10,6 +10,7 @@ bool GifDma::mapped(u32 a,std::size_t count) {
     a=physical(a);return a==chcr_address || a==madr_address || a==qwc_address || a==tadr_address || a==asr0_address || a==asr1_address || a==ctrl_address || a==stat_address;
 }
 bool GifDma::read(u32 a,unsigned bytes,u32& value) const {
+    if(dmac_->initialization_mapped(a,bytes))return dmac_->read_initialization(a,bytes,value);
     if(!mapped(a,bytes))return false;
     switch(physical(a)) {
     case chcr_address:value=chcr_;break;case madr_address:value=madr_;break;case qwc_address:value=qwc_;break;
@@ -19,6 +20,7 @@ bool GifDma::read(u32 a,unsigned bytes,u32& value) const {
     }return true;
 }
 bool GifDma::write(u32 a,unsigned bytes,u32 value,Cpu& cpu) {
+    if(dmac_->initialization_mapped(a,bytes))return dmac_->write_initialization(a,bytes,value);
     if(!mapped(a,bytes))return false;
     switch(physical(a)) {
     case ctrl_address:return dmac_->write_control(value);
