@@ -670,6 +670,7 @@ bool Cpu::instruction_word(u32 address,u32& value) const {
 }
 
 bool Cpu::step() {
+    if(stop==Stop::Blocked)return bootstrap_&&bootstrap_->resume_blocked_interrupt(*this);
     if (stop != Stop::Running) return false;
     if ((intc_active_ || dmac_pending()) && take_interrupt()) return stop == Stop::Running;
     const u64 before=instructions;
@@ -879,6 +880,7 @@ bool Cpu::step() {
 
 Stop Cpu::run(u64 budget) {
     if (stop == Stop::Budget) stop = Stop::Running;
+    if(budget&&stop==Stop::Blocked){if(!step())return stop;--budget;}
     while (budget && stop == Stop::Running) {
         if (timers_ || intc_active_ || bootstrap_ || dmac_poll_) {
             step();

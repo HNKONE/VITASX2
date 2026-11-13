@@ -1,6 +1,6 @@
 {
-  "version": "0.81.0",
-  "branch": "codex/dmac-reset-0.81.0",
+  "version": "0.82.0",
+  "branch": "codex/idle-sif-rpc-0.82.0",
   "publish": false,
-  "milestone": "Development: selected SDK DMA reset completes; unchanged Hello World reaches real FileIO RPC bind and blocks awaiting IOP service"
+  "milestone": "Development: owned DMAC IRQ resumes all-waiting HLE process; decoded missing-server RPC END wakes SDK and triggers genuine bind retry"
 }

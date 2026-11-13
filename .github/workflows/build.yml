@@ -135,6 +135,14 @@ jobs:
             build-host/sdk-qualification/rpc-reply-qualification.json.fio-wait.json
             build-host/sdk-qualification/fileio-bind-disassembly.txt
             build-host/sdk-qualification/rpc-main-disassembly.txt
+            build-host/sdk-qualification/absent-bind-qualification.json.bind-delivered.json
+            build-host/sdk-qualification/absent-bind-qualification.json.idle-irq.json
+            build-host/sdk-qualification/absent-bind-qualification.json.bind-wake.json
+            build-host/sdk-qualification/absent-bind-qualification.json.bind-return.json
+            build-host/sdk-qualification/absent-bind-qualification.json.bind-delay.json
+            build-host/sdk-qualification/absent-bind-qualification.json.bind-delay-end.json
+            build-host/sdk-qualification/absent-bind-qualification.json.bind-retry.json
+            build-host/sdk-qualification/idle-bind-disassembly.txt
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt
             build-host/sdk-qualification/alarm-disassembly.txt

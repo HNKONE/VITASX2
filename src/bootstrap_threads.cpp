@@ -90,6 +90,18 @@ void BootstrapKernel::schedule(Cpu& c){
     if(current_thread_!=threads_[best].id)++context_switches_;
     current_thread_=threads_[best].id;
 }
+bool BootstrapKernel::resume_blocked_interrupt(Cpu& c){
+    if(c.bootstrap().get()!=this||c.stop!=Stop::Blocked||!root_.active||current_thread_||depth_||interrupt_active_
+        ||c.exception_mode!=ExceptionMode::Stop||c.exception_count!=thread_epoch_||c.delay_slot
+        ||(c.cp0.status&0x10807u)!=0x10801u||c.intc_pending())return false;
+    bool waiting=false;
+    for(const auto& t:threads_)if(t.id){
+        if(t.state==ThreadState::Ready||t.state==ThreadState::Running)return false;
+        waiting |= t.state==ThreadState::Waiting;
+    }
+    if(!waiting||!interrupt_dmac(c,c.dmac_pending()))return false;
+    interrupt_idle_=true;c.stop=Stop::Running;return true;
+}
 unsigned BootstrapKernel::semaphore_waiters(u32 id) const {
     unsigned count=0;for(const auto& t:threads_)if(t.id&&t.state==ThreadState::Waiting&&t.wait_semaphore==id)++count;return count;
 }
