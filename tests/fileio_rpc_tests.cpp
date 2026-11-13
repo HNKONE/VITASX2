@@ -67,9 +67,10 @@ int unit(){
     check("A running peer cannot be reinstalled over live state",fresh()&&!iop_rpc::install(i,iop_rpc::Mode::EmptyRomFileIo));
     std::printf("IOP FILEIO SELFTEST %u/%u %s\n",passed,total,passed==total?"PASS":"FAIL");return passed==total?0:1;
 }
-int sdk(const char* file,const char* output,bool gs_control=false,bool kernel_imr=false,bool kernel_crt=false,bool display=false){
+int sdk(const char* file,const char* output,bool gs_control=false,bool kernel_imr=false,bool kernel_crt=false,bool display=false,bool vram=false){
     Cpu c;GraphicsElfSession s(c);std::string error;
     if(!s.load_file(file,ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry))return 2;
+    if(vram)*s.gs()=GifGs(GifGs::Profile::Shared32);
     if(gs_control)c.attach_gs_control(std::make_shared<GsControl>(display?GsControl::Profile::KernelDisplay:kernel_crt?GsControl::Profile::KernelCrt:kernel_imr?GsControl::Profile::KernelImr:GsControl::Profile::Registers));
     if(c.run(50000)!=Stop::Budget)return 2;
     IopCpu i;i.attach_sif(c.sif());i.attach_sif1_dma(c.sif1_dma());
@@ -142,6 +143,17 @@ int sdk(const char* file,const char* output,bool gs_control=false,bool kernel_im
             q=qualify_elf(c,13);
             if(c.pc!=0x101058||c.instructions!=64246||s.dma()->qwc()!=15||s.dma()->madr()!=0x11ed00||!report(".dma-before.json"))return 1;
             before_dma=std::make_unique<GifGs>(*s.gs());
+            if(vram){
+                std::printf("SDK_VRAM_SETUP {\"source\":\"%08x\",\"qwc\":%u,\"qwords\":[",s.dma()->madr(),s.dma()->qwc());
+                for(unsigned n=0;n<s.dma()->qwc();++n){u64 lo=0,hi=0;if(!c.read(s.dma()->madr()+n*16,8,lo)||!c.read(s.dma()->madr()+n*16+8,8,hi))return 1;
+                    std::printf("%s[\"%016llx\",\"%016llx\"]",n?",":"",(unsigned long long)lo,(unsigned long long)hi);}
+                std::puts("]}");
+                q=qualify_elf(c,1);
+                if(c.pc!=0x10105c||c.instructions!=64247||s.dma()->transfers()!=1||s.gs()->packets()!=1||!report(".setup-after.json"))return 1;
+                before_dma=std::make_unique<GifGs>(*s.gs());
+                q=qualify_elf(c,9);
+                if(c.pc!=0x11e310||c.instructions!=64256||c.exception_count||!report(".init-return.json"))return 1;
+            }
         }
         q=qualify_elf(c,50000);
         const std::string suffix=".after-"+std::to_string(call)+".json";if(!report(suffix.c_str()))return 2;
@@ -160,7 +172,7 @@ int sdk(const char* file,const char* output,bool gs_control=false,bool kernel_im
         ||c.instructions!=64226||c.exception_count||!c.gs_control()->crt().configured||c.gs_control()->crt_sets()!=1||c.gs_control()->crt_writes()
         ||c.gs_control()->writes()!=2||c.gs_control()->soft_resets()!=1||c.gs_control()->imr()!=0x7f00
         ||s.kernel()->last_service()!=2||c.sif1_dma()->queued()||s.kernel()->dmac_returns()!=5||word(c,0x125284)!=1))return 1;
-    if(display){
+    if(display&&!vram){
         if(c.stop!=Stop::AddressError||c.fault_pc!=0x101058||c.code!=0xac620000||c.fault_address!=GifDma::chcr_address
             ||c.instructions!=64247||c.exception_count||c.gs_control()->display_writes()!=3
             ||c.gs_control()->display().registers!=std::array<u64,6>{0xff62,0,0,0x1400,0x001bf9ff0983227cULL,0}
@@ -183,9 +195,26 @@ int sdk(const char* file,const char* output,bool gs_control=false,bool kernel_im
         std::printf("],\"accepted_qwords\":%u}\n",accepted);
         if(!rejected||accepted!=1)return 1;
     }
+    if(vram){
+        if(c.stop!=Stop::AddressError||c.fault_pc!=0x100054||c.code!=0xac43ffe0||c.fault_address!=GifDma::chcr_address
+            ||c.instructions!=64758||c.exception_count||!before_dma||!s.gs()->local_memory()
+            ||s.dma()->transfers()!=1||s.dma()->qwords()!=15||s.dma()->madr()!=0x11eca0||s.dma()->qwc()!=6||s.dma()->chcr()!=1
+            ||s.gs()->qwords()!=15||s.gs()->writes()!=14||s.gs()->packets()!=1||s.gs()->pixel_writes()!=640*224||s.gs()->depth_writes()!=640*224
+            ||s.gs()->local_memory()->words()!=before_dma->local_memory()->words()||s.gs()->registers()!=before_dma->registers()
+            ||s.kernel()->dmac_returns()!=5||c.sif1_dma()->queued()||s.kernel()->last_service()!=2)return 1;
+        // Observe the rejected upload setup without submitting it to live GS.
+        GifGs decoder=*s.gs();unsigned accepted=0;bool rejected=false;
+        std::printf("SDK_VRAM_UPLOAD {\"source\":\"%08x\",\"qwc\":%u,\"qwords\":[",s.dma()->madr(),s.dma()->qwc());
+        for(unsigned n=0;n<s.dma()->qwc();++n){u64 low=0,high=0;
+            if(!c.read(s.dma()->madr()+n*16,8,low)||!c.read(s.dma()->madr()+n*16+8,8,high))return 1;
+            std::printf("%s[\"%016llx\",\"%016llx\"]",n?",":"",(unsigned long long)low,(unsigned long long)high);
+            if(!rejected){if(decoder.push(low,high))++accepted;else rejected=true;}
+        }
+        std::printf("],\"accepted_qwords\":%u}\n",accepted);if(!rejected||accepted!=1)return 1;
+    }
     std::printf("SDK_FILEIO_RESULT {\"stop\":\"%s\",\"pc\":\"%08x\",\"instructions\":%llu,\"fault_address\":\"%08x\",\"irqs\":%llu,\"returns\":%llu,\"wakes\":%llu}\n",qualification_stop(c),c.fault_pc,(unsigned long long)c.instructions,c.fault_address,(unsigned long long)s.kernel()->dmac_interrupts(),(unsigned long long)s.kernel()->dmac_returns(),(unsigned long long)s.kernel()->thread_wakes());
     if(!report(""))return 2;
     return 0;
 }
 }
-int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-fileio"))return sdk(argv[2],argv[3]);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-control"))return sdk(argv[2],argv[3],true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-imr"))return sdk(argv[2],argv[3],true,true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-crt"))return sdk(argv[2],argv[3],true,true,true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-display"))return sdk(argv[2],argv[3],true,true,true,true);if(argc==1)return unit();return 2;}
+int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-fileio"))return sdk(argv[2],argv[3]);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-control"))return sdk(argv[2],argv[3],true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-imr"))return sdk(argv[2],argv[3],true,true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-crt"))return sdk(argv[2],argv[3],true,true,true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-display"))return sdk(argv[2],argv[3],true,true,true,true);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-vram"))return sdk(argv[2],argv[3],true,true,true,true,true);if(argc==1)return unit();return 2;}

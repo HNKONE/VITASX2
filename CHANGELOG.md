@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.88.0 development — shared 4 MiB framebuffer/depth memory
+
+- Add opt-in Shared32 storage for PSMCT32/24 and PSMZ32. Pack GS page/block/
+  column addresses, BP/BW units, final Z XOR and 4 MiB wrap. Share physical
+  words between color and depth; keep Lab64 and all old profiles unchanged.
+- Render selected untextured primitives through FRAME/ZBUF views with a
+  2048-coordinate domain and scissor. Support variable framebuffer stride,
+  bases, FBMSK and PSMCT24 high-byte retention. Retain DTHE=0; reject texture
+  and transfer operations until they have coherent shared-memory semantics.
+- Deep-stage VRAM in GIF DMA, reject allocation failure, and move successful
+  transactions into place. Late invalid data rolls back memory and state.
+- Unchanged SDK commits its 15-qword setup DMA, clears 640x224 color/Z samples,
+  and returns naturally from init_scr at 64256 instructions. Next stop is the
+  first font-upload BITBLTBUF at scr_putchar+0x54 / 64758 instructions.
+- Add 17 mandatory VRAM groups; pass 101/101 Release/Debug ASan/UBSan checks.
+  Preserve all 123 old canonical reports; all 150 reports match host profiles.
+- Keep scanout, shared texture uploads and milestone publication outside this
+  intermediate stage. No manual Vita test is requested.
+
 ## 0.87.0 development — selected display-register bank
 
 - Add explicit KernelDisplay selection, inheriting CRT/IMR. Retain raw PMODE,
