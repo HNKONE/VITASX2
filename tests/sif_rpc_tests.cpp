@@ -55,12 +55,12 @@ int unit(const char* file){
     check("Last full payload in EE RAM is accepted without overflow",fresh()&&first(0x21ffffe0)&&second()&&word(i,sif_cmd_lab::reply+4)==0x1ffffe0);
     std::printf("SIF RPC SELFTEST %u/%u %s\n",passed,total,passed==total?"PASS":"FAIL");return passed==total?0:1;
 }
-int sdk(const char* file,const char* output){
+int sdk(const char* file,const char* output,bool absent_bind=false){
     Cpu c;GraphicsElfSession s(c);std::string error;
     if(!s.load_file(file,ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry))return 2;
     if(c.run(50000)!=Stop::Budget||c.cp0.status!=0x30c11)return 1;
     IopCpu i;i.attach_sif(c.sif());i.attach_sif1_dma(c.sif1_dma());
-    if(!sif_cmd_lab::install(i)||!sif_cmd_lab::resume(i))return 2;
+    if(!sif_cmd_lab::install(i,absent_bind)||!sif_cmd_lab::resume(i))return 2;
     auto q=qualify_elf(c,10122);
     auto report=[&](const char* suffix){return write_qualification(c,*s.gs(),*s.dma(),q,(std::string(output)+suffix).c_str(),error);};
     const u32 sregs=word(c,0x124f5c);
@@ -114,7 +114,45 @@ int sdk(const char* file,const char* output){
     std::printf("],\"reset_writes\":%llu,\"instructions\":%llu,\"wait_semaphore\":%u}\n",(unsigned long long)s.dma()->dmac()->initialization_writes(),(unsigned long long)c.instructions,s.kernel()->thread(1)->wait_semaphore);
     const auto stalled=state(c);
     if(c.run(1000)!=Stop::Blocked||state(c)!=stalled||c.sif1_dma()->queued()!=1||c.sif1_dma()->completions()!=2)return 1;
+    if(absent_bind){
+        const u32 client=word(c,bind->source+28),packet=word(c,bind->source+20);
+        if(word(c,client)!=packet||word(c,client+8)!=19||word(c,client+36)||!(word(c,packet+16)&1))return 1;
+        if(!c.sif1_dma()->receive(c,i,receipt)||receipt.id!=3||!sif_cmd_lab::resume(i)||word(i,sif_cmd_lab::state+4)!=3||i.r[2])return 1;
+        stream.clear();for(unsigned n=0;n<5;++n){const u32 a=sif_cmd_lab::reply+n*16;stream.push_back({u64(word(i,a))|(u64(word(i,a+4))<<32),u64(word(i,a+8))|(u64(word(i,a+12))<<32)});}
+        std::printf("SDK_BIND_END {\"iop_instructions\":%llu,\"iop_exceptions\":%llu,\"client\":\"%08x\",\"packet\":\"%08x\",\"words\":[",(unsigned long long)i.instructions,(unsigned long long)i.exception_count,client,packet);
+        for(unsigned n=0;n<20;++n)std::printf("%s\"%08x\"",n?",":"",word(i,sif_cmd_lab::reply+n*4));
+        std::puts("]}");
+        if(!c.sif0_dma()->receive(c,stream)||c.stop!=Stop::Blocked||c.instructions!=60519||s.kernel()->thread_wakes()||s.kernel()->current_thread()||!report(".bind-delivered.json"))return 1;
+        q=qualify_elf(c,1);
+        if(c.stop!=Stop::Budget||c.instructions!=60519||c.pc!=0x1087e0||!s.kernel()->dmac_active()||s.kernel()->dmac_interrupts()!=2||s.kernel()->current_thread()||!report(".idle-irq.json"))return 1;
+        unsigned signals=0;
+        for(unsigned n=0;n<1024&&s.kernel()->dmac_returns()<2&&c.stop==Stop::Budget;++n){
+            const u64 wakes=s.kernel()->thread_wakes();const u32 at=c.pc,service=c.GPR.r[3].UL[0];u32 opcode=0;c.instruction_word(at,opcode);
+            q=qualify_elf(c,1);
+            if(s.kernel()->thread_wakes()!=wakes){
+                ++signals;
+                std::printf("SDK_BIND_WAKE {\"pc\":\"%08x\",\"opcode\":\"%08x\",\"service\":%u,\"instructions\":%llu,\"current_thread\":%u,\"root_state\":%u}\n",at,opcode,service,(unsigned long long)c.instructions,s.kernel()->current_thread(),u32(s.kernel()->thread(1)->state));
+                if(wakes||s.kernel()->thread_wakes()!=1||!s.kernel()->dmac_active()||s.kernel()->current_thread()||s.kernel()->thread(1)->state!=BootstrapKernel::ThreadState::Ready||!report(".bind-wake.json"))return 1;
+            }
+        }
+        auto restored=state(c);restored[5]=stalled[5];restored[6]=stalled[6];
+        if(restored!=stalled||signals!=1||s.kernel()->dmac_returns()!=2||s.kernel()->dmac_active()||s.kernel()->current_thread()!=1||word(c,client)||word(c,client+36)||(word(c,packet+16)&1)||!c.sif0_dma()->armed()||!report(".bind-return.json"))return 1;
+        for(unsigned n=0;n<512&&c.pc!=0x108190&&c.stop==Stop::Budget;++n)q=qualify_elf(c,1);
+        if(c.pc!=0x108190||c.GPR.r[2].UL[0]!=0x100001||c.sif1_dma()->queued()||!report(".bind-delay.json"))return 1;
+        // Retire every original instruction in nopdelay, including all branch
+        // delay slots. The host never shortens the loop or changes its counter.
+        q=qualify_elf(c,8388616);
+        if(c.pc!=0x1081b0||c.GPR.r[2].UL[0]||c.sif1_dma()->queued()||!report(".bind-delay-end.json"))return 1;
+        q=qualify_elf(c,1000);if(!report(".bind-retry.json"))return 2;
+        if(c.stop!=Stop::Blocked||c.instructions!=8449484||c.pc!=0x1058b8||c.exception_count||c.sif1_dma()->queued()!=1||c.sif1_dma()->summary(0).id!=4||s.kernel()->thread(1)->wait_semaphore!=20||word(c,client+36))return 1;
+        const auto retry=c.sif1_dma()->transfer(0,0);
+        std::printf("SDK_BIND_RETRY {\"instructions\":%llu,\"wakes\":%llu,\"wait_semaphore\":%u,\"client_server\":%u,\"words\":[",(unsigned long long)c.instructions,(unsigned long long)s.kernel()->thread_wakes(),s.kernel()->thread(1)->wait_semaphore,word(c,client+36));
+        for(unsigned n=0;n<16;++n)std::printf("%s\"%08x\"",n?",":"",word(c,retry->source+n*4));
+        std::puts("]}");
+        const auto waiting=state(c);
+        if(c.run(1000)!=Stop::Blocked||state(c)!=waiting||qualify_elf(c,1000).attempts||state(c)!=waiting)return 1;
+    }
     return 0;
 }
 }
-int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-rpc"))return sdk(argv[2],argv[3]);if(argc==2)return unit(argv[1]);return 2;}
+int main(int argc,char** argv){if(argc==4&&(!std::strcmp(argv[1],"--sdk-rpc")||!std::strcmp(argv[1],"--sdk-absent-bind")))return sdk(argv[2],argv[3],!std::strcmp(argv[1],"--sdk-absent-bind"));if(argc==2)return unit(argv[1]);return 2;}

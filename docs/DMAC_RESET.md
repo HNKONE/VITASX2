@@ -1,5 +1,9 @@
 # Selected DMA reset — 0.81.0
 
+Historical0.81.0 boundary below. In0.82.0 the selected idle DMAC path can
+process an absent-server reply and resume the waiter; see
+[idle RPC binding](IDLE_RPC_BIND.md). FileIO itself remains unavailable.
+
 The unchanged pinned PS2SDK debug/helloworld now passes `DmaReset` inside
 `init_scr` in the existing kernel-entry HLE experiment. It preserves SIF0,
 enters `GetRomName`, queues a real FileIO RPC BIND, and blocks waiting for

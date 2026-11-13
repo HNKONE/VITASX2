@@ -1285,5 +1285,17 @@
     "packet_hash": "cccb0c76",
     "server": "80000001",
     "wait_semaphore": 19
+  },
+  "expected_absent_bind": {
+    "iop_instructions": 242,
+    "wake_instructions": 60636,
+    "return_instructions": 60656,
+    "delay_instructions": 60676,
+    "delay_end_instructions": 8449292,
+    "delay_attempts": 8388616,
+    "retry_instructions": 8449484,
+    "retry_attempts": 192,
+    "retry_hash": "c8aba1b7",
+    "wait_semaphore": 20
   }
 }

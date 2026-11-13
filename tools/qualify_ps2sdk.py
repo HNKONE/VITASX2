@@ -370,6 +370,81 @@ for name in ('GetRomName','fioInit','sceSifBindRpc','WaitSema'):
     fio_disassembly+=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols[name]),'--stop-address='+hex(symbols[name]+0x90),str(elf)],text=True)
 (output/'fileio-bind-disassembly.txt').write_text(fio_disassembly)
 provenance['dmac_initialization']={'profile':'zero_reset_lab','reset_checkpoint':spec['expected_dmac_reset'],'rom_query_pc':rom_query['pc'],'fio_wait':fio_expected,'bind_request':bind,'graphics_output':False,'native_iop_file_service':False,'host_ee_patch':False}
+# Exercise an actual absent-server END while every EE thread is waiting.
+# The existing IOP fixture is extended before its first instruction, and all
+# unchanged EE prefixes must remain byte-identical to the ordinary scenario.
+absent_report=output/'absent-bind-qualification.json'
+absent_run=subprocess.run([str(rpc_tool),'--sdk-absent-bind',str(elf),str(absent_report)],env=env,text=True,capture_output=True)
+print(absent_run.stdout,end='')
+assert absent_run.returncode==0, absent_run.stdout+absent_run.stderr
+for suffix in ('','.waiting.json','.delivered.json','.interrupt.json','.flag.json','.ready.json','.reset.json','.rom-query.json','.fio-wait.json'):
+    assert Path(str(absent_report)+suffix).read_bytes()==Path(str(rpc_report)+suffix).read_bytes(), ('absent_prefix',suffix)
+def absent_line(prefix):
+    return json.loads(next(line[len(prefix):] for line in absent_run.stdout.splitlines() if line.startswith(prefix)))
+end=absent_line('SDK_BIND_END ');wake_event=absent_line('SDK_BIND_WAKE ');retry_event=absent_line('SDK_BIND_RETRY ')
+idle_names=('bind-delivered','idle-irq','bind-wake','bind-return','bind-delay','bind-delay-end','bind-retry')
+idle={name:json.loads(Path(str(absent_report)+'.'+name+'.json').read_text()) for name in idle_names}
+delivered_end=idle['bind-delivered'];idle_irq=idle['idle-irq'];wake_state=idle['bind-wake'];returned=idle['bind-return'];delay=idle['bind-delay'];delay_end=idle['bind-delay-end'];retry=idle['bind-retry']
+expected_absent=spec['expected_absent_bind']
+assert end['iop_instructions']==expected_absent['iop_instructions'] and end['iop_exceptions']==0
+assert int(end['client'],16)==symbols['_fio_cd'] and end['packet']==bind['source']
+assert [int(w,16) for w in end['words']]==[0x70000004,symbols['pktbuf'],0,0,64,0,0x80000008,0,0,int(end['packet'],16),0,symbols['_fio_cd'],0x80000009,0,0,0,0,0,0,0]
+assert delivered_end['stop']=='no_runnable_thread' and delivered_end['instructions']==fio_wait['instructions']
+assert delivered_end['pc']==fio_wait['pc'] and delivered_end['gpr']==fio_wait['gpr'] and delivered_end['cp0']==fio_wait['cp0']
+assert delivered_end['threads']==fio_wait['threads'] and delivered_end['timers']==fio_wait['timers']
+assert delivered_end['sif1_dma']['queued']==0 and delivered_end['sif1_dma']['completions']==3
+assert delivered_end['sif1_dma']['delivered_bytes']==112
+assert delivered_end['sif0_dma']['packets']==2 and delivered_end['sif0_dma']['qwords']==6
+assert delivered_end['sif0_dma']['dmac_status']=='00200020' and not delivered_end['sif0_dma']['armed']
+assert idle_irq['instructions']==60519 and idle_irq['attempts']==1 and idle_irq['threads']['current']==0
+assert int(idle_irq['pc'],16)==symbols['_SifCmdIntHandler']
+assert idle_irq['trace']==[{'pc':fio_wait['pc'],'opcode':'03e00008','v1':68,'delay':False,'fetched':True,'counted':False}]
+assert idle_irq['dmac_dispatch']['active'] and idle_irq['dmac_dispatch']['irqs']==2
+assert idle_irq['threads']['records'][0]['state']==4 and idle_irq['threads']['records'][0]['wait_semaphore']==19
+assert wake_event=={'pc':f"{symbols['iSignalSema']+4:08x}",'opcode':'0000000c','service':(-67)&0xffffffff,'instructions':expected_absent['wake_instructions'],'current_thread':0,'root_state':2}
+assert wake_state['instructions']==expected_absent['wake_instructions'] and wake_state['dmac_dispatch']['active']
+assert wake_state['threads']['current']==0 and wake_state['threads']['wakes']==1
+assert wake_state['threads']['records'][0]['state']==2 and wake_state['threads']['records'][0]['wait_semaphore']==0
+assert wake_state['trace'][0]['pc']==wake_event['pc'] and wake_state['trace'][0]['v1']==wake_event['service']
+assert struct.unpack('<2I',image_bytes(symbols['iSignalSema'],8))==(0x2403ffbd,12)
+assert returned['instructions']==expected_absent['return_instructions'] and returned['gpr']==fio_wait['gpr'] and returned['cp0']==fio_wait['cp0']
+assert returned['pc']==fio_wait['pc'] and returned['threads']['current']==1 and returned['threads']['wakes']==1
+assert returned['threads']['records'][0]['state']==1 and returned['threads']['records'][0]['runs']==3
+assert returned['dmac_dispatch']['irqs']==returned['dmac_dispatch']['irq_returns']==2 and not returned['dmac_dispatch']['active']
+assert returned['sif0_dma']['armed'] and returned['sif0_dma']['starts']==3
+assert returned['sif1_dma']['queued']==0
+loop_pc=symbols['fioInit']+0xa8
+assert int(delay['pc'],16)==loop_pc and delay['instructions']==expected_absent['delay_instructions']
+assert delay['gpr'][2]['low']=='0000000000100001'
+assert struct.unpack('<8I',image_bytes(loop_pc,32))==(0,0,0,0,0,0x2442ffff,0x1440fff9,0)
+assert delay_end['attempts']==expected_absent['delay_attempts']==8*0x100001
+assert delay_end['instructions']==expected_absent['delay_end_instructions'] and delay_end['instructions']-delay['instructions']==delay_end['attempts']
+assert delay_end['timers']['ee_cycles']-delay['timers']['ee_cycles']==delay_end['attempts']
+assert int(delay_end['pc'],16)==loop_pc+32 and delay_end['gpr'][2]['low']=='0000000000000000'
+assert delay_end['trace'][-1]['pc']==f'{loop_pc+28:08x}' and delay_end['trace'][-1]['delay']
+assert all(t['counted'] for t in delay_end['trace']) and delay_end['sif1_dma']==delay['sif1_dma']
+assert retry['stop']=='no_runnable_thread' and retry['pc']==fio_wait['pc']
+assert retry['instructions']==expected_absent['retry_instructions'] and retry['attempts']==expected_absent['retry_attempts']
+assert retry_event['instructions']==retry['instructions'] and retry_event['wakes']==1 and retry_event['wait_semaphore']==20 and retry_event['client_server']==0
+expected_retry=expected_bind.copy();expected_retry[6]=3
+assert [int(w,16) for w in retry_event['words']]==expected_retry
+retry_dma=retry['sif1_dma']
+assert retry_dma['queued']==1 and retry_dma['submissions']==4 and retry_dma['completions']==3 and retry_dma['delivered_bytes']==112 and retry_dma['submitted_bytes']==176
+assert retry_dma['batches']==[{'id':4,'logical_bytes':64,'payload_bytes':64,'hash':expected_absent['retry_hash'],'transfers':queued['batches'][0]['transfers']}]
+retry_hash=2166136261
+for byte in struct.pack('<16I',*expected_retry):retry_hash=((retry_hash^byte)*16777619)&0xffffffff
+assert f'{retry_hash:08x}'==expected_absent['retry_hash']
+assert retry['threads']['current']==0 and retry['threads']['wakes']==1 and retry['threads']['blocked_stops']==2
+assert retry['threads']['records'][0]['state']==4 and retry['threads']['records'][0]['wait_semaphore']==20 and retry['threads']['records'][0]['blocks']==2
+assert not any(s['id']==19 for s in retry['semaphores']['records']) and retry['semaphores']['records'][-1]['id']==20
+for state in idle.values():
+    assert state['execution_profile']=='kernel_entry_hle' and state['compatibility']=='not_established'
+    assert state['cp0']['events']==0 and state['fault_address']=='00000000'
+    assert state['graphics']==fio_wait['graphics'] and state['sif_registers']['system'][2]=='00000001'
+idle_disassembly=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols['iSignalSema']),'--stop-address='+hex(symbols['iSignalSema']+16),str(elf)],text=True)
+idle_disassembly+=subprocess.check_output([str(objdump),'-d','--start-address='+hex(loop_pc-16),'--stop-address='+hex(loop_pc+40),str(elf)],text=True)
+(output/'idle-bind-disassembly.txt').write_text(idle_disassembly)
+provenance['idle_rpc_round_trip']={'response':end,'guest_wake':wake_event,'retry':retry_event,'checkpoints':expected_absent,'server_present':False,'native_iop_runtime':False,'host_ee_patch':False,'delay_loop_skipped':False,'scope':'selected HLE all-waiting DMAC callback plus original decoded IOP absent-server fixture; explicit bounded transports'}
 provenance['execution_profiles'].append('kernel_entry_hle')
 provenance['rpc_reply']={'reply':reply,'guest_flag_store':flag,'result':rpc_result,'former_blocker_checkpoint':rpc_expected,'scope':'explicit kernel-entry HLE and original decoded IOP protocol fixture; bounded SIF1/SIF0 seams, no native IOP OS or DMA9/10 scheduler','entry_status':'00030c01','entry_dmae':1,'midrun_host_ee_patch':False,'main_reached':True,'graphics_output':False}
 provenance['sif_registers'] = bootstrap['sif_registers']

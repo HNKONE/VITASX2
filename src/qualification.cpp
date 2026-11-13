@@ -9,11 +9,13 @@ namespace vitasx2 {
 Qualification qualify_elf(Cpu& c,u64 budget) {
     Qualification out;out.entry=c.pc;std::array<TraceEntry,32> ring{};unsigned next=0;
     if(c.stop==Stop::Budget)c.stop=Stop::Running;
-    while(out.attempts<budget&&c.stop==Stop::Running){
-        auto& t=ring[next];t.pc=c.pc;t.delay=c.delay_slot;t.service=c.GPR.r[3].UL[0];
+    while(out.attempts<budget&&(c.stop==Stop::Running||c.stop==Stop::Blocked)){
+        TraceEntry t{};t.pc=c.pc;t.delay=c.delay_slot;t.service=c.GPR.r[3].UL[0];
         u32 op=0;t.fetched=c.instruction_word(c.pc,op);t.opcode=t.fetched?op:0;
-        next=(next+1)%ring.size();if(out.count<ring.size())++out.count;
-        const u64 before=c.instructions;c.step();t.counted=c.instructions!=before;++out.attempts;
+        const u64 before=c.instructions;c.step();t.counted=c.instructions!=before;
+        if(!t.counted&&c.stop==Stop::Blocked)break; // Quiescent probe is no event.
+        ring[next]=t;next=(next+1)%ring.size();if(out.count<ring.size())++out.count;
+        ++out.attempts;
     }
     if(c.stop==Stop::Running)c.run(0); // Preserve normal budget stop diagnostics.
     const unsigned first=out.count==ring.size()?next:0;

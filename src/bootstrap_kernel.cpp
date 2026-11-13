@@ -80,7 +80,11 @@ bool BootstrapKernel::leave_interrupt(Cpu& c,bool delay){
         if(s32(c.GPR.r[2].UL[0])>=0&&next_intc_callback(c))return true;
         ++list_returns_;pending_handlers_={};pending_size_=pending_next_=0;
     }else ++interrupt_returns_;
-    restore(interrupt_frame_,c);interrupt_frame_={};interrupt_active_=false;interrupt_general_=interrupt_dmac_=false;return true;
+    restore(interrupt_frame_,c);interrupt_frame_={};interrupt_active_=false;interrupt_general_=interrupt_dmac_=false;
+    // An idle callback must either select a thread made ready by guest code or
+    // park again. Never execute the stale continuation of a waiting thread.
+    if(interrupt_idle_){interrupt_idle_=false;schedule_pending_=true;}
+    return true;
 }
 bool BootstrapKernel::set_arguments(const std::vector<std::string>& args,std::string& error){
     error.clear();if(root_.active){error="Arguments are fixed after SetupThread";return false;}

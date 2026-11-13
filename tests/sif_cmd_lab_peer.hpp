@@ -7,11 +7,12 @@
 // Original decoded IOP laboratory program. This is a protocol fixture, not
 // ps2sdk's IRX, an IOP OS, a native DMA9/10 implementation or an RPC server.
 // Install once before execution; BREAK separates mailbox, INIT_CMD(0), and
-// INIT_CMD(1) phases. The host only resumes at the natural PC after each BREAK.
+// INIT_CMD(1), and optional absent-server BIND phases. The host only resumes
+// at the natural PC after each BREAK.
 namespace sif_cmd_lab {
 using namespace vitasx2;
 constexpr u32 request=0x18000,state=0x19000,reply=0x1a000;
-inline std::vector<u32> program(){
+inline std::vector<u32> program(bool absent_bind=false){
     std::vector<u32> p,failures;
     auto op=[&](u32 x){p.push_back(x);};
     auto imm=[&](unsigned rt,u32 v){op(0x3c000000u|(rt<<16)|(v>>16));op(0x34000000u|(rt<<21)|(rt<<16)|(v&0xffff));};
@@ -37,14 +38,34 @@ inline std::vector<u32> program(){
     imm(9,24);sw(9,17,16);sw(0,17,20);imm(9,0x80000001);sw(9,17,24);sw(0,17,28);
     sw(0,17,32);imm(9,1);sw(9,17,36);sw(0,17,40);sw(0,17,44);
     imm(9,2);sw(9,16,4);op(0x24020000);op(13);
+    if(absent_bind){
+        // Selected missing-server RPC END. Validate the real BIND before any
+        // response writes; all addresses echoed here were received from EE.
+        expect(16,4,2);expect(8,0,64);expect(8,4,0);expect(8,8,0x80000009);expect(8,12,0);
+        lw(11,16,0);imm(10,Cpu::ram_size-64);op((10u<<21)|(11u<<16)|(9u<<11)|0x2b);bad(9,0);
+        lw(12,8,20);op(0x3189003f);bad(9,0);
+        imm(10,0xfe000000);op((12u<<21)|(10u<<16)|(9u<<11)|0x24);imm(10,0x20000000);bad(9,10);
+        imm(10,0x01ffffff);op((12u<<21)|(10u<<16)|(13u<<11)|0x24);
+        op(0x2da90001);bad(9,0);imm(10,Cpu::ram_size-64);op((10u<<21)|(13u<<16)|(9u<<11)|0x2b);bad(9,0);
+        lw(14,8,28);op(0x31c90003);bad(9,0);op(0x2dc90001);bad(9,0);
+        imm(10,Cpu::ram_size-40);op((10u<<21)|(14u<<16)|(9u<<11)|0x2b);bad(9,0);
+        lw(15,8,24);op(0x29e90001);bad(9,0); // Positive rpc_id.
+        lw(9,8,16);op(0x31290001);imm(10,1);bad(9,10); // Busy packet.
+        imm(9,0x70000004);sw(9,17,0);sw(11,17,4);sw(0,17,8);sw(0,17,12);
+        imm(9,64);sw(9,17,16);sw(0,17,20);imm(9,0x80000008);sw(9,17,24);sw(0,17,28);
+        sw(0,17,32);sw(12,17,36);sw(0,17,40);sw(14,17,44);
+        imm(9,0x80000009);sw(9,17,48);
+        for(unsigned off=52;off<80;off+=4)sw(0,17,off);
+        imm(9,3);sw(9,16,4);op(0x24020000);op(13);
+    }
     // Further resumes fail; malformed requests cannot commit a reply or state.
     const u32 failure=u32(p.size());op(0x2402ffff);op(13);op(0x1000fffd);op(0);
     for(u32 at:failures)p[at]|=u16(failure-at-1);
     return p;
 }
-inline bool install(IopCpu& i){
+inline bool install(IopCpu& i,bool absent_bind=false){
     if(!i.ready()||i.instructions||i.pc!=IopCpu::lab_entry)return false;
-    const auto p=program();for(unsigned n=0;n<p.size();++n)if(!i.write(IopCpu::lab_entry+n*4,4,p[n]))return false;
+    const auto p=program(absent_bind);for(unsigned n=0;n<p.size();++n)if(!i.write(IopCpu::lab_entry+n*4,4,p[n]))return false;
     return true;
 }
 inline bool resume(IopCpu& i){

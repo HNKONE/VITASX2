@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.82.0 development — 2026-11-13 (no VPK candidate)
+
+- Permit an owned single-source GIF/SIF0 DMAC completion to enter the HLE
+  callback while all threads wait. Check live masks/Status, process ownership,
+  exception epoch, callback validity and capsule state before any effects.
+- Keep parked thread frames intact. Guest interrupt semaphore signaling
+  makes a waiter ready; callback return selects that saved frame. A callback
+  without a wake reparks, never executing a waiting continuation.
+- Teach run/step and qualification about the selected idle event boundary.
+  No event/zero budget consumes no instructions, timer ticks or trace entries;
+  native vector and terminal-stop behavior retain their contracts.
+- Require34 new idle/packet/budget/guard/fault groups. Extend the original
+  decoded IOP laboratory fixture with a bounded absent-server RPC END that
+  echoes genuine BIND pointers and returns NULL server/buffers.
+- The unchanged SDK executes iSignalSema at00105894, wakes root1 from
+  semaphore19, frees its packet, executes all8388616 nopdelay instructions,
+  retries FileIO BIND with handle4 and rpc_id3, and waits on semaphore20.
+- Require27 execution reports across both host profiles. All20 previous
+  reports remain byte-identical; add seven delivery/wake/return/delay/retry
+  checkpoints. No IOP FileIO service, native IOP OS or device test candidate.
+
 ## 0.81.0 development — 2026-11-13 (no VPK candidate)
 
 - Add five exact word reset slots to the selected shared DMAC profile:
