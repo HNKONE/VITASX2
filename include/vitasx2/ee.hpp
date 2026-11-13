@@ -93,6 +93,7 @@ public:
     u32 intc_status() const { return intc_status_; }
     u32 intc_mask() const { return intc_mask_; }
     bool intc_pending() const { return (intc_status_ & intc_mask_) != 0; }
+    u32 dmac_pending() const;
     // Synthetic raw latch input; no live peripheral source routing is modeled.
     bool request_intc(unsigned bit);
     // Shared mailbox attachment survives CPU resets; bus reset is explicit.
@@ -102,7 +103,7 @@ public:
     std::shared_ptr<Sif0Dma> sif0_dma() const {return sif0_dma_;}
     void attach_gif(const std::shared_ptr<GifGs>& device){gif_=device;}
     std::shared_ptr<GifGs> gif() const {return gif_;}
-    void attach_gif_dma(const std::shared_ptr<GifDma>& device){gif_dma_=device;}
+    void attach_gif_dma(const std::shared_ptr<GifDma>& device);
     std::shared_ptr<GifDma> gif_dma() const {return gif_dma_;}
     void attach_bootstrap(const std::shared_ptr<BootstrapKernel>& kernel){bootstrap_=kernel;}
     std::shared_ptr<BootstrapKernel> bootstrap() const {return bootstrap_;}
@@ -147,12 +148,13 @@ private:
     void checked_arithmetic(unsigned destination, u64 left, u64 right, bool wide, bool subtract, u32 at);
     void raise(unsigned exception_code, u32 at, u32 address = 0, Stop reason = Stop::Exception);
     void fail(Stop reason, u32 instruction_pc, u32 address = 0);
-    bool take_intc_interrupt();
+    bool take_interrupt();
     // Decode one instruction; false also asks run() to recheck the raw line.
     bool execute_instruction();
     bool instruction_in_delay_ = false;
     // Cached raw line uses existing padding before ram_; Status is checked live.
     bool intc_active_ = false;
+    bool dmac_poll_ = false;
     std::unique_ptr<u8[]> ram_;
     std::unique_ptr<u8[]> rom_; // Optional read-only image; CPU reset preserves it.
     u8 scratch_[scratch_size]{};

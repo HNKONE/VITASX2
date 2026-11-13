@@ -1,5 +1,8 @@
 # 0.74.0: bounded SIF0 receive device
 
+Historical limit:0.75.0 adds separate DMAC interrupt routing and guest handlers,
+then reaches sceSifGetReg. See [DMAC_INTERRUPTS](DMAC_INTERRUPTS.md).
+
 The opt-in ELF bootstrap now owns an SIF0 channel 5 receiver. Its registers
 hold state, start commands leave STR armed while waiting for input, and a
 bounded packet API can deliver supplied payloads to EE RAM. No input bytes,

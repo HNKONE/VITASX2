@@ -1,6 +1,6 @@
 {
-  "version": "0.74.0",
-  "branch": "codex/sif0-dma-0.74.0",
+  "version": "0.75.0",
+  "branch": "codex/dmac-interrupts-0.75.0",
   "publish": false,
-  "milestone": "Development: stateful bounded SIF0 packet receiver and shared GIF/SIF0 DMAC state; unchanged SDK arms SIF0 and reaches AddDmacHandler"
+  "milestone": "Development: real DMAC IP1 routing and bounded guest handlers; unchanged SDK registers/enables SIF0 handler and reaches sceSifGetReg"
 }

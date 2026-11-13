@@ -14,6 +14,8 @@ public:
     static constexpr unsigned syscall_slots=256,max_depth=4;
     static constexpr unsigned intc_slots=32;
     struct IntcHandler {u32 id=0,cause=0,address=0,arg=0,gp=0;};
+    static constexpr unsigned dmac_slots=32;
+    using DmacHandler=IntcHandler;
     static constexpr unsigned semaphore_slots=32;
     struct Semaphore {u32 id=0,count=0,maximum=0,initial=0,option=0;};
     static constexpr unsigned thread_slots=8;
@@ -30,7 +32,7 @@ public:
     struct Heap {bool active=false;u32 begin=0,end=0;};
     bool set_arguments(const std::vector<std::string>& args,std::string& error);
     bool call(Cpu& cpu,u32 instruction_pc,bool delay);
-    bool interrupt(Cpu& cpu);
+    bool interrupt(Cpu& cpu,u32 lines);
     void schedule(Cpu& cpu);
     const Root& root() const {return root_;}
     const Heap& heap() const {return heap_;}
@@ -72,6 +74,17 @@ public:
     u64 list_callbacks() const {return list_callbacks_;}
     u64 list_callback_returns() const {return list_callback_returns_;}
     bool list_active() const {return interrupt_active_&&interrupt_general_;}
+    bool timer3_active() const {return interrupt_active_&&!interrupt_general_&&!interrupt_dmac_;}
+    bool dmac_active() const {return interrupt_active_&&interrupt_dmac_;}
+    const DmacHandler* dmac_handler(u32 id) const;
+    const std::array<u32,dmac_slots>& dmac_order() const {return dmac_order_;}
+    unsigned dmac_size() const {return dmac_size_;}
+    u64 dmac_updates() const {return dmac_updates_;}
+    u64 dmac_mask_changes() const {return dmac_mask_changes_;}
+    u64 dmac_interrupts() const {return dmac_interrupts_;}
+    u64 dmac_returns() const {return dmac_returns_;}
+    u64 dmac_callbacks() const {return dmac_callbacks_;}
+    u64 dmac_callback_returns() const {return dmac_callback_returns_;}
     u32 interrupt_cause() const {return interrupt_active_?interrupt_cause_:0xffffffffu;}
     const std::array<Semaphore,semaphore_slots>& semaphores() const {return semaphores_;}
     const Semaphore* semaphore(u32 id) const;
@@ -99,6 +112,9 @@ private:
     bool intc_call(Cpu& cpu,u32 service,u64& result);
     bool interrupt_list(Cpu& cpu,u32 pending);
     bool next_intc_callback(Cpu& cpu);
+    bool dmac_call(Cpu& cpu,u32 service,u64& result);
+    bool interrupt_dmac(Cpu& cpu,u32 pending);
+    bool next_dmac_callback(Cpu& cpu);
     bool semaphore_call(Cpu& cpu,u32 service,u64& result);
     bool thread_call(Cpu& cpu,u32 service,u64& result);
     bool wait_semaphore(Cpu& cpu,u32 id);
@@ -143,6 +159,12 @@ private:
     u32 next_intc_id_=1,interrupt_cause_=12;
     bool interrupt_general_=false;
     u64 intc_updates_=0,intc_mask_changes_=0,list_interrupts_=0,list_returns_=0,list_callbacks_=0,list_callback_returns_=0;
+    std::array<DmacHandler,dmac_slots> dmac_handlers_{};
+    std::array<u32,dmac_slots> dmac_order_{},pending_dmac_{};
+    unsigned dmac_size_=0,pending_dmac_size_=0,pending_dmac_next_=0;
+    u32 next_dmac_id_=1;
+    bool interrupt_dmac_=false;
+    u64 dmac_updates_=0,dmac_mask_changes_=0,dmac_interrupts_=0,dmac_returns_=0,dmac_callbacks_=0,dmac_callback_returns_=0;
     std::array<Semaphore,semaphore_slots> semaphores_{};
     u32 next_semaphore_id_=1;
     u64 semaphore_updates_=0,semaphore_queries_=0;

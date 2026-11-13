@@ -20,14 +20,14 @@
   "expected_bootstrap": {
     "stop": "kernel_syscall",
     "entry": "00100e80",
-    "pc": "00108654",
+    "pc": "001079b4",
     "opcode": "0000000c",
-    "instructions": 37235,
+    "instructions": 37265,
     "fault_address": "00000000",
-    "handled_calls": 127,
+    "handled_calls": 129,
     "cache_syncs": 6,
-    "last_service": 120,
-    "last_pc": "00108694",
+    "last_service": 22,
+    "last_pc": "00108674",
     "root": {
       "active": true,
       "id": 1,
@@ -45,9 +45,9 @@
       "begin": "00128820",
       "end": "01fdf000"
     },
-    "syscall_id": 18,
+    "syscall_id": 122,
     "stack_pointer": "0000000001ffecd0",
-    "arg0": "0000000000000005",
+    "arg0": "ffffffff80000000",
     "arg1": "00000000001087e0",
     "dispatch": {
       "updates": 14,
@@ -110,7 +110,7 @@
         }
       ]
     },
-    "syscall_name": "AddDmacHandler",
+    "syscall_name": "sceSifGetReg",
     "intc12_dispatch": {
       "handler": "80076478",
       "updates": 1,
@@ -122,14 +122,14 @@
     "cp0": {
       "status": "00000012",
       "cause": "00000020",
-      "epc": "00108654",
+      "epc": "001079b4",
       "bad_vaddr": "00000000",
       "events": 1,
       "dispatched": false
     },
     "timers": {
       "clock": "instruction_lab_1_ee_cycle",
-      "ee_cycles": 37235,
+      "ee_cycles": 37265,
       "reads": 3,
       "writes": 3,
       "irq_events": 0,
@@ -338,7 +338,7 @@
           "wait_semaphore": 0,
           "runs": 2,
           "blocks": 0,
-          "pc": "00108658",
+          "pc": "001079b8",
           "sp": "01ffecd0"
         },
         {
@@ -367,7 +367,7 @@
       "extended_writes": 0,
       "extended": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     },
-    "first_blocker": "AddDmacHandler (18) for channel5 after genuine SIF0 arming, before main",
+    "first_blocker": "sceSifGetReg (122), SIF_SYSREG_SUBADDR, after DMAC handler/mask setup, before main",
     "sif0_dma": {
       "profile": "bounded_packet_lab",
       "chcr": "00000184",
@@ -382,8 +382,29 @@
       "tags": 0,
       "qwords": 0,
       "dmac_control": "00000000",
-      "dmac_status": "00000000",
-      "native_irq_routed": false
+      "dmac_status": "00200000",
+      "native_irq_routed": true
+    },
+    "dmac_dispatch": {
+      "capacity": 32,
+      "updates": 1,
+      "mask_changes": 1,
+      "irqs": 0,
+      "irq_returns": 0,
+      "callback_calls": 0,
+      "callback_returns": 0,
+      "active": false,
+      "channel": "ffffffff",
+      "pending": "00000000",
+      "handlers": [
+        {
+          "id": 1,
+          "channel": 5,
+          "address": "001087e0",
+          "arg": "00125020",
+          "gp": "0012a270"
+        }
+      ]
     }
   }
 }

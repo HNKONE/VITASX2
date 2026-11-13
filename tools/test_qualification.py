@@ -47,6 +47,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert report['execution_profile']==('root_bootstrap_hle' if bootstrap else 'raw')
         assert (report['bootstrap'] is not None)==bootstrap
         assert (report['sif0_dma'] is not None)==bootstrap
+        assert (report['dmac_dispatch'] is not None)==bootstrap
         assert (report['osd_config'] is not None)==bootstrap
         if bootstrap:
             assert len(report['osd_config']['extended'])==256
@@ -208,7 +209,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert r['stop']=='unsupported_instruction' and r['instructions']==0 and r['attempts']==1 and r['cp0']['events']==0
     assert r['gpr'][31]['low']=='0000000000000000' and not r['trace'][-1]['counted']
     r=run(prefix+[0x24030078,12]+load32(8,0x1000c000)+[0x8d090000,13],bootstrap=True,expected=0)
-    assert r['sif0_dma']=={'profile':'bounded_packet_lab','chcr':'00000184','madr':'00000000','qwc':0,'armed':True,'reads':1,'writes':1,'starts':1,'stops':0,'packets':0,'tags':0,'qwords':0,'dmac_control':'00000000','dmac_status':'00000000','native_irq_routed':False}
+    assert r['sif0_dma']=={'profile':'bounded_packet_lab','chcr':'00000184','madr':'00000000','qwc':0,'armed':True,'reads':1,'writes':1,'starts':1,'stops':0,'packets':0,'tags':0,'qwords':0,'dmac_control':'00000000','dmac_status':'00000000','native_irq_routed':True}
     assert r['gpr'][9]['low']=='0000000000000184'
     r=run([0x3c081000,0x3508c000,0x8d090000,13])
     assert r['stop']=='address_or_device_access' and r['fault_address']=='1000c000' and r['sif0_dma'] is None
@@ -226,6 +227,39 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert r['sif0_dma']['packets']==0 and r['sif0_dma']['dmac_status']=='00000000'
     r=run(prefix+load32(8,0x1000e010)+load32(9,0x00200020)+[0xad090000,13],bootstrap=True,expected=0)
     assert r['sif0_dma']['dmac_status']=='00200000' and r['cp0']['events']==0
+    reg = [0x24030012,0x24040005]+load32(5,handler)+[0x2406ffff,0x24070055,12]
+    r=run(prefix+reg+[0x24030016,12,13],bootstrap=True,expected=0)
+    assert r['dmac_dispatch']['handlers']==[{'id':1,'channel':5,'address':f'{handler:08x}','arg':'00000055','gp':'00200000'}]
+    assert r['dmac_dispatch']['mask_changes']==1 and r['sif0_dma']['dmac_status']=='00200000'
+    r=run(prefix+reg+[0x24030013,0x24050001,12,13],bootstrap=True,expected=0)
+    assert r['dmac_dispatch']['handlers']==[] and r['dmac_dispatch']['updates']==2
+    r=run(prefix+[0x2404001f,0x24030016,12,13],bootstrap=True,expected=0)
+    assert r['gpr'][2]['low']=='ffffffffffffffff' and r['dmac_dispatch']['mask_changes']==0
+    r=run(prefix+[0x24040005,0x2403ffe4,12,0x2403ffe3,12,13],bootstrap=True,expected=0)
+    assert r['dmac_dispatch']['mask_changes']==2 and r['sif0_dma']['dmac_status']=='00000000'
+    r=run([0x24030012,12,13],bootstrap=True)
+    assert r['syscall']=={'id':18,'name':'AddDmacHandler'} and r['dmac_dispatch']['handlers']==[]
+    r=run([0x24030016,12,13])
+    assert r['syscall']=={'id':22,'name':'EnableDmac'} and r['dmac_dispatch'] is None
+    cb=entry+0x200
+    registration=[0x24030012,0x24040002]+load32(5,cb)+[0x2406ffff,0x24070055,12,0x24030016,12]
+    data=load32(8,0x200000)
+    for offset,value in [(0,0x8001),(4,0x10000000),(8,14),(12,0),(16,0xaabbccdd),(20,0x3f800000),(24,1),(28,0)]:
+        data+=load32(9,value)+[0xad090000|offset]
+    configure=load32(8,0x1000a000)+load32(9,0x200000)+[0xad090010,0x24090002,0xad090020]+load32(10,0x1000e000)+[0x24090001,0xad490000]+load32(9,0x10801)+[0x40896000,0x24090101,0xad090000]
+    before_irq=prefix+registration+data+configure
+    main=before_irq+load32(8,0x300200)+[0x8d0a0000,13]
+    assert len(main)<128
+    irq_words=main+[0]*(128-len(main))+[0x3c080030,0xad040200,0x00001025,0x03e00008,0]
+    r=run(irq_words,bootstrap=True,expected=0)
+    assert r['gpr'][10]['low']=='0000000000000002' and r['dmac_dispatch']['irqs']==r['dmac_dispatch']['irq_returns']==1
+    assert r['dmac_dispatch']['callback_calls']==r['dmac_dispatch']['callback_returns']==1 and not r['dmac_dispatch']['active']
+    assert r['graphics']['dma_transfers']==1 and r['sif0_dma']['dmac_status']=='00040000' and r['cp0']['events']==0
+    assert r['attempts']==r['instructions']+1
+    r=run(irq_words,budget=len(before_irq)+1,bootstrap=True)
+    assert r['stop']=='instruction_limit' and r['dmac_dispatch']['active'] and r['dmac_dispatch']['channel']=='00000002'
+    assert not r['intc12_dispatch']['active'] and not r['intc_dispatch']['active']
+    assert r['instructions']==len(before_irq) and r['cp0']['events']==0
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()

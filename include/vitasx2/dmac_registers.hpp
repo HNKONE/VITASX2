@@ -11,6 +11,7 @@ public:
     bool has_sif0() const {return sif0_;}
     u32 control() const {return control_;}
     u32 status() const {return status_;}
+    u32 pending() const {return sif0_&&control_==1?(status_&(status_>>16)&0x24u):0;}
     bool write_control(u32 value){if(value>1)return false;control_=value;return true;}
     bool write_status(u32 value){
         const u32 flags=sif0_?0x24u:4u,masks=sif0_?0x00240000u:0u;
