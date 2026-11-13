@@ -4,6 +4,7 @@
 #include <array>
 #include <utility>
 namespace vitasx2 {
+class SifRegisters;
 // Explicit HLE process bootstrap, not a BIOS, scheduler or generic syscall stub.
 class BootstrapKernel {
 public:
@@ -45,6 +46,11 @@ public:
     const std::array<u8,osd_extended_bytes>& osd_extended() const {return osd_extended_;}
     u64 osd_extended_reads() const {return osd_extended_reads_;}
     u64 osd_extended_writes() const {return osd_extended_writes_;}
+    const std::array<u32,3>& sif_system() const {return sif_system_;}
+    u64 sif_reads() const {return sif_reads_;}
+    u64 sif_writes() const {return sif_writes_;}
+    u32 sif_last_register() const {return sif_last_register_;}
+    bool sif_attached(const Cpu& cpu) const {return sif_bridge_&&cpu.sif()==sif_bridge_;}
     const ElfImage& image() const {return image_;}
     u64 handled_calls() const {return handled_;}
     u64 cache_syncs() const {return cache_syncs_;}
@@ -115,6 +121,7 @@ private:
     bool dmac_call(Cpu& cpu,u32 service,u64& result);
     bool interrupt_dmac(Cpu& cpu,u32 pending);
     bool next_dmac_callback(Cpu& cpu);
+    bool sif_call(Cpu& cpu,u32 service,u64& result);
     bool semaphore_call(Cpu& cpu,u32 service,u64& result);
     bool thread_call(Cpu& cpu,u32 service,u64& result);
     bool wait_semaphore(Cpu& cpu,u32 id);
@@ -140,6 +147,10 @@ private:
     u64 osd_reads_=0,osd_writes_=0;
     std::array<u8,osd_extended_bytes> osd_extended_{};
     u64 osd_extended_reads_=0,osd_extended_writes_=0;
+    std::shared_ptr<SifRegisters> sif_bridge_;
+    std::array<u32,3> sif_system_{};
+    u64 sif_reads_=0,sif_writes_=0;
+    u32 sif_last_register_=0;
     std::array<u8,argument_bytes> arguments_{};
     unsigned argc_=0;
     u64 handled_=0,cache_syncs_=0;

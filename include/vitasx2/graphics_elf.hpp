@@ -27,6 +27,7 @@ private:
     std::shared_ptr<GifGs> prior_gs_,gs_;
     std::shared_ptr<GifDma> prior_dma_,dma_;
     std::shared_ptr<Sif0Dma> prior_sif0_,sif0_;
+    std::shared_ptr<SifRegisters> prior_sif_,sif_;
 };
 bool write_graphics_ppm(const GifGs& gs,const char* path,std::string& error);
 // Independent reference for the original compiled tiles.c fixture only.

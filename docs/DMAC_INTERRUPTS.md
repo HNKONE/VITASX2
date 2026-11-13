@@ -1,5 +1,8 @@
 # 0.75.0: selected DMAC interrupts and guest handlers
 
+Historical SDK blocker:0.76.0 implements SIF register services and validates
+the real wait plus a decoded IOP register peer. See [SIF_REGISTERS](SIF_REGISTERS.md).
+
 The extended GIF/SIF0 controller now supplies a separate EE DMAC interrupt
 line. Its actual completion flags can reach native CP0 interrupt entry or
 the explicit bootstrap's bounded guest handler queue. INTC retains its own

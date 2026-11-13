@@ -53,7 +53,7 @@ for key in ('stop','entry','pc','instructions','opcode'):
 assert observed['syscall'] == {'id': expected['syscall_id'], 'name':'SetupThread'}
 assert observed['compatibility'] == 'not_established'
 assert observed['execution_profile'] == 'raw' and observed['bootstrap'] is None and observed['timers'] is None
-assert observed['osd_config'] is None and observed['sif0_dma'] is None and observed['dmac_dispatch'] is None
+assert observed['osd_config'] is None and observed['sif0_dma'] is None and observed['dmac_dispatch'] is None and observed['sif_registers'] is None
 assert observed['syscall_dispatch'] is None and observed['intc12_dispatch'] is None and observed['intc_dispatch'] is None and observed['semaphores'] is None and observed['threads'] is None
 assert observed['cp0']['cause'] == '00000020' and observed['cp0']['epc'] == expected['pc']
 assert observed['cp0']['events'] == 1 and observed['cp0']['dispatched'] is False
@@ -63,7 +63,7 @@ assert len(observed['trace']) == 32 and observed['trace'][-1]['pc'] == expected[
 assert observed['trace'][-1]['opcode'] == expected['opcode'] and observed['trace'][-1]['counted']
 # The same unmodified executable must now pass actual bootstrap services.
 bootstrap_report = output/'bootstrap-qualification.json'
-child = subprocess.run([str(a.host.resolve()),'--qualify-bootstrap',str(elf),str(bootstrap_report)],env=env)
+child = subprocess.run([str(a.host.resolve()),'--qualify-bootstrap',str(elf),str(bootstrap_report),str(spec['expected_bootstrap']['budget'])],env=env)
 bootstrap = json.loads(bootstrap_report.read_text())
 expected_bootstrap = spec['expected_bootstrap']
 assert child.returncode == 2, 'Review changed bootstrap execution outcome'
@@ -71,7 +71,8 @@ for key in ('stop','entry','pc','opcode','instructions','fault_address'):
     assert bootstrap[key] == expected_bootstrap[key], (key,bootstrap[key],expected_bootstrap[key])
 assert bootstrap['execution_profile'] == 'root_bootstrap_hle'
 assert bootstrap['compatibility'] == 'not_established'
-assert bootstrap['syscall']=={'id':122,'name':'sceSifGetReg'}
+assert bootstrap['syscall'] is None and bootstrap['stop']=='instruction_limit'
+assert bootstrap['sif_registers']==expected_bootstrap['sif_registers']
 assert bootstrap['dmac_dispatch']==expected_bootstrap['dmac_dispatch']
 assert bootstrap['sif0_dma']==expected_bootstrap['sif0_dma']
 assert bootstrap['osd_config'] == expected_bootstrap['osd_config']
@@ -87,13 +88,13 @@ assert bootstrap['timers'] == expected_bootstrap['timers']
 assert bootstrap['intc'] == expected_bootstrap['intc']
 assert bootstrap['graphics']['dma_transfers'] == bootstrap['graphics']['pixel_writes'] == 0
 assert len(bootstrap['trace']) == 32 and bootstrap['trace'][-1]['counted']
-assert bootstrap['trace'][-1]['pc'] == expected_bootstrap['pc']
+assert bootstrap['trace'][-1]['pc'] == f"{int(expected_bootstrap['pc'],16)-4:08x}"
 assert bootstrap['syscall_dispatch'] == expected_bootstrap['dispatch']
 assert bootstrap['intc12_dispatch'] == expected_bootstrap['intc12_dispatch']
 assert bootstrap['intc_dispatch'] == expected_bootstrap['intc_dispatch']
 assert bootstrap['semaphores'] == expected_bootstrap['semaphores']
 assert bootstrap['threads'] == expected_bootstrap['threads']
-assert bootstrap['trace'][-1]['fetched'] and bootstrap['cp0']['events']==1
+assert bootstrap['trace'][-1]['fetched'] and bootstrap['cp0']['events']==0
 # Independently reconstruct work RAM from the original ELF's own SDK blobs.
 # This observes guest kCopy output; the script never writes guest RAM or code.
 elf_data = elf.read_bytes()
@@ -108,13 +109,16 @@ def image_bytes(address,count):
 assert image_bytes(int(bootstrap['semaphores']['records'][0]['option'],16),16) == b'KernelTopThread\0'
 nm = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-nm'),'-n',str(elf)],text=True)
 symbols = {parts[2]:int(parts[0],16) for line in nm.splitlines() if len(parts:=line.split())==3}
-assert int(bootstrap['pc'],16) == symbols['sceSifGetReg']+4
+assert int(bootstrap['pc'],16) == symbols['sceSifGetReg']+8
 assert struct.unpack('<2I',image_bytes(symbols['sceSifGetReg'],8)) == (0x2403007a,12)
 assert struct.unpack('<2I',image_bytes(symbols['AddDmacHandler'],8)) == (0x24030012,12)
-assert int(bootstrap['bootstrap']['last_pc'],16)==symbols['_EnableDmac']+4
+assert int(bootstrap['bootstrap']['last_pc'],16)==symbols['sceSifGetReg']+4
 assert struct.unpack('<2I',image_bytes(symbols['_EnableDmac'],8)) == (0x24030016,12)
 assert struct.unpack('<2I',image_bytes(symbols['sceSifSetDChain'],8)) == (0x24030078,12)
-assert bootstrap['gpr'][4]['low']=='ffffffff80000000'
+assert bootstrap['gpr'][4]['low']=='0000000000000004'
+# Original polling branch re-enters SIF_REG_SMFLAG until actual IOP CMDINIT.
+assert struct.unpack('<I',image_bytes(symbols['sceSifInitCmd']+0x194,4))[0]==0x1040fffc
+assert any(t['pc']==f"{symbols['sceSifInitCmd']+0x194:08x}" and t['opcode']=='1040fffc' for t in bootstrap['trace'])
 assert int(bootstrap['dmac_dispatch']['handlers'][0]['address'],16)==symbols['_SifCmdIntHandler']
 assert int(bootstrap['dmac_dispatch']['handlers'][0]['gp'],16)==symbols['_gp']
 assert bootstrap['dmac_dispatch']['handlers'][0]['channel']==5
@@ -166,6 +170,24 @@ later_disassembly += subprocess.check_output([str(objdump),'-d','--start-address
 (output/'alarm-disassembly.txt').write_text(later_disassembly.replace(str(elf),elf.name))
 compiler = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-gcc'),'--version'], text=True).splitlines()[0]
 provenance = {'archive':spec['archive'],'archive_sha256_verified':True,'sources':spec['sources'],'compiler':compiler,'elf_sha256':hashlib.sha256(elf.read_bytes()).hexdigest(),'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','raw_first_missing_service':'SetupThread (60)','bootstrap_check':'expected_later_blocker_reproduced','bootstrap_first_blocker':expected_bootstrap['first_blocker'],'guest_copied_blobs':blobs,'guest_work_hash':f'{work_hash:08x}','timer_profile':'instruction_lab_1_ee_cycle','bootstrap_handled_calls':bootstrap['bootstrap']['handled_calls'],'sdk_source_modified':False,'guest_patch_applied':False,'core_pc_or_opcode_patch_applied':False,'execution_profiles':['raw','root_bootstrap_hle']}
+# Resume the unchanged ELF only after seven original fixture instructions on
+# the real IOP decoder post SMCOM/CMDINIT through their shared physical bus.
+peer_report = output/'sif-peer-qualification.json'
+peer_tool = a.host.resolve().with_name('vitasx2_sif_register_tests')
+peer_run = subprocess.run([str(peer_tool),'--sdk-peer',str(elf),str(peer_report)],env=env,text=True,capture_output=True)
+print(peer_run.stdout,end='')
+assert peer_run.returncode==0, peer_run.stdout+peer_run.stderr
+peer_summary = json.loads(next(line[len('SDK_SIF_PEER '):] for line in peer_run.stdout.splitlines() if line.startswith('SDK_SIF_PEER ')))
+assert peer_summary['iop_instructions']==7 and peer_summary['iop_exceptions']==0
+peer = json.loads(peer_report.read_text())
+for key,value in spec['expected_sif_peer'].items():
+    assert peer[key]==value, ('peer',key,peer[key],value)
+assert int(peer['pc'],16)==symbols['sceSifWriteBackDCache']+0x38
+assert struct.unpack('<I',image_bytes(int(peer['pc'],16),4))[0]==0xbd180000
+assert int(peer['sif_registers']['system'][1],16)==symbols['_sif_cmd_data']
+assert peer['syscall'] is None and peer['graphics']['dma_transfers']==peer['graphics']['pixel_writes']==0
+provenance['sif_registers'] = bootstrap['sif_registers']
+provenance['decoded_iop_register_peer'] = {'summary':peer_summary,'ee_state':spec['expected_sif_peer'],'scope':'original register fixture, no IOP runtime or DMA producer'}
 provenance['dmac_dispatch'] = bootstrap['dmac_dispatch']
 provenance['sif0_dma'] = bootstrap['sif0_dma']
 provenance['bal_checkpoint'] = {'instructions':checkpoint['instructions'],'pc':checkpoint['pc'],'ra':checkpoint['gpr'][31]['low'],'branch':checkpoint['trace'][-2],'delay_slot':checkpoint['trace'][-1]}

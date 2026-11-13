@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert report['schema']==1 and report['compatibility']=='not_established'
         assert report['execution_profile']==('root_bootstrap_hle' if bootstrap else 'raw')
         assert (report['bootstrap'] is not None)==bootstrap
+        assert (report['sif_registers'] is not None)==bootstrap
         assert (report['sif0_dma'] is not None)==bootstrap
         assert (report['dmac_dispatch'] is not None)==bootstrap
         assert (report['osd_config'] is not None)==bootstrap
@@ -260,6 +261,25 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     assert r['stop']=='instruction_limit' and r['dmac_dispatch']['active'] and r['dmac_dispatch']['channel']=='00000002'
     assert not r['intc12_dispatch']['active'] and not r['intc_dispatch']['active']
     assert r['instructions']==len(before_irq) and r['cp0']['events']==0
+    r=run(prefix+load32(4,0x80000000)+load32(5,0x89abcdef)+[0x24030079,12,0x2403007a,12,13],bootstrap=True,expected=0)
+    assert r['sif_registers']['system']==['89abcdef','00000000','00000000'] and r['sif_registers']['reads']==r['sif_registers']['writes']==1
+    assert r['gpr'][2]['low']=='ffffffff89abcdef' and r['sif_registers']['smflag']=='00000000'
+    r=run(prefix+[0x24040004,0x2403007a,12,13],bootstrap=True,expected=0)
+    assert r['gpr'][2]['low']=='0000000000000000' and r['sif_registers']['system']==['00000000']*3 and r['sif_registers']['bound']
+    r=run(prefix+[0x24040001,0x24051234,0x24030079,12]+load32(8,0x1000f200)+[0x8d090000,13],bootstrap=True,expected=0)
+    assert r['sif_registers']['mscom']=='00001234' and r['gpr'][9]['low']=='0000000000001234'
+    r=run(prefix+load32(8,0x1000f200)+load32(9,0x80000000)+[0xad090000,0x24040001,0x2403007a,12,13],bootstrap=True,expected=0)
+    assert r['sif_registers']['mscom']=='80000000' and r['gpr'][2]['low']=='ffffffff80000000'
+    r=run(prefix+[0x24040003,0x24050001,0x24030079,12,0x24050002,12,0x2403007a,12,13],bootstrap=True,expected=0)
+    assert r['sif_registers']['msflag']=='00000003' and r['sif_registers']['smflag']=='00000000' and r['gpr'][2]['low']=='0000000000000003'
+    r=run(prefix+[0x24040002,0x24051234,0x24030079,12,13],bootstrap=True)
+    assert r['syscall']=={'id':121,'name':'sceSifSetReg'} and r['sif_registers']['writes']==0 and r['sif_registers']['smcom']=='00000000'
+    r=run(prefix+load32(4,0x80000003)+[0x2403007a,12,13],bootstrap=True)
+    assert r['syscall']['id']==122 and r['sif_registers']['reads']==0
+    r=run([0x24040004,0x2403007a,12,13])
+    assert r['syscall']['id']==122 and r['sif_registers'] is None
+    r=run([0x24040004,0x2403007a,12,13],bootstrap=True)
+    assert r['syscall']['id']==122 and not r['bootstrap']['root']['active'] and r['sif_registers']['reads']==0
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()

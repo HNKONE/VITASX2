@@ -18,16 +18,16 @@
     "opcode": "0000000c"
   },
   "expected_bootstrap": {
-    "stop": "kernel_syscall",
+    "stop": "instruction_limit",
     "entry": "00100e80",
-    "pc": "001079b4",
+    "pc": "001079b8",
     "opcode": "0000000c",
-    "instructions": 37265,
+    "instructions": 50000,
     "fault_address": "00000000",
-    "handled_calls": 129,
+    "handled_calls": 1545,
     "cache_syncs": 6,
-    "last_service": 22,
-    "last_pc": "00108674",
+    "last_service": 122,
+    "last_pc": "001079b4",
     "root": {
       "active": true,
       "id": 1,
@@ -45,9 +45,9 @@
       "begin": "00128820",
       "end": "01fdf000"
     },
-    "syscall_id": 122,
+    "syscall_id": null,
     "stack_pointer": "0000000001ffecd0",
-    "arg0": "ffffffff80000000",
+    "arg0": "0000000000000004",
     "arg1": "00000000001087e0",
     "dispatch": {
       "updates": 14,
@@ -110,7 +110,7 @@
         }
       ]
     },
-    "syscall_name": "sceSifGetReg",
+    "syscall_name": null,
     "intc12_dispatch": {
       "handler": "80076478",
       "updates": 1,
@@ -120,16 +120,16 @@
       "return_pc": "1fff0010"
     },
     "cp0": {
-      "status": "00000012",
-      "cause": "00000020",
-      "epc": "001079b4",
+      "status": "00000010",
+      "cause": "00000000",
+      "epc": "00000000",
       "bad_vaddr": "00000000",
-      "events": 1,
+      "events": 0,
       "dispatched": false
     },
     "timers": {
       "clock": "instruction_lab_1_ee_cycle",
-      "ee_cycles": 37265,
+      "ee_cycles": 50000,
       "reads": 3,
       "writes": 3,
       "irq_events": 0,
@@ -148,7 +148,7 @@
         },
         {
           "index": 2,
-          "count": 35,
+          "count": 60,
           "mode": "00000382",
           "target": 65535
         },
@@ -367,7 +367,7 @@
       "extended_writes": 0,
       "extended": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     },
-    "first_blocker": "sceSifGetReg (122), SIF_SYSREG_SUBADDR, after DMAC handler/mask setup, before main",
+    "first_blocker": "SIFCMD waits for real IOP CMDINIT in SMFLAG, bounded at 50000 instructions before main",
     "sif0_dma": {
       "profile": "bounded_packet_lab",
       "chcr": "00000184",
@@ -405,6 +405,96 @@
           "gp": "0012a270"
         }
       ]
+    },
+    "sif_registers": {
+      "bound": true,
+      "reads": 1416,
+      "writes": 0,
+      "last_register": "00000004",
+      "system": [
+        "00000000",
+        "00000000",
+        "00000000"
+      ],
+      "mscom": "00000000",
+      "smcom": "00000000",
+      "msflag": "00000000",
+      "smflag": "00000000",
+      "control": "00000000",
+      "iop_request_pending": false
+    },
+    "budget": 50000
+  },
+  "expected_sif_peer": {
+    "stop": "unsupported_instruction",
+    "entry": "001079b8",
+    "pc": "00107a18",
+    "opcode": "bd180000",
+    "instructions": 50104,
+    "attempts": 104,
+    "fault_address": "00000000",
+    "sif_registers": {
+      "bound": true,
+      "reads": 1418,
+      "writes": 2,
+      "last_register": "80000001",
+      "system": [
+        "00018000",
+        "00124f40",
+        "00000000"
+      ],
+      "mscom": "00000000",
+      "smcom": "00018000",
+      "msflag": "00000000",
+      "smflag": "00020000",
+      "control": "00000000",
+      "iop_request_pending": false
+    },
+    "sif0_dma": {
+      "profile": "bounded_packet_lab",
+      "chcr": "00000184",
+      "madr": "00000000",
+      "qwc": 0,
+      "armed": true,
+      "reads": 1,
+      "writes": 1,
+      "starts": 1,
+      "stops": 0,
+      "packets": 0,
+      "tags": 0,
+      "qwords": 0,
+      "dmac_control": "00000000",
+      "dmac_status": "00200000",
+      "native_irq_routed": true
+    },
+    "dmac_dispatch": {
+      "capacity": 32,
+      "updates": 1,
+      "mask_changes": 1,
+      "irqs": 0,
+      "irq_returns": 0,
+      "callback_calls": 0,
+      "callback_returns": 0,
+      "active": false,
+      "channel": "ffffffff",
+      "pending": "00000000",
+      "handlers": [
+        {
+          "id": 1,
+          "channel": 5,
+          "address": "001087e0",
+          "arg": "00125020",
+          "gp": "0012a270"
+        }
+      ]
+    },
+    "cp0": {
+      "status": "00000010",
+      "cause": "00000000",
+      "epc": "00000000",
+      "bad_vaddr": "00000000",
+      "events": 0,
+      "dispatched": false
     }
   }
 }
