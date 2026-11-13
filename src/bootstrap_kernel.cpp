@@ -119,6 +119,13 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     const u32 service=thread_return?35:c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
     if(!thread_return&&service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
+    case 2:{
+        const auto control=c.gs_control();
+        if(!root_.active||interrupt_active_||!control||!control->kernel_crt_enabled()
+            ||!control->set_crt(c.GPR.r[4].UL[0],c.GPR.r[5].UL[0],c.GPR.r[6].UL[0],(osd_config_&8)!=0))return false;
+        returns=false;break; // The SDK declares SetGsCrt void.
+    }
+
     case 112:case 113:case u32(-112):case u32(-113):{
         const auto control=c.gs_control();
         if(!root_.active||!control||!control->kernel_imr_enabled()

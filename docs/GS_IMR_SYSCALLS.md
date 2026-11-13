@@ -90,3 +90,6 @@ all four SDK wrapper encodings, normal/nested/IRQ contexts, native faults,
 GPR/FPU/control preservation, MMIO sharing, resets/reloads, untouched buffers,
 DMA/IRQ isolation and step/fast/timed/split-budget equivalence. Both Release
 and Debug ASan/UBSan also run every pre-existing host and SDK check.
+
+The 0.86.0 KernelCrt extension is described in [GS_CRT.md](GS_CRT.md).
+KernelImr retains the native SetGsCrt stop and all checkpoints above.

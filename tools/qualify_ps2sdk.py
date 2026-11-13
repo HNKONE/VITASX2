@@ -667,3 +667,83 @@ for name,size in [('init_scr',0xc0),('GsPutIMR',0x10),('SetGsCrt',0x10)]:
 provenance['gs_imr_syscalls']={'selection':'explicit KernelImr before guest execution','checkpoints':imr_expected,'kernel_wrappers':stub_evidence,'host_ee_patch':False,'native_gs_events':False,'video_mode_configured':False,'return_abi_reference':'ps2dev/ps2sdk@631461f08e9586d31972b9a88a4b1b11a93e1026 ee/debug/src/screenshot.c restores prev_imr returned by GsPutIMR'}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'gs_imr_check':'old_mask_returned_to_sdk','next_blocker':'SetGsCrt','pc':imr_observed['pc'],'instructions':imr_observed['instructions']},sort_keys=True))
+
+# SetGsCrt is a separate opt-in settled TV-register profile. Verify its
+# original SDK wrapper without linking/patching a different guest executable.
+crt_stub=spec['kernel_crt_stub']
+obj=subprocess.check_output([str(ar),'p',str(kernel_archive),'SetGsCrt.o'])
+assert hashlib.sha256(obj).hexdigest()==crt_stub['object_sha256']
+assert obj[:7]==b'\x7fELF\x01\x01\x01'
+shoff=struct.unpack_from('<I',obj,32)[0]
+shentsize,shnum,shstrndx=struct.unpack_from('<3H',obj,46)
+assert shentsize==40 and shstrndx<shnum
+sections=[struct.unpack_from('<10I',obj,shoff+n*shentsize) for n in range(shnum)]
+names_section=sections[shstrndx];names_data=obj[names_section[4]:names_section[4]+names_section[5]]
+text_section=next(sec for sec in sections if names_data[sec[0]:].split(b'\0',1)[0]==b'.text')
+crt_words=(0x24030002,12,0x03e00008,0)
+assert obj[text_section[4]:text_section[4]+text_section[5]]==struct.pack('<4I',*crt_words)
+crt_object=stub_dir/'SetGsCrt.o';crt_object.write_bytes(obj)
+(output/'kernel-crt-stub.txt').write_text(subprocess.check_output([str(objdump),'-d',str(crt_object)],text=True))
+assert struct.unpack('<4I',image_bytes(symbols['SetGsCrt'],16))==crt_words
+
+crt_report=output/'gs-crt-qualification.json'
+crt_run=subprocess.run([str(fileio_tool),'--sdk-gs-crt',str(elf),str(crt_report)],env=env,text=True,capture_output=True)
+print(crt_run.stdout,end='')
+assert crt_run.returncode==0,crt_run.stdout+crt_run.stderr
+crt_observed=json.loads(crt_report.read_text());crt_expected=spec['expected_gs_crt']
+for key,value in crt_expected.items():
+    if key not in ('before','after','returned'):assert crt_observed[key]==value,('gs_crt',key,crt_observed[key])
+assert crt_observed==json.loads(Path(str(crt_report)+'.after-2.json').read_text())
+zero_crt={'profile':'untimed_tv_pcrtc_lab','configured':False,'interlace':0,'mode':0,'field':0,'component':0,'sets':0,'mmio_writes':0,'registers':['0000000000000000']*6}
+for name in [*[n for n in fio_stages if n!='after-2'],'imr-before','imr-after','imr-return']:
+    old=json.loads(Path(str(imr_report)+'.'+name+'.json').read_text())
+    new=json.loads(Path(str(crt_report)+'.'+name+'.json').read_text())
+    assert new.pop('gs_crt')==zero_crt
+    assert new==old,('crt_pre_call',name)
+crt_before=json.loads(Path(str(crt_report)+'.crt-before.json').read_text())
+crt_after=json.loads(Path(str(crt_report)+'.crt-after.json').read_text())
+crt_return=json.loads(Path(str(crt_report)+'.crt-return.json').read_text())
+for state,count,pc in [(crt_before,crt_expected['before'],symbols['SetGsCrt']+4),(crt_after,crt_expected['after'],symbols['SetGsCrt']+8),(crt_return,crt_expected['returned'],symbols['init_scr']+0xbc)]:
+    assert state['instructions']==count and state['pc']==f'{pc:08x}' and state['stop']=='instruction_limit'
+    assert state['cp0']==before_imr['cp0']
+    assert state['gpr']==imr_observed['gpr']
+    for key in ('graphics','semaphores','sif0_dma','sif1_dma','sif_registers','dmac_dispatch','syscall_dispatch','intc','osd_config'):
+        assert state[key]==imr_observed[key],('crt_boundary_preserved',key)
+assert crt_before['gs_crt']==zero_crt
+assert crt_before['trace']==imr_observed['trace'][:-1]
+assert crt_after['trace']==[{'pc':f"{symbols['SetGsCrt']+4:08x}",'opcode':'0000000c','v1':2,'delay':False,'fetched':True,'counted':True}]
+assert crt_return['trace']==[{'pc':f"{symbols['SetGsCrt']+8:08x}",'opcode':'03e00008','v1':2,'delay':False,'fetched':True,'counted':True},{'pc':f"{symbols['SetGsCrt']+12:08x}",'opcode':'00000000','v1':2,'delay':True,'fetched':True,'counted':True}]
+for state in (crt_after,crt_return,crt_observed):
+    assert state['gs_crt']==crt_expected['gs_crt']
+    assert state['bootstrap']==dict(imr_observed['bootstrap'],handled_calls=imr_observed['bootstrap']['handled_calls']+1,last_service=2,last_pc=f"{symbols['SetGsCrt']+4:08x}")
+    assert state['gs_control']==imr_observed['gs_control'] and state['gs_imr_syscalls']==imr_observed['gs_imr_syscalls']
+# Independently pack published reference fields; this is not a core state dump.
+component=(int(crt_observed['osd_config']['word'],16)>>spec['crt_tv_reference']['osd_video_output_bit'])&1
+smode1=4|(32<<3)|(1<<10)|(2<<13)|(4<<21)|(component<<25)|(1<<30)|(1<<32)|(1<<33)|(1<<34)
+synch1=(254<<43)|(1462<<32)|(124<<22)|(222<<11)|64
+synch2=(1652<<11)|1240
+syncv=(6<<53)|(480<<42)|(6<<32)|(26<<20)|(6<<10)|1
+assert crt_observed['gs_crt']['registers']==[f'{word:016x}' for word in (smode1,1,8,synch1,synch2,syncv)]
+assert crt_observed['cp0']==crt_return['cp0'] and crt_observed['cp0']['events']==0
+for key in ('graphics','semaphores','sif0_dma','sif1_dma','sif_registers','dmac_dispatch','syscall_dispatch','intc','osd_config'):
+    assert crt_observed[key]==imr_observed[key],('crt_preserved',key)
+assert crt_observed['timers']==dict(imr_observed['timers'],ee_cycles=imr_observed['timers']['ee_cycles']+7)
+expected_threads=json.loads(json.dumps(imr_observed['threads']));expected_threads['records'][0]['pc']=f"{int(crt_expected['pc'],16)+4:08x}"
+assert crt_observed['threads']==expected_threads
+assert crt_observed['gpr'][3]['low']=='000000000000ff62'
+assert crt_observed['gpr'][2]['low']==f'{0x37f3fe13<<21:016x}'
+for n in range(32):
+    if n not in (2,3):assert crt_observed['gpr'][n]==crt_return['gpr'][n],('crt_final_gpr',n)
+assert int(crt_expected['pc'],16)==symbols['init_scr']+0xcc
+expected_trace=[]
+for n in range(5):
+    pc=symbols['init_scr']+0xbc+n*4;word=struct.unpack('<I',image_bytes(pc,4))[0]
+    expected_trace.append({'pc':f'{pc:08x}','opcode':f'{word:08x}','v1':2 if n<3 else 0xff62,'delay':False,'fetched':True,'counted':True})
+assert crt_observed['trace']==expected_trace
+crt_disassembly=''
+for name,size in [('init_scr',0xe0),('SetGsCrt',0x10)]:
+    crt_disassembly+=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols[name]),'--stop-address='+hex(symbols[name]+size),str(elf)],text=True)
+(output/'gs-crt-disassembly.txt').write_text(crt_disassembly)
+provenance['gs_crt']={'selection':'explicit KernelCrt before execution','checkpoints':crt_expected,'reference':spec['crt_tv_reference'],'kernel_stub':dict(crt_stub,words=[f'{w:08x}' for w in crt_words]),'host_ee_patch':False,'video_timing_clock':False,'dve_device':False,'display_circuits':False,'settled_pcrtc_registers':True}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'gs_crt_check':'tv_timings_committed_and_sdk_returned','next_blocker':'PMODE MMIO store','pc':crt_observed['pc'],'instructions':crt_observed['instructions']},sort_keys=True))
