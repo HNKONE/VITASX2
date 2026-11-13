@@ -163,6 +163,9 @@ jobs:
             build-host/sdk-qualification/kernel-imr-stubs.txt
             build-host/sdk-qualification/gs-crt-qualification.json*
             build-host/sdk-qualification/gs-crt-disassembly.txt
+            build-host/sdk-qualification/gs-display-qualification.json*
+            build-host/sdk-qualification/gs-display-disassembly.txt
+            build-host/sdk-qualification/gs-display-packet.json
             build-host/sdk-qualification/kernel-crt-stub.txt
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt

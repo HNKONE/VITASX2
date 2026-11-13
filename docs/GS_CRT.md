@@ -106,3 +106,6 @@ MMIO widths/aliases/merge rejection, resets/reloads, untouched rendering/DMA,
 and step/fast/timed/split-budget equivalence. Release and Debug ASan/UBSan
 also run every existing host and SDK check. CI builds/validates a real ARMv7
 VPK; publication remains disabled and no manual Vita test is requested.
+
+The later [0.87.0 KernelDisplay selection](GS_DISPLAY.md) adds a separate
+display bank; KernelCrt alone retains the contract and PMODE stop above.

@@ -6,9 +6,18 @@ int timing_register(u32 address){
     const u32 a=Cpu::canonical_address(address);
     return a>=0x12000010u&&a<=0x12000060u&&!(a&15)?int((a-0x12000010u)/16):-1;
 }
+int display_register(u32 address){
+    switch(Cpu::canonical_address(address)){
+    case 0x12000000:return 0;
+    case 0x12000070:return 1;case 0x12000080:return 2;
+    case 0x12000090:return 3;case 0x120000a0:return 4;
+    case 0x120000e0:return 5;default:return -1;
+    }
+}
 }
 bool GsControl::mapped_register(u32 address,std::size_t bytes) const {
-    return mapped(address,bytes)||(kernel_crt_enabled()&&(bytes==4||bytes==8)&&timing_register(address)>=0);
+    return mapped(address,bytes)||((bytes==4||bytes==8)&&
+        ((kernel_crt_enabled()&&timing_register(address)>=0)||(display_enabled()&&display_register(address)>=0)));
 }
 
 bool GsControl::mapped(u32 address,std::size_t bytes) {
@@ -22,6 +31,12 @@ bool GsControl::read(u32 address,unsigned bytes,u64& value) const {
 }
 bool GsControl::write(u32 address,unsigned bytes,u64 value) {
     if(!mapped_register(address,bytes))return false;
+    const int display=display_register(address);
+    if(display_enabled()&&display>=0){
+        auto& target=display_.registers[unsigned(display)];
+        target=bytes==8?value:(target&0xffffffff00000000ULL)|u32(value);
+        ++display_writes_;return true;
+    }
     const int reg=timing_register(address);
     if(kernel_crt_enabled()&&reg>=0){
         auto& target=crt_.registers[unsigned(reg)];
@@ -29,7 +44,7 @@ bool GsControl::write(u32 address,unsigned bytes,u64 value) {
         crt_.configured=false;++crt_writes_;return true;
     }
     if(Cpu::canonical_address(address)==imr_address)imr_=(u32(value)&0x1f00)|0x6000;
-    else if(value&reset_command){imr_=0x7f00;crt_={};++soft_resets_;}
+    else if(value&reset_command){imr_=0x7f00;crt_={};display_={};++soft_resets_;}
     // CSR commands are never retained. No pending events or queued FIFO work
     // exist in this synchronous profile, so W1C and FLUSH are idempotent.
     ++writes_;return true;
@@ -62,5 +77,6 @@ bool GsControl::set_crt(u32 interlace,u32 mode,u32 field,bool component){
 void GsControl::reset(){
     imr_=0x7f00;writes_=soft_resets_=imr_gets_=imr_puts_=0;
     crt_={};crt_sets_=crt_writes_=0;
+    display_={};display_writes_=0;
 }
 } // namespace vitasx2
