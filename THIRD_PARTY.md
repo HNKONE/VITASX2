@@ -627,3 +627,13 @@ policy is retained; full GS page-buffer hazards,mixed formats and shared/
 swizzled VRAM remain excluded. No upstream memory/SIMD routine is imported.
 Existing licenses are unchanged;incoming0.60.0 attachments are summarized,
 not redistributed.
+
+
+## Coherent EE cache hit profile in 0.77.0
+
+The separately written decoder selects DHWBIN/DHIN/DHWOIN operation IDs
+from PCSX2 `pcsx2/Cache.cpp`, revision
+`d983b2b0665c40acb0455433eb656eebcb9efaf2`. It copies no upstream function
+and adds no cache arrays. With no resident or dirty lines, these operations
+preserve the existing coherent RAM shared by CPU fetch/data and DMA.
+Tag/data/index operations remain unsupported. See `docs/EE_CACHE_HIT.md`.

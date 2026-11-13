@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.77.0 development — 2026-11-13 (no VPK candidate)
+
+- Decode EE data-cache hit DHWBIN/DHIN/DHWOIN in the existing coherent memory
+  profile; preserve data and avoid MMIO transactions. Other CACHE modes stop.
+- Require 13 cache groups covering register lanes, operands, delay slots,
+  guest-modified code, GIF DMA visibility and timed/untimed budget equivalence.
+- Preserve the unchanged SDK CACHE checkpoint, then require its actual later
+  stop at sceSifSetDma (119), PC 00108e64, after 50122 instructions.
+  SIF DMA, IOP runtime and main remain unimplemented/unreached.
+- Upload both peer qualification reports and include CACHE evidence in CI
+  provenance. Keep manual Vita candidate publication disabled.
+
 ## 0.68.0 development — 2026-11-12 (no VPK candidate)
 
 - Add separate SetSyscall ID300 registration and selected INTC12 HLE entry,

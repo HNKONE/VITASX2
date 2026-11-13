@@ -426,9 +426,85 @@
     "budget": 50000
   },
   "expected_sif_peer": {
-    "stop": "unsupported_instruction",
+    "stop": "kernel_syscall",
+    "entry": "00107a1c",
+    "pc": "00108e64",
+    "opcode": "0000000c",
+    "instructions": 50122,
+    "attempts": 18,
+    "fault_address": "00000000",
+    "sif_registers": {
+      "bound": true,
+      "reads": 1418,
+      "writes": 2,
+      "last_register": "80000001",
+      "system": [
+        "00018000",
+        "00124f40",
+        "00000000"
+      ],
+      "mscom": "00000000",
+      "smcom": "00018000",
+      "msflag": "00000000",
+      "smflag": "00020000",
+      "control": "00000000",
+      "iop_request_pending": false
+    },
+    "sif0_dma": {
+      "profile": "bounded_packet_lab",
+      "chcr": "00000184",
+      "madr": "00000000",
+      "qwc": 0,
+      "armed": true,
+      "reads": 1,
+      "writes": 1,
+      "starts": 1,
+      "stops": 0,
+      "packets": 0,
+      "tags": 0,
+      "qwords": 0,
+      "dmac_control": "00000000",
+      "dmac_status": "00200000",
+      "native_irq_routed": true
+    },
+    "dmac_dispatch": {
+      "capacity": 32,
+      "updates": 1,
+      "mask_changes": 1,
+      "irqs": 0,
+      "irq_returns": 0,
+      "callback_calls": 0,
+      "callback_returns": 0,
+      "active": false,
+      "channel": "ffffffff",
+      "pending": "00000000",
+      "handlers": [
+        {
+          "id": 1,
+          "channel": 5,
+          "address": "001087e0",
+          "arg": "00125020",
+          "gp": "0012a270"
+        }
+      ]
+    },
+    "cp0": {
+      "status": "00000012",
+      "cause": "00000020",
+      "epc": "00108e64",
+      "bad_vaddr": "00000000",
+      "events": 1,
+      "dispatched": false
+    },
+    "syscall": {
+      "id": 119,
+      "name": "sceSifSetDma"
+    }
+  },
+  "expected_cache_hit": {
+    "stop": "instruction_limit",
     "entry": "001079b8",
-    "pc": "00107a18",
+    "pc": "00107a1c",
     "opcode": "bd180000",
     "instructions": 50104,
     "attempts": 104,
