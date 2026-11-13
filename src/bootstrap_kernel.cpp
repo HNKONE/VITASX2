@@ -49,10 +49,12 @@ bool BootstrapKernel::leave(Cpu& c,bool delay){
     restore(f,c);c.GPR.r[2].UD[0]=result;
     frames_[--depth_]={};++returns_;return true;
 }
-bool BootstrapKernel::interrupt(Cpu& c){
+bool BootstrapKernel::interrupt(Cpu& c,u32 lines){
     // Selected single-source HLE ABI: mixed/unknown lines retain native traps.
     if(c.stop!=Stop::Running||!root_.active||interrupt_active_||c.exception_mode!=ExceptionMode::Stop
-        ||(c.cp0.status&0x10407u)!=0x10401u)return false;
+        ||(c.cp0.status&0x10007u)!=0x10001u)return false;
+    if(lines==0x800u&&(c.cp0.status&0x800u))return interrupt_dmac(c,c.dmac_pending());
+    if(lines!=0x400u||!(c.cp0.status&0x400u))return false;
     const u32 pending=c.intc_status_&c.intc_mask_;
     if(pending!=(1u<<12))return interrupt_list(c,pending);
     if(!intc12_handler_||!callback_address(intc12_handler_))return false;
@@ -68,12 +70,16 @@ bool BootstrapKernel::interrupt(Cpu& c){
 bool BootstrapKernel::leave_interrupt(Cpu& c,bool delay){
     if(delay||c.exception_mode!=ExceptionMode::Stop||!interrupt_active_||depth_!=interrupt_depth_
         ||c.exception_count!=interrupt_frame_.exceptions)return false;
-    if(interrupt_general_){
+    if(interrupt_dmac_){
+        ++dmac_callback_returns_;
+        if(s32(c.GPR.r[2].UL[0])>=0&&next_dmac_callback(c))return true;
+        ++dmac_returns_;pending_dmac_={};pending_dmac_size_=pending_dmac_next_=0;
+    }else if(interrupt_general_){
         ++list_callback_returns_;
         if(s32(c.GPR.r[2].UL[0])>=0&&next_intc_callback(c))return true;
         ++list_returns_;pending_handlers_={};pending_size_=pending_next_=0;
     }else ++interrupt_returns_;
-    restore(interrupt_frame_,c);interrupt_frame_={};interrupt_active_=false;interrupt_general_=false;return true;
+    restore(interrupt_frame_,c);interrupt_frame_={};interrupt_active_=false;interrupt_general_=interrupt_dmac_=false;return true;
 }
 bool BootstrapKernel::set_arguments(const std::vector<std::string>& args,std::string& error){
     error.clear();if(root_.active){error="Arguments are fixed after SetupThread";return false;}
@@ -105,6 +111,9 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     const u32 service=thread_return?35:c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
     if(!thread_return&&service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
+    case 18:case 19:case 22:case 23:case u32(-28):case u32(-29):
+        if(!dmac_call(c,service,result))return false;
+        break;
     case 120:case u32(-120):
         if(!root_.active||(interrupt_active_&&service==120)||!c.sif0_dma()
             ||!c.write(Sif0Dma::chcr_address,4,0x184))return false;

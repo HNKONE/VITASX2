@@ -53,7 +53,7 @@ for key in ('stop','entry','pc','instructions','opcode'):
 assert observed['syscall'] == {'id': expected['syscall_id'], 'name':'SetupThread'}
 assert observed['compatibility'] == 'not_established'
 assert observed['execution_profile'] == 'raw' and observed['bootstrap'] is None and observed['timers'] is None
-assert observed['osd_config'] is None and observed['sif0_dma'] is None
+assert observed['osd_config'] is None and observed['sif0_dma'] is None and observed['dmac_dispatch'] is None
 assert observed['syscall_dispatch'] is None and observed['intc12_dispatch'] is None and observed['intc_dispatch'] is None and observed['semaphores'] is None and observed['threads'] is None
 assert observed['cp0']['cause'] == '00000020' and observed['cp0']['epc'] == expected['pc']
 assert observed['cp0']['events'] == 1 and observed['cp0']['dispatched'] is False
@@ -71,7 +71,8 @@ for key in ('stop','entry','pc','opcode','instructions','fault_address'):
     assert bootstrap[key] == expected_bootstrap[key], (key,bootstrap[key],expected_bootstrap[key])
 assert bootstrap['execution_profile'] == 'root_bootstrap_hle'
 assert bootstrap['compatibility'] == 'not_established'
-assert bootstrap['syscall']=={'id':18,'name':'AddDmacHandler'}
+assert bootstrap['syscall']=={'id':122,'name':'sceSifGetReg'}
+assert bootstrap['dmac_dispatch']==expected_bootstrap['dmac_dispatch']
 assert bootstrap['sif0_dma']==expected_bootstrap['sif0_dma']
 assert bootstrap['osd_config'] == expected_bootstrap['osd_config']
 assert bootstrap['cp0'] == expected_bootstrap['cp0']
@@ -107,12 +108,17 @@ def image_bytes(address,count):
 assert image_bytes(int(bootstrap['semaphores']['records'][0]['option'],16),16) == b'KernelTopThread\0'
 nm = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-nm'),'-n',str(elf)],text=True)
 symbols = {parts[2]:int(parts[0],16) for line in nm.splitlines() if len(parts:=line.split())==3}
-assert int(bootstrap['pc'],16) == symbols['AddDmacHandler']+4
+assert int(bootstrap['pc'],16) == symbols['sceSifGetReg']+4
+assert struct.unpack('<2I',image_bytes(symbols['sceSifGetReg'],8)) == (0x2403007a,12)
 assert struct.unpack('<2I',image_bytes(symbols['AddDmacHandler'],8)) == (0x24030012,12)
-assert int(bootstrap['bootstrap']['last_pc'],16)==symbols['sceSifSetDChain']+4
+assert int(bootstrap['bootstrap']['last_pc'],16)==symbols['_EnableDmac']+4
+assert struct.unpack('<2I',image_bytes(symbols['_EnableDmac'],8)) == (0x24030016,12)
 assert struct.unpack('<2I',image_bytes(symbols['sceSifSetDChain'],8)) == (0x24030078,12)
-assert bootstrap['gpr'][4]['low']=='0000000000000005'
-assert int(bootstrap['gpr'][5]['low'],16)==symbols['_SifCmdIntHandler']
+assert bootstrap['gpr'][4]['low']=='ffffffff80000000'
+assert int(bootstrap['dmac_dispatch']['handlers'][0]['address'],16)==symbols['_SifCmdIntHandler']
+assert int(bootstrap['dmac_dispatch']['handlers'][0]['gp'],16)==symbols['_gp']
+assert bootstrap['dmac_dispatch']['handlers'][0]['channel']==5
+assert int(bootstrap['dmac_dispatch']['handlers'][0]['arg'],16)==symbols['sys_cmd_handlers']
 assert struct.unpack('<I',image_bytes(symbols['_init']+8,4))[0] == 0x04110001
 # Decode the original LUI/ORI/LW sequence that now reads the idle SIF0 channel.
 assert struct.unpack('<3I',image_bytes(symbols['sceSifInitCmd']+0x134,12)) == (0x3c021000,0x3442c000,0x8c420000)
@@ -160,6 +166,7 @@ later_disassembly += subprocess.check_output([str(objdump),'-d','--start-address
 (output/'alarm-disassembly.txt').write_text(later_disassembly.replace(str(elf),elf.name))
 compiler = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-gcc'),'--version'], text=True).splitlines()[0]
 provenance = {'archive':spec['archive'],'archive_sha256_verified':True,'sources':spec['sources'],'compiler':compiler,'elf_sha256':hashlib.sha256(elf.read_bytes()).hexdigest(),'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','raw_first_missing_service':'SetupThread (60)','bootstrap_check':'expected_later_blocker_reproduced','bootstrap_first_blocker':expected_bootstrap['first_blocker'],'guest_copied_blobs':blobs,'guest_work_hash':f'{work_hash:08x}','timer_profile':'instruction_lab_1_ee_cycle','bootstrap_handled_calls':bootstrap['bootstrap']['handled_calls'],'sdk_source_modified':False,'guest_patch_applied':False,'core_pc_or_opcode_patch_applied':False,'execution_profiles':['raw','root_bootstrap_hle']}
+provenance['dmac_dispatch'] = bootstrap['dmac_dispatch']
 provenance['sif0_dma'] = bootstrap['sif0_dma']
 provenance['bal_checkpoint'] = {'instructions':checkpoint['instructions'],'pc':checkpoint['pc'],'ra':checkpoint['gpr'][31]['low'],'branch':checkpoint['trace'][-2],'delay_slot':checkpoint['trace'][-1]}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')

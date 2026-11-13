@@ -80,6 +80,11 @@ const char* stop_name(Stop reason) {
 
 Cpu::Cpu() : ram_(new (std::nothrow) u8[ram_size]) { reset(); }
 
+void Cpu::attach_gif_dma(const std::shared_ptr<GifDma>& device){
+    gif_dma_=device;dmac_poll_=device&&device->dmac()->has_sif0();
+}
+u32 Cpu::dmac_pending() const {return dmac_poll_&&gif_dma_?gif_dma_->dmac()->pending():0;}
+
 void Cpu::reset(u32 entry) {
     bootstrap_.reset();
     timers_.reset();
@@ -637,15 +642,17 @@ bool Cpu::instruction_word(u32 address,u32& value) const {
 }
 
 // Instruction-boundary lab profile, without the upstream cycle/event scheduler.
-// Public step() retains live Status checks; run() bypasses this wrapper while
-// the raw line is clear, and stores yield when they can activate that line.
-[[gnu::noinline, gnu::cold]] bool Cpu::take_intc_interrupt() {
-    if ((cp0.status & 0x10401u) != 0x10401u || (cp0.status & (status_exl | status_erl))) return false;
-    if(bootstrap_&&bootstrap_->interrupt(*this))return true;
+// Live Status and extended DMAC pending state are checked at boundaries.
+// The legacy raw loop retains its cached INTC fast path; extended controllers
+// always use step(), including when no instruction-clock device is attached.
+[[gnu::noinline, gnu::cold]] bool Cpu::take_interrupt() {
+    const u32 lines=(intc_active_?0x400u:0u)|(dmac_pending()?0x800u:0u);
+    if ((cp0.status & 0x10007u) != 0x10001u || !(cp0.status&lines)) return false;
+    if(bootstrap_&&bootstrap_->interrupt(*this,lines))return true;
     const u32 at = pc;
     ++exception_count;
     exception.valid = true;
-    exception.cause = 0x400u | (delay_slot ? 0x80000000u : 0);
+    exception.cause = lines | (delay_slot ? 0x80000000u : 0);
     exception.epc = delay_slot ? at - 4 : at;
     exception.bad_vaddr = 0;
     exception.vector = cp0.status & status_bev ? 0xbfc00400u : 0x80000200u;
@@ -665,7 +672,7 @@ bool Cpu::instruction_word(u32 address,u32& value) const {
 
 bool Cpu::step() {
     if (stop != Stop::Running) return false;
-    if (intc_active_ && take_intc_interrupt()) return stop == Stop::Running;
+    if ((intc_active_ || dmac_pending()) && take_interrupt()) return stop == Stop::Running;
     const u64 before=instructions;
     execute_instruction();
     if(timers_&&instructions!=before){
@@ -867,7 +874,7 @@ bool Cpu::step() {
 Stop Cpu::run(u64 budget) {
     if (stop == Stop::Budget) stop = Stop::Running;
     while (budget && stop == Stop::Running) {
-        if (timers_ || intc_active_ || bootstrap_) {
+        if (timers_ || intc_active_ || bootstrap_ || dmac_poll_) {
             step();
             --budget;
         } else {
