@@ -1,6 +1,6 @@
 {
-  "version": "0.83.0",
-  "branch": "codex/empty-rom-fileio-0.83.0",
+  "version": "0.84.0",
+  "branch": "codex/gs-csr-0.84.0",
   "publish": false,
-  "milestone": "Development: decoded empty-rom0 FileIO endpoint binds and handles OPEN/small READ/CLOSE; unchanged SDK reaches GS CSR reset"
+  "milestone": "Development: opt-in GS CSR/IMR initialization; unchanged SDK executes RESET delay-slot store and stops at native GsPutIMR syscall"
 }

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.84.0 development — GS CSR/IMR initialization
+
+- Add an explicit untimed CSR/IMR bank with aligned 32/64-bit base-register
+  accesses and KSEG aliases. CSR commands self-clear; IMR retains bits 8..12
+  and forces bits 13/14. IMR MMIO reads mirror CSR, following PCSX2.
+- Separate full lab reset from GS soft reset. Discard parser/render state
+  while preserving color/depth/texture words and cumulative observations.
+  CSR reset does not reset DMA, RAM or kernel state.
+- Preserve raw profiles. The unchanged pinned SDK executes CSR RESET in its
+  JAL delay slot and stops at native GsPutIMR syscall 113, PC 001058d4 after
+  64211 instructions. No syscall result, video mode or IRQ is fabricated.
+- Require gs_control in automatic checks. Add an SDK selection with all
+  pre-reset checkpoints compared to FileIO, plus symbol/disassembly-backed
+  assertions at the new blocker. Keep milestone publication disabled.
+
+
 ## 0.83.0 development — 2026-11-13 (no VPK candidate)
 
 - Promote the original decoded IOP peer into the core with explicit Command,

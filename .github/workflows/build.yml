@@ -156,6 +156,8 @@ jobs:
             build-host/sdk-qualification/fileio-qualification.json.delivered-2.json
             build-host/sdk-qualification/fileio-qualification.json.returned-2.json
             build-host/sdk-qualification/fileio-rom-disassembly.txt
+            build-host/sdk-qualification/gs-control-qualification.json*
+            build-host/sdk-qualification/gs-control-disassembly.txt
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt
             build-host/sdk-qualification/alarm-disassembly.txt

@@ -13,6 +13,8 @@ public:
     GifGs(){reset();}
     static bool port(u32 address);
     void reset();
+    // CSR lab reset: discard parser/render state, preserve targets and counters.
+    void soft_reset();
     // Each rejected quadword leaves stream, registers and pixels unchanged.
     bool push(u64 low,u64 high);
     const std::array<u32,width*height>& pixels() const {return pixels_;}

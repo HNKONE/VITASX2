@@ -26,21 +26,26 @@ bool GifGs::port(u32 address) {
     return address==fifo;
 }
 void GifGs::reset() {
-    pixels_.fill(0xff000000);depth_.fill(0);texture_.fill(0);regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
+    pixels_.fill(0xff000000);depth_.fill(0);texture_.fill(0);
+    image_qwords_=uploaded_pixels_=texture_uploads_=texture_samples_=0;
+    texture_copies_=copied_texels_=depth_writes_=0;
+    ad_writes_=pre_updates_=reglist_writes_=0;
+    qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=skipped_primitives_=blended_pixels_=0;
+    soft_reset();
+}
+void GifGs::soft_reset() {
+    regs_.fill(0);regs_[1]=0xff000000;regs_[0x4c]=0x10000;
     regs_[6]=texture_config|(u64(1)<<34);regs_[8]=5; // Fixed 64x64 nearest/clamped DECAL slot.
     upload_x_=upload_y_=upload_width_=upload_total_=upload_done_=0;upload_active_=false;
-    upload_partial_bytes_=upload_partial_rgb_=0;
-    image_qwords_=uploaded_pixels_=texture_uploads_=texture_samples_=0;first_u_=first_v_=second_u_=second_v_=0;
-    texture_copies_=copied_texels_=0;
+    upload_partial_bytes_=upload_partial_rgb_=0;first_u_=first_v_=second_u_=second_v_=0;
     regs_[0x4e]=(u64(1)<<32)|2; // Fixed lab ZBP=2, PSMZ32, writes masked.
     regs_[0x40]=(u64(63)<<16)|(u64(63)<<48);
     regs_[0x42]=0x44;regs_[0x46]=1; // Lab reset: source-alpha over, clamp RGB.
     remaining_=pending_=0;eop_=open_=false;first_x_=first_y_=second_x_=second_y_=0;
-    first_color_=second_color_=first_z_=second_z_=0;depth_writes_=0;
+    first_color_=second_color_=first_z_=second_z_=0;
     first_fog_=second_fog_=0;
     regs_[0x1a]=1; // PRIM supplies attributes until PRMODECONT.AC is cleared.
-    nreg_=reg_index_=format_=0;descriptors_=0;ad_writes_=pre_updates_=reglist_writes_=0;
-    qwords_=tags_=packets_=writes_=vertices_=primitives_=pixel_writes_=skipped_primitives_=blended_pixels_=0;
+    nreg_=reg_index_=format_=0;descriptors_=0;
 }
 bool GifGs::push(u64 low,u64 high) {
     if(!remaining_) {

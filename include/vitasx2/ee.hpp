@@ -13,6 +13,7 @@ class BootstrapKernel;
 class EeTimers;
 class GifGs;
 class GifDma;
+class GsControl;
 using u8 = std::uint8_t;
 using u16 = std::uint16_t;
 using u32 = std::uint32_t;
@@ -120,6 +121,9 @@ public:
     // Opt-in instruction-clock lab device; reset detaches the process clock.
     void attach_timers(const std::shared_ptr<EeTimers>& timers){timers_=timers;}
     std::shared_ptr<EeTimers> timers() const {return timers_;}
+    // Opt-in untimed GS control bank; CPU reset detaches it.
+    void attach_gs_control(const std::shared_ptr<GsControl>& device){gs_control_=device;}
+    std::shared_ptr<GsControl> gs_control() const {return gs_control_;}
     bool step();
     Stop run(u64 budget);
 
@@ -179,5 +183,6 @@ private:
     std::shared_ptr<BootstrapKernel> bootstrap_; // Opt-in process state; reset detaches.
     std::shared_ptr<EeTimers> timers_;
     std::shared_ptr<Sif1Dma> sif1_dma_;
+    std::shared_ptr<GsControl> gs_control_;
 };
 } // namespace vitasx2
