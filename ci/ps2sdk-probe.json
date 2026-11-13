@@ -1363,5 +1363,23 @@
     "opcode": "fe021000",
     "fault_address": "12001000",
     "instructions": 64209
+  },
+  "expected_gs_control": {
+    "stop": "kernel_syscall",
+    "pc": "001058d4",
+    "opcode": "0000000c",
+    "fault_address": "00000000",
+    "instructions": 64211,
+    "syscall": {
+      "id": 113,
+      "name": "GsPutIMR"
+    },
+    "gs_control": {
+      "profile": "untimed_csr_imr_lab",
+      "csr": "551b4000",
+      "imr": "00007f00",
+      "writes": 1,
+      "soft_resets": 1
+    }
   }
 }

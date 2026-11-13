@@ -7,6 +7,7 @@
 #include "vitasx2/sif0_dma.hpp"
 #include "vitasx2/gif.hpp"
 #include "vitasx2/gif_dma.hpp"
+#include "vitasx2/gs_control.hpp"
 
 #include <cstring>
 #include <new>
@@ -90,6 +91,7 @@ void Cpu::reset(u32 entry) {
     timers_.reset();
     sif0_dma_.reset();
     sif1_dma_.reset();
+    gs_control_.reset();
     std::memset(&GPR, 0, sizeof(GPR));
     std::memset(&HI, 0, sizeof(HI));
     std::memset(&LO, 0, sizeof(LO));
@@ -136,6 +138,7 @@ bool Cpu::mapped(u32 address, std::size_t count) const {
         || (sif_ && SifRegisters::ee_mapped(address,count))
         || (sif0_dma_ && Sif0Dma::mapped(address,count))
         || (gif_dma_ && gif_dma_->mapped_register(address,count))
+        || (gs_control_ && GsControl::mapped(address,count))
         || (timers_ && EeTimers::mapped(address,count))
         || (bootstrap_ && bootstrap_->gate(address,count));
 }
@@ -147,6 +150,7 @@ bool Cpu::writable_mapped(u32 address, std::size_t count) const {
         || (sif0_dma_ && Sif0Dma::mapped(address,count))
         || (gif_ && count==16 && GifGs::port(address))
         || (gif_dma_ && gif_dma_->mapped_register(address,count))
+        || (gs_control_ && GsControl::mapped(address,count))
         || (timers_ && EeTimers::mapped(address,count));
 }
 
@@ -213,6 +217,7 @@ bool Cpu::read(u32 address, unsigned bytes, u64& value) const {
     const u8* ptr = memory(address, bytes);
     if(!ptr&&bootstrap_)ptr=bootstrap_->gate(address,bytes);
     if (!ptr) {
+        if (gs_control_ && gs_control_->read(address,bytes,value)) return true;
         int reg;unsigned shift;
         if (!intc_access(address, bytes, reg, shift)) {
             u32 word;
@@ -233,6 +238,11 @@ bool Cpu::write(u32 address, unsigned bytes, u64 value) {
     if (bytes == 0 || bytes > 8) return false;
     u8* ptr = memory(address, bytes);
     if (!ptr) {
+        if (gs_control_ && gs_control_->write(address,bytes,value)) {
+            if (gif_ && canonical_address(address)==GsControl::csr_address
+                && (value & GsControl::reset_command)) gif_->soft_reset();
+            return true;
+        }
         int reg;unsigned shift;
         if (!intc_access(address, bytes, reg, shift))return (sif_ && sif_->write_ee(address,bytes,u32(value)))
             || (sif0_dma_ && sif0_dma_->write(address,bytes,u32(value),*this))
@@ -556,7 +566,8 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
         if (intc_register(aligned) >= 0 || (sif_ && SifRegisters::ee_mapped(aligned,4))
             || (sif0_dma_ && Sif0Dma::mapped(aligned,4))
             || (gif_dma_ && gif_dma_->mapped_register(aligned,4))
-            || (timers_ && EeTimers::mapped(aligned,4))) {
+            || (timers_ && EeTimers::mapped(aligned,4))
+            || (gs_control_ && GsControl::mapped(aligned,4))) {
             fail(Stop::AddressError, at, address); return false;
         }
         u64 memory;

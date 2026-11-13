@@ -3,6 +3,7 @@
 #include "vitasx2/iop_rpc_peer.hpp"
 #include "vitasx2/sif.hpp"
 #include "vitasx2/qualification.hpp"
+#include "vitasx2/gs_control.hpp"
 #include <cstdio>
 #include <cstring>
 using namespace vitasx2;
@@ -66,9 +67,11 @@ int unit(){
     check("A running peer cannot be reinstalled over live state",fresh()&&!iop_rpc::install(i,iop_rpc::Mode::EmptyRomFileIo));
     std::printf("IOP FILEIO SELFTEST %u/%u %s\n",passed,total,passed==total?"PASS":"FAIL");return passed==total?0:1;
 }
-int sdk(const char* file,const char* output){
+int sdk(const char* file,const char* output,bool gs_control=false){
     Cpu c;GraphicsElfSession s(c);std::string error;
-    if(!s.load_file(file,ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry)||c.run(50000)!=Stop::Budget)return 2;
+    if(!s.load_file(file,ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry))return 2;
+    if(gs_control)c.attach_gs_control(std::make_shared<GsControl>());
+    if(c.run(50000)!=Stop::Budget)return 2;
     IopCpu i;i.attach_sif(c.sif());i.attach_sif1_dma(c.sif1_dma());
     if(!iop_rpc::install(i,iop_rpc::Mode::EmptyRomFileIo)||!iop_rpc::resume(i))return 2;
     auto q=qualify_elf(c,10122);
@@ -116,10 +119,14 @@ int sdk(const char* file,const char* output){
         q=qualify_elf(c,50000);
         const std::string suffix=".after-"+std::to_string(call)+".json";if(!report(suffix.c_str()))return 2;
     }
-    if(c.stop!=Stop::AddressError||c.fault_pc!=0x100fe0||c.code!=0xfe021000||c.fault_address!=0x12001000||!q.count||!q.trace[q.count-1].delay||c.instructions!=64209||c.exception_count||c.sif1_dma()->queued()||s.kernel()->dmac_returns()!=5||word(c,0x125284)!=1)return 1;
+    if(!gs_control&&(c.stop!=Stop::AddressError||c.fault_pc!=0x100fe0||c.code!=0xfe021000||c.fault_address!=0x12001000||!q.count||!q.trace[q.count-1].delay||c.instructions!=64209||c.exception_count||c.sif1_dma()->queued()||s.kernel()->dmac_returns()!=5||word(c,0x125284)!=1))return 1;
+    if(gs_control&&(c.stop!=Stop::Exception||c.fault_pc!=0x1058d4||c.code!=12||c.GPR.r[3].UL[0]!=113
+        ||c.instructions!=64211||c.exception_count!=1||c.cp0.cause!=0x20||c.cp0.epc!=0x1058d4
+        ||c.gs_control()->writes()!=1||c.gs_control()->soft_resets()!=1||c.gs_control()->imr()!=0x7f00
+        ||c.sif1_dma()->queued()||s.kernel()->dmac_returns()!=5||word(c,0x125284)!=1))return 1;
     std::printf("SDK_FILEIO_RESULT {\"stop\":\"%s\",\"pc\":\"%08x\",\"instructions\":%llu,\"fault_address\":\"%08x\",\"irqs\":%llu,\"returns\":%llu,\"wakes\":%llu}\n",qualification_stop(c),c.fault_pc,(unsigned long long)c.instructions,c.fault_address,(unsigned long long)s.kernel()->dmac_interrupts(),(unsigned long long)s.kernel()->dmac_returns(),(unsigned long long)s.kernel()->thread_wakes());
     if(!report(""))return 2;
     return 0;
 }
 }
-int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-fileio"))return sdk(argv[2],argv[3]);if(argc==1)return unit();return 2;}
+int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-fileio"))return sdk(argv[2],argv[3]);if(argc==4&&!std::strcmp(argv[1],"--sdk-gs-control"))return sdk(argv[2],argv[3],true);if(argc==1)return unit();return 2;}

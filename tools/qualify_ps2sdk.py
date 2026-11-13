@@ -538,3 +538,45 @@ provenance['bal_checkpoint'] = {'instructions':checkpoint['instructions'],'pc':c
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'baseline_check':'expected_blocker_reproduced','emulation_status':'blocked','service':'SetupThread','id':60,'pc':observed['pc'],'instructions':observed['instructions']},sort_keys=True))
 print(json.dumps({'bootstrap_check':'expected_later_blocker_reproduced','emulation_status':'blocked','pc':bootstrap['pc'],'fault_address':bootstrap['fault_address'],'instructions':bootstrap['instructions'],'handled_calls':bootstrap['bootstrap']['handled_calls']},sort_keys=True))
+
+# Select CSR/IMR before guest execution. Keep the original FileIO stop above.
+gs_report=output/'gs-control-qualification.json'
+gs_run=subprocess.run([str(fileio_tool),'--sdk-gs-control',str(elf),str(gs_report)],env=env,text=True,capture_output=True)
+print(gs_run.stdout,end='')
+assert gs_run.returncode==0, gs_run.stdout+gs_run.stderr
+gs_observed=json.loads(gs_report.read_text())
+for key,value in spec['expected_gs_control'].items():
+    assert gs_observed[key]==value, ('gs_control',key,gs_observed[key])
+assert gs_observed['entry']==final_fileio['entry'] and gs_observed['execution_profile']=='kernel_entry_hle'
+assert gs_observed['compatibility']=='not_established'
+for name,previous in fio_stages.items():
+    current=json.loads(Path(str(gs_report)+'.'+name+'.json').read_text())
+    bank=current.pop('gs_control')
+    if name!='after-2':
+        assert current==previous, ('gs_pre_reset',name)
+        assert bank==dict(spec['expected_gs_control']['gs_control'],writes=0,soft_resets=0)
+assert gs_observed==json.loads(Path(str(gs_report)+'.after-2.json').read_text())
+assert gs_observed['trace'][:-2]==final_fileio['trace'][2:]
+assert gs_observed['trace'][-2:]==[
+    {'pc':f"{symbols['GsPutIMR']:08x}",'opcode':'24030071','v1':0xffffffff,'delay':False,'fetched':True,'counted':True},
+    {'pc':f"{symbols['GsPutIMR']+4:08x}",'opcode':'0000000c','v1':113,'delay':False,'fetched':True,'counted':True}]
+assert struct.unpack('<2I',image_bytes(symbols['GsPutIMR'],8))==(0x24030071,12)
+assert gs_observed['gpr'][3]['low']=='0000000000000071'
+assert gs_observed['gpr'][4]['low']=='000000000000ff00'
+assert gs_observed['gpr'][31]['low']==f"{symbols['init_scr']+0xac:016x}"
+for n in range(32):
+    if n!=3:assert gs_observed['gpr'][n]==final_fileio['gpr'][n], ('gs_gpr',n)
+assert gs_observed['cp0']==dict(final_fileio['cp0'],status='00030c13',cause='00000020',epc=gs_observed['pc'],events=1)
+assert gs_observed['timers']==dict(final_fileio['timers'],ee_cycles=final_fileio['timers']['ee_cycles']+2)
+expected_threads=json.loads(json.dumps(final_fileio['threads']))
+expected_threads['records'][0]['pc']=f"{symbols['GsPutIMR']+8:08x}"
+assert gs_observed['threads']==expected_threads
+for key in ('graphics','semaphores','bootstrap','sif0_dma','sif1_dma','sif_registers','dmac_dispatch','syscall_dispatch','intc'):
+    assert gs_observed[key]==final_fileio[key], ('gs_preserved',key)
+gs_disassembly=''
+for name,size in [('init_scr',0xc0),('GsPutIMR',0x10)]:
+    gs_disassembly+=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols[name]),'--stop-address='+hex(symbols[name]+size),str(elf)],text=True)
+(output/'gs-control-disassembly.txt').write_text(gs_disassembly)
+provenance['gs_control']={'selection':'explicit before guest execution','checkpoints':spec['expected_gs_control'],'graphics_output':False,'native_gs_events':False,'gs_kernel_syscalls':False,'host_ee_patch':False}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'gs_control_check':'csr_reset_executed','next_blocker':'GsPutIMR','pc':gs_observed['pc'],'instructions':gs_observed['instructions']},sort_keys=True))
