@@ -1425,5 +1425,46 @@
       "service": -113,
       "object_sha256": "bb3fafe3cf525e4ce01655047c66c5d51691d8e9f44e0652797b1d8521c7c1ff"
     }
+  },
+  "expected_gs_crt": {
+    "stop": "address_or_device_access",
+    "pc": "00101004",
+    "opcode": "fe030000",
+    "fault_address": "12000000",
+    "instructions": 64226,
+    "syscall": null,
+    "before": 64218,
+    "after": 64219,
+    "returned": 64221,
+    "gs_crt": {
+      "profile": "untimed_tv_pcrtc_lab",
+      "configured": true,
+      "interlace": 1,
+      "mode": 2,
+      "field": 0,
+      "component": 1,
+      "sets": 1,
+      "mmio_writes": 0,
+      "registers": [
+        "0000000742804504",
+        "0000000000000001",
+        "0000000000000008",
+        "0007f5b61f06f040",
+        "000000000033a4d8",
+        "00c7800601a01801"
+      ]
+    }
+  },
+  "kernel_crt_stub": {
+    "service": 2,
+    "object_sha256": "eb486b62099b1ffca9782da8d9f728d2edd49bae4ecfc1e7d1a8e5e7ccc1c42c"
+  },
+  "crt_tv_reference": {
+    "repository": "azagramac/linux-kernel-playstation2",
+    "commit": "c192f83a4890cf522237f1300913531d2f53e55a",
+    "path": "drivers/video/ps2gs.c",
+    "blob_sha": "8055307e769f829c923193c14283dea4b6622423",
+    "scope": "syncdata0/syncdata1 TV rows and setcrtc_old settled registers; no PLL delay, DVE or scanout emulation",
+    "osd_video_output_bit": 3
   }
 }

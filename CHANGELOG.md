@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.86.0 development — settled TV PCRTC configuration
+
+- Add explicit KernelCrt selection, inheriting the IMR ABI. SetGsCrt ID 2
+  configures SMODE1/2, SRFSH, SYNCH1/2 and SYNCV atomically for NTSC/PAL,
+  interlace and FIELD/FRAME. Sample OSD videoOutput for RGB/component GCONT.
+- Use published PS2 Linux TV parameters and settled sync-start state.
+  Preserve the void return ABI, root/exception/callback guards and guest
+  override precedence. Other modes retain native syscall stops.
+- Expose selected timing-register scalar MMIO and CSR read mirrors;
+  preserve upper halves on 32-bit writes, invalidate mode after direct writes,
+  reject merge/quadword and unselected lanes before effects.
+- Add mandatory CRT tests and original SDK wrapper verification. Unchanged
+  Hello World returns from SetGsCrt and stops at the genuine PMODE store,
+  PC 00101004 / 64226 instructions. Existing profiles retain their old reports.
+- Keep timing clocks, DVE, display circuits and candidate publication outside
+  this intermediate step. No manual Vita test is requested.
+
+
 ## 0.85.0 development — retained IMR kernel ABI
 
 - Add the explicit KernelImr selection with GsGetIMR/GsPutIMR and negative

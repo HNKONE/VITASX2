@@ -138,7 +138,7 @@ bool Cpu::mapped(u32 address, std::size_t count) const {
         || (sif_ && SifRegisters::ee_mapped(address,count))
         || (sif0_dma_ && Sif0Dma::mapped(address,count))
         || (gif_dma_ && gif_dma_->mapped_register(address,count))
-        || (gs_control_ && GsControl::mapped(address,count))
+        || (gs_control_ && gs_control_->mapped_register(address,count))
         || (timers_ && EeTimers::mapped(address,count))
         || (bootstrap_ && bootstrap_->gate(address,count));
 }
@@ -150,7 +150,7 @@ bool Cpu::writable_mapped(u32 address, std::size_t count) const {
         || (sif0_dma_ && Sif0Dma::mapped(address,count))
         || (gif_ && count==16 && GifGs::port(address))
         || (gif_dma_ && gif_dma_->mapped_register(address,count))
-        || (gs_control_ && GsControl::mapped(address,count))
+        || (gs_control_ && gs_control_->mapped_register(address,count))
         || (timers_ && EeTimers::mapped(address,count));
 }
 
@@ -567,7 +567,7 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
             || (sif0_dma_ && Sif0Dma::mapped(aligned,4))
             || (gif_dma_ && gif_dma_->mapped_register(aligned,4))
             || (timers_ && EeTimers::mapped(aligned,4))
-            || (gs_control_ && GsControl::mapped(aligned,4))) {
+            || (gs_control_ && gs_control_->mapped_register(aligned,4))) {
             fail(Stop::AddressError, at, address); return false;
         }
         u64 memory;
