@@ -68,7 +68,7 @@ int main(int argc,char** argv){
     before=table(*s.kernel());check("Empty normal and interrupt-safe polls fail without underflow",call(69,1)==-1&&call(u32(-70),1)==-1&&table(*s.kernel())==before);
     fresh();create(3,2);check("An immediately satisfied Wait consumes exactly one count",call(68,1)==1&&s.kernel()->semaphore(1)->count==1);
     call(68,1);before=table(*s.kernel());const auto handled=s.kernel()->handled_calls();c.GPR.r[2].UD[0]=0x12345678;const bool waited=service(68,1);
-    check("Empty Wait retains the native syscall stop until a scheduler exists",!waited&&c.stop==Stop::Exception&&c.cp0.cause==0x20&&c.GPR.r[2].UD[0]==0x12345678&&s.kernel()->handled_calls()==handled&&table(*s.kernel())==before);
+    check("Empty Wait blocks the only runnable root without fabricating an exception",!waited&&c.stop==Stop::Blocked&&!c.exception_count&&s.kernel()->handled_calls()==handled+1&&s.kernel()->semaphore(1)->count==0&&s.kernel()->semaphore_waiters(1)==1&&s.kernel()->current_thread()==0);
     fresh();create(3,2);program(c,output-4,{0x11223344,0xaaaa0000,0xaaaa0001,0xaaaa0002,0xaaaa0003,0xaaaa0004,0xaaaa0005,0x55667788});ok=call(71,1,output)==1;
     check("Refer writes count, maximum, zero wait_threads and opaque option",ok&&word(c,output)==2&&word(c,output+4)==3&&word(c,output+12)==0&&word(c,output+20)==0xfedcba98);
     check("Refer preserves init_count, attr and both neighboring guard words",word(c,output+8)==0xaaaa0002&&word(c,output+16)==0xaaaa0004&&word(c,output-4)==0x11223344&&word(c,output+24)==0x55667788);

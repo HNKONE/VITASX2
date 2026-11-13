@@ -1,3 +1,6 @@
+Historical 0.70.0 baseline; blocking waits and the CreateThread blocker below
+are superseded by [0.71.0 THREAD_SCHEDULER](THREAD_SCHEDULER.md).
+
 # 0.70.0 development: selected root semaphores
 
 The opt-in root-bootstrap HLE profile now implements a bounded semaphore

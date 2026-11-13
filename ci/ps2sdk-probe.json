@@ -20,14 +20,14 @@
   "expected_bootstrap": {
     "stop": "kernel_syscall",
     "entry": "00100e80",
-    "pc": "001078e4",
+    "pc": "00107974",
     "opcode": "0000000c",
-    "instructions": 19451,
+    "instructions": 19511,
     "fault_address": "00000000",
-    "handled_calls": 24,
+    "handled_calls": 29,
     "cache_syncs": 3,
-    "last_service": 64,
-    "last_pc": "00105874",
+    "last_service": 68,
+    "last_pc": "001058b4",
     "root": {
       "active": true,
       "id": 1,
@@ -38,17 +38,17 @@
       "initial_sp": "01ffed60",
       "args": "00122438",
       "exit": "001098f0",
-      "priority": 0
+      "priority": 1
     },
     "heap": {
       "active": true,
       "begin": "00128820",
       "end": "01fdf000"
     },
-    "syscall_id": 32,
-    "stack_pointer": "0000000001ffecd0",
-    "arg0": "0000000001ffecd0",
-    "arg1": "0000000000000f82",
+    "syscall_id": 75,
+    "stack_pointer": "0000000001ffed00",
+    "arg0": "0000000001ffed08",
+    "arg1": "0000000000000001",
     "dispatch": {
       "updates": 7,
       "calls": 8,
@@ -90,7 +90,7 @@
         }
       ]
     },
-    "syscall_name": "CreateThread",
+    "syscall_name": "GetOsdConfigParam",
     "intc12_dispatch": {
       "handler": "80076478",
       "updates": 1,
@@ -102,14 +102,14 @@
     "cp0": {
       "status": "00000012",
       "cause": "00000020",
-      "epc": "001078e4",
+      "epc": "00107974",
       "bad_vaddr": "00000000",
       "events": 1,
       "dispatched": false
     },
     "timers": {
       "clock": "instruction_lab_1_ee_cycle",
-      "ee_cycles": 19451,
+      "ee_cycles": 19511,
       "reads": 3,
       "writes": 3,
       "irq_events": 0,
@@ -128,7 +128,7 @@
         },
         {
           "index": 2,
-          "count": 0,
+          "count": 1,
           "mode": "00000382",
           "target": 65535
         },
@@ -164,10 +164,10 @@
         }
       ]
     },
-    "first_missing_service": "CreateThread (32), KernelTopThread creation in InitThread",
+    "first_missing_service": "GetOsdConfigParam (75) in InitExecPS2",
     "semaphores": {
       "capacity": 32,
-      "updates": 1,
+      "updates": 2,
       "queries": 0,
       "records": [
         {
@@ -176,6 +176,48 @@
           "maximum": 255,
           "initial": 0,
           "option": "00121818"
+        }
+      ]
+    },
+    "threads": {
+      "capacity": 8,
+      "current": 1,
+      "switches": 2,
+      "blocks": 1,
+      "wakes": 0,
+      "blocked_stops": 0,
+      "records": [
+        {
+          "id": 1,
+          "state": 1,
+          "entry": "00100e80",
+          "stack_base": "01fdf000",
+          "stack_size": 131072,
+          "gp": "0012a270",
+          "initial_priority": 0,
+          "priority": 1,
+          "argument": "00000000",
+          "wait_semaphore": 0,
+          "runs": 2,
+          "blocks": 0,
+          "pc": "00107978",
+          "sp": "01ffed00"
+        },
+        {
+          "id": 2,
+          "state": 4,
+          "entry": "00107260",
+          "stack_base": "00124b20",
+          "stack_size": 1024,
+          "gp": "0012a270",
+          "initial_priority": 0,
+          "priority": 0,
+          "argument": "00124710",
+          "wait_semaphore": 1,
+          "runs": 1,
+          "blocks": 1,
+          "pc": "001058b8",
+          "sp": "00124ed0"
         }
       ]
     }

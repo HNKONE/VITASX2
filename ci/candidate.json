@@ -1,6 +1,6 @@
 {
-  "version": "0.70.0",
-  "branch": "codex/semaphores-0.70.0",
+  "version": "0.71.0",
+  "branch": "codex/thread-scheduler-0.71.0",
   "publish": false,
-  "milestone": "Development: bounded root semaphore lifecycle and non-blocking operations; SDK reaches KernelTopThread CreateThread"
+  "milestone": "Development: cooperative EE thread contexts and semaphore blocking/wakeup; unchanged SDK runs KernelTopThread and reaches OSD configuration"
 }

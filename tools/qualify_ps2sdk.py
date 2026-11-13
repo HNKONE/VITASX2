@@ -53,7 +53,7 @@ for key in ('stop','entry','pc','instructions','opcode'):
 assert observed['syscall'] == {'id': expected['syscall_id'], 'name':'SetupThread'}
 assert observed['compatibility'] == 'not_established'
 assert observed['execution_profile'] == 'raw' and observed['bootstrap'] is None and observed['timers'] is None
-assert observed['syscall_dispatch'] is None and observed['intc12_dispatch'] is None and observed['intc_dispatch'] is None and observed['semaphores'] is None
+assert observed['syscall_dispatch'] is None and observed['intc12_dispatch'] is None and observed['intc_dispatch'] is None and observed['semaphores'] is None and observed['threads'] is None
 assert observed['cp0']['cause'] == '00000020' and observed['cp0']['epc'] == expected['pc']
 assert observed['cp0']['events'] == 1 and observed['cp0']['dispatched'] is False
 assert observed['graphics']['dma_transfers'] == observed['graphics']['pixel_writes'] == 0
@@ -88,6 +88,7 @@ assert bootstrap['syscall_dispatch'] == expected_bootstrap['dispatch']
 assert bootstrap['intc12_dispatch'] == expected_bootstrap['intc12_dispatch']
 assert bootstrap['intc_dispatch'] == expected_bootstrap['intc_dispatch']
 assert bootstrap['semaphores'] == expected_bootstrap['semaphores']
+assert bootstrap['threads'] == expected_bootstrap['threads']
 assert bootstrap['trace'][-1]['v1'] == expected_bootstrap['syscall_id']
 # Independently reconstruct work RAM from the original ELF's own SDK blobs.
 # This observes guest kCopy output; the script never writes guest RAM or code.
@@ -103,6 +104,15 @@ def image_bytes(address,count):
 assert image_bytes(int(bootstrap['semaphores']['records'][0]['option'],16),16) == b'KernelTopThread\0'
 nm = subprocess.check_output([str(dev/'ee/bin/mips64r5900el-ps2-elf-nm'),'-n',str(elf)],text=True)
 symbols = {parts[2]:int(parts[0],16) for line in nm.splitlines() if len(parts:=line.split())==3}
+# Independently tie the scheduled worker to the original SDK symbols/stub.
+worker = bootstrap['threads']['records'][1]
+assert int(worker['entry'],16) == symbols['topThread']
+assert int(worker['stack_base'],16) == symbols['stack'] and worker['stack_size']==0x400
+assert int(worker['gp'],16) == symbols['_gp']
+assert int(worker['argument'],16) == symbols['topArg']
+assert int(worker['pc'],16) == symbols['WaitSema']+8
+assert struct.unpack('<I',image_bytes(symbols['WaitSema']+4,4))[0] == 12
+assert worker['state']==4 and worker['wait_semaphore']==1 and worker['runs']==worker['blocks']==1
 work = bytearray(0x20000)
 blobs = []
 for destination,name,size_name in [(0x76000,'srcfile','size_srcfile'),(0x82000,'eenull','size_eenull')]:

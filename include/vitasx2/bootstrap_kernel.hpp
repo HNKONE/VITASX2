@@ -10,11 +10,19 @@ public:
     static constexpr u32 context_bytes=0x2a0,argument_bytes=324;
     static constexpr u32 return_pc=0x1fff0000,return_opcode=(0x67c0du<<6)|0x0cu;
     static constexpr u32 interrupt_return_pc=0x1fff0010,interrupt_return_opcode=(0x68c0du<<6)|0x0cu;
+    static constexpr u32 thread_exit_pc=0x1fff0020,thread_exit_opcode=(0x71c0du<<6)|0x0cu;
     static constexpr unsigned syscall_slots=256,max_depth=4;
     static constexpr unsigned intc_slots=32;
     struct IntcHandler {u32 id=0,cause=0,address=0,arg=0,gp=0;};
     static constexpr unsigned semaphore_slots=32;
     struct Semaphore {u32 id=0,count=0,maximum=0,initial=0,option=0;};
+    static constexpr unsigned thread_slots=8;
+    enum class ThreadState:u32 {Running=1,Ready=2,Waiting=4,Dormant=16};
+    struct Thread {
+        u32 id=0,entry=0,stack_base=0,stack_size=0,gp=0,initial_priority=0,priority=0,argument=0,wait_semaphore=0;
+        ThreadState state=ThreadState::Dormant;
+        u64 order=0,wait_order=0,runs=0,blocks=0;
+    };
     struct Root {
         bool active=false;
         u32 id=0,gp=0,stack_base=0,stack_size=0,stack_top=0,initial_sp=0,args=0,exit=0,priority=0;
@@ -23,6 +31,7 @@ public:
     bool set_arguments(const std::vector<std::string>& args,std::string& error);
     bool call(Cpu& cpu,u32 instruction_pc,bool delay);
     bool interrupt(Cpu& cpu);
+    void schedule(Cpu& cpu);
     const Root& root() const {return root_;}
     const Heap& heap() const {return heap_;}
     const ElfImage& image() const {return image_;}
@@ -59,6 +68,16 @@ public:
     const Semaphore* semaphore(u32 id) const;
     u64 semaphore_updates() const {return semaphore_updates_;}
     u64 semaphore_queries() const {return semaphore_queries_;}
+    const std::array<Thread,thread_slots>& threads() const {return threads_;}
+    const Thread* thread(u32 id) const;
+    u32 current_thread() const {return current_thread_;}
+    u64 context_switches() const {return context_switches_;}
+    u64 thread_blocks() const {return thread_blocks_;}
+    u64 thread_wakes() const {return thread_wakes_;}
+    u64 blocked_stops() const {return blocked_stops_;}
+    u32 thread_saved_pc(u32 id) const;
+    u32 thread_saved_sp(u32 id) const;
+    unsigned semaphore_waiters(u32 id) const;
 private:
     friend class GraphicsElfSession;
     void set_image(ElfImage image){image_=std::move(image);}
@@ -72,6 +91,11 @@ private:
     bool interrupt_list(Cpu& cpu,u32 pending);
     bool next_intc_callback(Cpu& cpu);
     bool semaphore_call(Cpu& cpu,u32 service,u64& result);
+    bool thread_call(Cpu& cpu,u32 service,u64& result);
+    bool wait_semaphore(Cpu& cpu,u32 id);
+    bool wake_semaphore(u32 id,u64 result);
+    void initialize_root_thread(const Cpu& cpu);
+    bool thread_stack(const Cpu& cpu,u32 base,u32 size) const;
     struct Frame {
         std::array<Gpr,32> gpr{};
         Gpr hi{},lo{};
@@ -109,5 +133,10 @@ private:
     std::array<Semaphore,semaphore_slots> semaphores_{};
     u32 next_semaphore_id_=1;
     u64 semaphore_updates_=0,semaphore_queries_=0;
+    std::array<Thread,thread_slots> threads_{};
+    std::array<Frame,thread_slots> thread_frames_{};
+    u32 current_thread_=0,next_thread_id_=2;
+    u64 thread_order_=0,thread_epoch_=0,context_switches_=0,thread_blocks_=0,thread_wakes_=0,blocked_stops_=0;
+    bool schedule_pending_=false;
 };
 } // namespace vitasx2
