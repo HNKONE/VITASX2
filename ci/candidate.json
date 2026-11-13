@@ -1,6 +1,6 @@
 {
-  "version": "0.73.0",
-  "branch": "codex/branch-link-0.73.0",
+  "version": "0.74.0",
+  "branch": "codex/sif0-dma-0.74.0",
   "publish": false,
-  "milestone": "Development: all four conditional EE link branches and consistent virtual-PC links; unchanged SDK passes BAL and reaches SIF0 CHCR in sceSifInitCmd before main"
+  "milestone": "Development: stateful bounded SIF0 packet receiver and shared GIF/SIF0 DMAC state; unchanged SDK arms SIF0 and reaches AddDmacHandler"
 }

@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
         assert report['schema']==1 and report['compatibility']=='not_established'
         assert report['execution_profile']==('root_bootstrap_hle' if bootstrap else 'raw')
         assert (report['bootstrap'] is not None)==bootstrap
+        assert (report['sif0_dma'] is not None)==bootstrap
         assert (report['osd_config'] is not None)==bootstrap
         if bootstrap:
             assert len(report['osd_config']['extended'])==256
@@ -206,6 +207,25 @@ with tempfile.TemporaryDirectory(dir=a.elf.resolve().parent,prefix='qualificatio
     r=run([0x07f10001,0,13])
     assert r['stop']=='unsupported_instruction' and r['instructions']==0 and r['attempts']==1 and r['cp0']['events']==0
     assert r['gpr'][31]['low']=='0000000000000000' and not r['trace'][-1]['counted']
+    r=run(prefix+[0x24030078,12]+load32(8,0x1000c000)+[0x8d090000,13],bootstrap=True,expected=0)
+    assert r['sif0_dma']=={'profile':'bounded_packet_lab','chcr':'00000184','madr':'00000000','qwc':0,'armed':True,'reads':1,'writes':1,'starts':1,'stops':0,'packets':0,'tags':0,'qwords':0,'dmac_control':'00000000','dmac_status':'00000000','native_irq_routed':False}
+    assert r['gpr'][9]['low']=='0000000000000184'
+    r=run([0x3c081000,0x3508c000,0x8d090000,13])
+    assert r['stop']=='address_or_device_access' and r['fault_address']=='1000c000' and r['sif0_dma'] is None
+    r=run([0x24030078,12,13],bootstrap=True)
+    assert r['syscall']=={'id':120,'name':'sceSifSetDChain'} and r['sif0_dma']['starts']==0
+    r=run(prefix+[0x2403ff88,12,13],bootstrap=True,expected=0)
+    assert r['sif0_dma']['armed'] and r['sif0_dma']['starts']==1
+    r=run(prefix+[0x24030078,12,12,13],bootstrap=True)
+    assert r['syscall']['id']==120 and r['sif0_dma']['starts']==r['sif0_dma']['writes']==1
+    r=run(prefix+load32(8,0x1000c000)+[0x24091234,0x89090000,13],bootstrap=True)
+    assert r['stop']=='address_or_device_access' and r['sif0_dma']['reads']==r['sif0_dma']['writes']==0
+    assert r['gpr'][9]['low']=='0000000000001234'
+    r=run(prefix+load32(8,0x1000c000)+load32(9,0x300000)+[0xad090010,0x24090002,0xad090020,0x24090100,0xad090000,13],bootstrap=True,expected=0)
+    assert r['sif0_dma']['madr']=='00300000' and r['sif0_dma']['qwc']==2 and r['sif0_dma']['armed']
+    assert r['sif0_dma']['packets']==0 and r['sif0_dma']['dmac_status']=='00000000'
+    r=run(prefix+load32(8,0x1000e010)+load32(9,0x00200020)+[0xad090000,13],bootstrap=True,expected=0)
+    assert r['sif0_dma']['dmac_status']=='00200000' and r['cp0']['events']==0
     for invalid in ('-1','1000001','4x',''):run(budget=invalid,expected=1)
     child=subprocess.run([str(host),'--qualify-elf',str(temp/'missing.elf'),str(temp/'missing.json')],capture_output=True)
     checks+=1;assert child.returncode==1 and not (temp/'missing.json').exists()
