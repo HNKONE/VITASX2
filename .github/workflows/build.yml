@@ -130,6 +130,10 @@ jobs:
             build-host/sdk-qualification/rpc-reply-qualification.json.interrupt.json
             build-host/sdk-qualification/rpc-reply-qualification.json.flag.json
             build-host/sdk-qualification/rpc-reply-qualification.json.ready.json
+            build-host/sdk-qualification/rpc-reply-qualification.json.reset.json
+            build-host/sdk-qualification/rpc-reply-qualification.json.rom-query.json
+            build-host/sdk-qualification/rpc-reply-qualification.json.fio-wait.json
+            build-host/sdk-qualification/fileio-bind-disassembly.txt
             build-host/sdk-qualification/rpc-main-disassembly.txt
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/startup-disassembly.txt

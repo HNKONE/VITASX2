@@ -1253,10 +1253,10 @@
     "queued": 2
   },
   "expected_rpc_reply": {
-    "stop": "address_or_device_access",
-    "pc": "00100f68",
+    "stop": "instruction_limit",
+    "pc": "00100f6c",
     "opcode": "ac400000",
-    "fault_address": "1000a080",
+    "fault_address": "00000000",
     "instructions": 60242,
     "attempts": 31,
     "waiting_pc": "00107e50",
@@ -1266,5 +1266,24 @@
     "flag_instructions": 60204,
     "ready_instructions": 60211,
     "iop_instructions": 124
+  },
+  "expected_dmac_reset": {
+    "stop": "instruction_limit",
+    "pc": "00100fb0",
+    "instructions": 60259,
+    "attempts": 17,
+    "opcode": "ac433f80",
+    "writes": 5
+  },
+  "expected_fio_wait": {
+    "stop": "no_runnable_thread",
+    "pc": "001058b8",
+    "instructions": 60519,
+    "attempts": 258,
+    "opcode": "0000000c",
+    "fault_address": "00000000",
+    "packet_hash": "cccb0c76",
+    "server": "80000001",
+    "wait_semaphore": 19
   }
 }

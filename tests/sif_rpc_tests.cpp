@@ -11,6 +11,7 @@ u32 word(const Cpu& c,u32 a){u64 v=0;c.read(a,4,v);return u32(v);}
 u32 word(const IopCpu& i,u32 a){u32 v=0;i.read(a,4,v);return v;}
 std::vector<u64> state(const Cpu& c){
     std::vector<u64> v={c.pc,c.next_pc,c.cp0.status,c.cp0.cause,c.cp0.epc,c.instructions,u64(c.stop),c.exception_count,c.gif_dma()->control(),c.gif_dma()->status()};
+    v.push_back(c.cp0.bad_vaddr);v.push_back(c.cp0.error_epc);
     for(const auto& r:c.GPR.r){v.push_back(r.UD[0]);v.push_back(r.UD[1]);}return v;
 }
 int unit(const char* file){
@@ -93,10 +94,27 @@ int sdk(const char* file,const char* output){
     }
     after=state(c);after[5]=before[5];after[9]=before[9];
     if(after!=before||flag_writes!=1||word(c,sregs)!=1||s.kernel()->sif_system()[2]||s.kernel()->dmac_returns()!=1||s.kernel()->dmac_active()||!report(".ready.json"))return 1;
-    q=qualify_elf(c,20000);
+    // Execute the former failing SW as part of the unmodified instruction
+    // stream. Keep its counted trace and then observe the complete DMA reset.
+    q=qualify_elf(c,31);
     if(!report(""))return 2;
     std::printf("SDK_RPC_RESULT {\"stop\":\"%s\",\"pc\":\"%08x\",\"instructions\":%llu,\"sreg0\":%u,\"rpcinit\":%u,\"irqs\":%llu,\"returns\":%llu}\n",qualification_stop(c),c.fault_pc,(unsigned long long)c.instructions,word(c,sregs),s.kernel()->sif_system()[2],(unsigned long long)s.kernel()->dmac_interrupts(),(unsigned long long)s.kernel()->dmac_returns());
-    return c.stop==Stop::AddressError&&c.fault_pc==0x100f68&&c.code==0xac400000&&c.fault_address==0x1000a080&&c.instructions==60242&&!c.exception_count&&word(c,sregs)==1&&s.kernel()->sif_system()[2]==1&&s.kernel()->dmac_interrupts()==1&&s.kernel()->dmac_returns()==1&&c.sif0_dma()->armed()&&c.sif1_dma()->queued()==0?0:1;
+    if(c.stop!=Stop::Budget||c.fault_pc!=0x100f6c||c.code!=0xac400000||c.fault_address||c.instructions!=60242||c.exception_count||word(c,sregs)!=1||s.kernel()->sif_system()[2]!=1||s.kernel()->dmac_interrupts()!=1||s.kernel()->dmac_returns()!=1||!c.sif0_dma()->armed()||c.sif1_dma()->queued()||s.dma()->dmac()->initialization_writes()!=1)return 1;
+    q=qualify_elf(c,17);
+    if(!report(".reset.json"))return 2;
+    if(c.stop!=Stop::Budget||c.pc!=0x100fb0||c.instructions!=60259||s.dma()->dmac()->initialization_writes()!=5||s.dma()->control()!=1||s.dma()->status()!=0x200000||!c.sif0_dma()->armed()||s.kernel()->dmac_returns()!=1)return 1;
+    q=qualify_elf(c,2);
+    if(c.stop!=Stop::Budget||c.pc!=0x107028||c.instructions!=60261||!report(".rom-query.json"))return 1;
+    q=qualify_elf(c,20000);
+    if(!report(".fio-wait.json"))return 2;
+    const auto bind=c.sif1_dma()->transfer(0,0);
+    if(c.stop!=Stop::Blocked||c.pc!=0x1058b8||c.instructions!=60519||c.exception_count||c.fault_address||s.kernel()->current_thread()||!bind||bind->bytes!=64||bind->destination!=0x18000||bind->attributes!=0x44||c.sif1_dma()->queued()!=1||c.sif1_dma()->summary(0).id!=3)return 1;
+    std::printf("SDK_FIO_BIND {\"source\":\"%08x\",\"words\":[",bind->source);
+    for(unsigned n=0;n<16;++n)std::printf("%s\"%08x\"",n?",":"",word(c,bind->source+n*4));
+    std::printf("],\"reset_writes\":%llu,\"instructions\":%llu,\"wait_semaphore\":%u}\n",(unsigned long long)s.dma()->dmac()->initialization_writes(),(unsigned long long)c.instructions,s.kernel()->thread(1)->wait_semaphore);
+    const auto stalled=state(c);
+    if(c.run(1000)!=Stop::Blocked||state(c)!=stalled||c.sif1_dma()->queued()!=1||c.sif1_dma()->completions()!=2)return 1;
+    return 0;
 }
 }
 int main(int argc,char** argv){if(argc==4&&!std::strcmp(argv[1],"--sdk-rpc"))return sdk(argv[2],argv[3]);if(argc==2)return unit(argv[1]);return 2;}

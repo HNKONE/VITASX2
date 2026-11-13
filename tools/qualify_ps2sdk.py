@@ -285,8 +285,10 @@ assert flag=={'pc':rpc_expected['flag_pc'],'opcode':rpc_expected['flag_opcode'],
 flag_pc=int(flag['pc'],16)
 assert flag_pc==symbols['set_sreg']+0x18
 assert struct.unpack('<I',image_bytes(flag_pc,4))[0]==int(flag['opcode'],16)
-assert int(rpc['pc'],16)==symbols['init_scr']+0x30
-assert struct.unpack('<I',image_bytes(int(rpc['pc'],16),4))[0]==int(rpc['opcode'],16)
+assert int(rpc['pc'],16)==symbols['init_scr']+0x34
+assert rpc['trace'][-1]['pc']==f"{symbols['init_scr']+0x30:08x}" and rpc['trace'][-1]['counted']
+assert struct.unpack('<I',image_bytes(symbols['init_scr']+0x30,4))[0]==int(rpc['opcode'],16)
+assert rpc['dmac_initialization']=={'profile':'zero_reset_lab','writes':1}
 # Actual counted main->init_scr call and its delay slot, read from the original ELF.
 main_call=next(t for t in rpc['trace'] if int(t['pc'],16)==symbols['main']+0x10)
 assert main_call['counted'] and main_call['opcode']==f"{0x0c000000|(symbols['init_scr']>>2):08x}"
@@ -318,8 +320,58 @@ assert rpc['sif_registers']['system'][2]=='00000001' and rpc['sif1_dma']==ready[
 rpc_disassembly=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols['main']),'--stop-address='+hex(symbols['main']+0x40),str(elf)],text=True)
 rpc_disassembly+=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols['init_scr']),'--stop-address='+hex(symbols['init_scr']+0x50),str(elf)],text=True)
 (output/'rpc-main-disassembly.txt').write_text(rpc_disassembly)
+# The original DMA reset must complete before the unchanged ROM-name query.
+reset=json.loads(Path(str(rpc_report)+'.reset.json').read_text())
+rom_query=json.loads(Path(str(rpc_report)+'.rom-query.json').read_text())
+fio_wait=json.loads(Path(str(rpc_report)+'.fio-wait.json').read_text())
+for key in ('stop','pc','instructions','attempts','opcode'):
+    assert reset[key]==spec['expected_dmac_reset'][key], ('reset',key,reset[key])
+assert reset['dmac_initialization']=={'profile':'zero_reset_lab','writes':5}
+assert reset['sif0_dma']==rpc['sif0_dma'] and reset['dmac_dispatch']==rpc['dmac_dispatch']
+assert reset['sif1_dma']==rpc['sif1_dma'] and reset['sif_registers']==rpc['sif_registers']
+assert reset['cp0']==rpc['cp0'] and reset['graphics']==rpc['graphics']
+assert len(reset['trace'])==17
+for n,t in enumerate(reset['trace']):
+    pc=symbols['init_scr']+0x34+4*n
+    assert t['pc']==f'{pc:08x}' and t['counted'] and t['fetched'] and not t['delay']
+    assert t['opcode']==f"{struct.unpack('<I',image_bytes(pc,4))[0]:08x}"
+assert int(rom_query['pc'],16)==symbols['GetRomName'] and rom_query['instructions']==60261
+assert rom_query['attempts']==2 and rom_query['dmac_initialization']==reset['dmac_initialization']
+assert rom_query['trace'][0]['opcode']==f"{0x0c000000|(symbols['GetRomName']>>2):08x}"
+assert all(t['counted'] for t in rom_query['trace']) and rom_query['trace'][1]['delay']
+fio_expected=spec['expected_fio_wait']
+for key in ('stop','pc','instructions','attempts','opcode','fault_address'):
+    assert fio_wait[key]==fio_expected[key], ('fio_wait',key,fio_wait[key],fio_expected[key])
+assert int(fio_wait['pc'],16)==symbols['WaitSema']+8
+assert fio_wait['trace'][-1]['pc']==f"{symbols['WaitSema']+4:08x}" and fio_wait['trace'][-1]['v1']==68
+bind=rpc_line('SDK_FIO_BIND ')
+expected_bind=[64,0,0x80000009,0,5,int(bind['source'],16),2,symbols['_fio_cd'],int(fio_expected['server'],16)]+[0]*7
+assert [int(w,16) for w in bind['words']]==expected_bind
+assert bind['reset_writes']==5 and bind['instructions']==fio_wait['instructions'] and bind['wait_semaphore']==fio_expected['wait_semaphore']
+queued=fio_wait['sif1_dma']
+assert queued['queued']==1 and queued['submissions']==3 and queued['completions']==2
+assert queued['submitted_bytes']==112 and queued['delivered_bytes']==48
+assert queued['batches']==[{'id':3,'logical_bytes':64,'payload_bytes':64,'hash':fio_expected['packet_hash'],'transfers':[{'source':bind['source'],'destination':'00018000','size':64,'bytes':64,'attributes':'00000044'}]}]
+bind_hash=2166136261
+for byte in struct.pack('<16I',*expected_bind):bind_hash=((bind_hash^byte)*16777619)&0xffffffff
+assert f'{bind_hash:08x}'==queued['batches'][0]['hash']
+assert fio_wait['threads']['current']==0 and fio_wait['threads']['blocked_stops']==1
+root_thread=next(t for t in fio_wait['threads']['records'] if t['id']==1)
+assert root_thread['state']==4 and root_thread['wait_semaphore']==fio_expected['wait_semaphore']
+assert fio_wait['semaphores']['records'][-1]=={'id':19,'count':0,'maximum':1,'initial':0,'option':'00000000'}
+assert fio_wait['bootstrap']['last_service']==68 and fio_wait['dmac_initialization']==reset['dmac_initialization']
+for state in (reset,rom_query,fio_wait):
+    assert state['execution_profile']=='kernel_entry_hle' and state['compatibility']=='not_established'
+    assert state['cp0']['events']==0 and state['fault_address']=='00000000'
+    assert state['sif0_dma']==rpc['sif0_dma'] and state['dmac_dispatch']==rpc['dmac_dispatch']
+    assert state['graphics']==rpc['graphics'] and state['sif_registers']['system'][2]=='00000001'
+fio_disassembly=''
+for name in ('GetRomName','fioInit','sceSifBindRpc','WaitSema'):
+    fio_disassembly+=subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols[name]),'--stop-address='+hex(symbols[name]+0x90),str(elf)],text=True)
+(output/'fileio-bind-disassembly.txt').write_text(fio_disassembly)
+provenance['dmac_initialization']={'profile':'zero_reset_lab','reset_checkpoint':spec['expected_dmac_reset'],'rom_query_pc':rom_query['pc'],'fio_wait':fio_expected,'bind_request':bind,'graphics_output':False,'native_iop_file_service':False,'host_ee_patch':False}
 provenance['execution_profiles'].append('kernel_entry_hle')
-provenance['rpc_reply']={'reply':reply,'guest_flag_store':flag,'result':rpc_result,'next_blocker':rpc_expected,'scope':'explicit kernel-entry HLE and original decoded IOP protocol fixture; bounded SIF1/SIF0 seams, no native IOP OS or DMA9/10 scheduler','entry_status':'00030c01','entry_dmae':1,'midrun_host_ee_patch':False,'main_reached':True,'graphics_output':False}
+provenance['rpc_reply']={'reply':reply,'guest_flag_store':flag,'result':rpc_result,'former_blocker_checkpoint':rpc_expected,'scope':'explicit kernel-entry HLE and original decoded IOP protocol fixture; bounded SIF1/SIF0 seams, no native IOP OS or DMA9/10 scheduler','entry_status':'00030c01','entry_dmae':1,'midrun_host_ee_patch':False,'main_reached':True,'graphics_output':False}
 provenance['sif_registers'] = bootstrap['sif_registers']
 provenance['sif_dma_submission']={'before':spec['expected_before_submit'],'enqueued':spec['expected_sif_enqueue'],'receipt':receipt,'delivered':spec['expected_sif_delivered'],'scope':'bounded explicit consumer, no native DMA6/DMA10/FIFO scheduler or IOP runtime'}
 provenance['sdk_uncached_ram']={'alias_checkpoint':spec['expected_alias_checkpoint'],'observation':observation,'rpc_request_receipt':rpc_receipt,'rpc_delivered':spec['expected_rpc_delivered'],'still_waiting':spec['expected_rpc_waiting'],'profile':'flat32MiB_20000000_30000000_no_TLB_cache_timing'}

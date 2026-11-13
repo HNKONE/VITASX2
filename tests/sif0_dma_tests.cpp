@@ -85,8 +85,8 @@ int main(int argc,char** argv){
     fresh();normal();held=sif;c.attach_sif0_dma(std::make_shared<Sif0Dma>(dmac));check("Detached receiver cannot write current CPU RAM",!held->receive(c,{packet[1],packet[3]})&&memory(c,destination)==0);
     fresh();arm();c.attach_gif_dma(std::make_shared<GifDma>());before=state(c,*sif);
     check("Mismatched global DMAC owner prevents packet transfer",!sif->receive(c,packet)&&state(c,*sif)==before);
-    fresh();before=state(c,*sif);ok=true;for(u32 command:{1u,0x40u,0x00400000u,0x80000000u})ok &= !write(GifDma::stat_address,command)&&state(c,*sif)==before;
-    check("Unsupported global DMAC commands preserve both channels",ok);
+    fresh();before=state(c,*sif);ok=true;for(u32 command:{0x00400000u,0x80000000u,0x00400001u})ok &= !write(GifDma::stat_address,command)&&state(c,*sif)==before;
+    check("Unsupported DMAC masks reject before any lower-half acknowledgement",ok);
     fresh();dmac->complete_gif();dmac->complete_sif0();ok=gif->status()==0x24&&write(GifDma::stat_address,4)&&gif->status()==0x20&&write(GifDma::stat_address,0x00240020)&&gif->status()==0x00240000;
     check("GIF and SIF0 completions/masks share state with isolated acknowledgement",ok);
     fresh();arm();write(GifDma::ctrl_address,1);ok=sif->receive(c,packet);

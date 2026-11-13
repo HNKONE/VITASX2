@@ -1,5 +1,8 @@
 # SIF RPC initialization reply — 0.80.0
 
+Historical0.80.0 checkpoints below. In0.81.0 the former GIF DMA boundary
+executes normally; see [DMA reset](DMAC_RESET.md) for current behavior.
+
 The unchanged pinned PS2SDK debug/helloworld executable now reaches `main`
 in an explicitly selected kernel-entry HLE experiment. It calls `init_scr`
 and stops on its first unmodeled GIF DMA address, before graphics output.
