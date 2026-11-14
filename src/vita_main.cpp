@@ -6,6 +6,8 @@
 #include "vitasx2/gif_dma_diagnostics.hpp"
 #include "vitasx2/elf.hpp"
 #include "vitasx2/graphics_elf.hpp"
+#include "vitasx2/sdk_session.hpp"
+#include "vitasx2/gs_present.hpp"
 #include "vitasx2/rom.hpp"
 #include "debugScreen.h"
 
@@ -25,7 +27,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.89.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.90.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -44,7 +46,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.89.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.90.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -57,9 +59,9 @@ void controls() {
     line(nullptr, "DOWN: IOP ELF/stack/IRQ tests and SIF execution (no BIOS needed)");
     line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
     line(nullptr, "RIGHT: static IOP ELF ux0:data/VITASX2/iop.elf");
-    line(nullptr, "LEFT: compiled C homebrew.elf via ELF loader + GIF DMA (64x64 profile)");
+    line(nullptr, "LEFT: compiled C homebrew.elf (64x64)   R+LEFT: bundled SDK Hello World");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.89.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.90.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -140,6 +142,40 @@ void run_elf(vitasx2::Cpu& cpu,const char* path,bool compiled_homebrew=false) {
         line(nullptr,"GRAPHICS DISPLAY READY: external ELF framebuffer");
         int x=0,y=480;psvDebugScreenSetCoordsXY(&x,&y);line(nullptr,"LEFT: compiled ELF / SQUARE: test.elf / START: exit");
     }else controls();
+}
+void sdk_demo(vitasx2::Cpu& cpu){
+    using namespace vitasx2;
+    heading("PS2SDK Hello World: original EE program, shared GS memory, empty-ROM IOP lab");
+    SdkSession session(cpu);std::string error;
+    if(!session.load_file("app0:sdk-hello.elf",error)){line(nullptr,"SDK LAB LOAD FAIL");line(nullptr,error.c_str());controls();return;}
+    line(nullptr,"Running bundled SDK ELF. SELECT cancels.");
+    const u64 start=sceKernelGetSystemTimeWide();u64 remaining=1000000;
+    while(remaining){
+        const u64 chunk=std::min<u64>(2048,remaining);const auto stop=session.run(chunk,error);remaining-=chunk;
+        if(!error.empty()||(stop!=Stop::Running&&stop!=Stop::Budget))break;
+        SceCtrlData pad{};if(sceCtrlPeekBufferPositive(0,&pad,1)>0&&(pad.buttons&SCE_CTRL_SELECT)){cpu.stop=Stop::Cancelled;break;}
+        sceKernelDelayThread(0);
+    }
+    const auto& g=*session.graphics().gs();const auto& dma=*session.graphics().dma();
+    char text[240];std::snprintf(text,sizeof(text),"SDK instructions=%llu PC=%08x replies=%llu uploads=%llu DMA=%llu qwords=%llu time=%llu us",
+        (unsigned long long)cpu.instructions,cpu.pc,(unsigned long long)session.replies(),(unsigned long long)g.vram_uploads(),(unsigned long long)dma.transfers(),(unsigned long long)dma.qwords(),(unsigned long long)(sceKernelGetSystemTimeWide()-start));line(nullptr,text);
+    const bool service_ok=error.empty();if(!service_ok)line(nullptr,error.c_str());
+    GsDisplayView view;const bool decoded=decode_display(g,*session.control(),view,error);const u32 hash=g.local_memory()->checksum();
+    const bool passed=service_ok&&error.empty()&&cpu.stop==Stop::Blocked&&!cpu.exception_count&&session.replies()==5&&g.vram_uploads()==94&&hash==0xb91cc705&&decoded&&view.width==640&&view.height==224;
+    // The verdict observes the guest result; it never changes guest state.
+    std::snprintf(text,sizeof(text),"SDK VRAM hash=%08x expected=b91cc705; circuit=%u source=%ux%u BP=%u BW=%u",hash,view.circuit,view.width,view.height,view.bp,view.bw);line(nullptr,text);
+    line(nullptr,passed?"SDK LAB PASS: original Hello World framebuffer":"SDK LAB FAIL / CANCELLED");
+    if(!passed){report_cpu(cpu,line,nullptr);if(!error.empty())line(nullptr,error.c_str());controls();return;}
+    SceDisplayFrameBuf frame{};frame.size=sizeof(frame);
+    bool displayed=false;
+    if(sceDisplayGetFrameBuf(&frame,SCE_DISPLAY_SETBUF_IMMEDIATE)>=0&&frame.base&&frame.pixelformat==0&&frame.width==960&&frame.height==544&&frame.pitch>=960&&frame.pitch<=4096){
+        displayed=present_display(g,*session.control(),{static_cast<u32*>(frame.base),std::size_t(frame.pitch)*frame.height,frame.width,frame.height,frame.pitch},{0,112,960,336},error);
+    }
+    if(displayed&&sceDisplayWaitVblankStart()<0)displayed=false;
+    if(displayed){log_only("SDK DISPLAY PASS: circuit2 640x224 -> viewport 960x336 at (0,112)");}
+    int x=0,y=480;psvDebugScreenSetCoordsXY(&x,&y);
+    line(nullptr,displayed?"SDK DISPLAY PASS - capture this screen and send test-0.90.0.log":"SDK DISPLAY FAIL - send test-0.90.0.log");
+    line(nullptr,"R+LEFT: repeat SDK  LEFT: original compiled ELF  START: exit");
 }
 void run_iop_program(vitasx2::IopCpu& iop,vitasx2::u64 limit) {
     using namespace vitasx2;
@@ -234,10 +270,10 @@ int main() {
     sceIoMkdir("ux0:data/VITASX2", 0777);
     log_file = std::fopen(log_path, "w");
     vitasx2::Cpu cpu;
-    heading("Compiled ELF integration milestone");
+    heading("PS2SDK display milestone");
     device_info();
     log_only("Full regression suites are automated in CI; CROSS keeps optional on-device diagnostics.");
-    graphics_demo(cpu);
+    sdk_demo(cpu);
     unsigned previous = 0;
     for (;;) {
         SceCtrlData pad{};
@@ -260,7 +296,7 @@ int main() {
         else if (pressed & SCE_CTRL_SQUARE) run_elf(cpu, "ux0:data/VITASX2/test.elf");
         else if (pressed & SCE_CTRL_LTRIGGER) boot_suite(cpu);
         else if (pressed & SCE_CTRL_UP) rom_probe(cpu);
-        else if (pressed & SCE_CTRL_LEFT) graphics_demo(cpu);
+        else if (pressed & SCE_CTRL_LEFT) {if(pad.buttons&SCE_CTRL_RTRIGGER)sdk_demo(cpu);else graphics_demo(cpu);}
         else if (pressed & SCE_CTRL_RIGHT) run_iop_elf("ux0:data/VITASX2/iop.elf");
         else if (pressed & SCE_CTRL_DOWN) {
             heading("IOP and SIF smoke programs, including joint EE/IOP execution");

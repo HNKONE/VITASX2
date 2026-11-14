@@ -56,6 +56,21 @@ jobs:
           readelf -h -l guest/homebrew.elf > guest/headers.txt
           cd guest
           sha256sum homebrew.elf manifest.json headers.txt > SHA256SUMS
+      - name: Build unchanged pinned SDK sample twice
+        shell: bash
+        run: |
+          url=$(python3 -c 'import json; print(json.load(open("ci/ps2sdk-probe.json"))["archive"]["url"])')
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/ps2dev.tar.gz" "$url"
+          digest=$(python3 -c 'import json; print(json.load(open("ci/ps2sdk-probe.json"))["archive"]["sha256"])')
+          printf '%s  %s\n' "$digest" "$RUNNER_TEMP/ps2dev.tar.gz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/sdk"
+          tar -xzf "$RUNNER_TEMP/ps2dev.tar.gz" -C "$RUNNER_TEMP/sdk" ps2dev/ee ps2dev/ps2sdk
+          python3 tools/build_sdk_sample.py --archive "$RUNNER_TEMP/ps2dev.tar.gz" --ps2dev "$RUNNER_TEMP/sdk/ps2dev" --output guest/sdk
+          cp guest/sdk/sdk-hello.elf "$RUNNER_TEMP/sdk-first.elf"
+          python3 tools/build_sdk_sample.py --archive "$RUNNER_TEMP/ps2dev.tar.gz" --ps2dev "$RUNNER_TEMP/sdk/ps2dev" --output guest/sdk
+          cmp "$RUNNER_TEMP/sdk-first.elf" guest/sdk/sdk-hello.elf
+          cd guest
+          sha256sum sdk/sdk-hello.elf sdk/sdk-hello.c sdk/sdk-hello.Makefile >> SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: VITASX2-guest-${{ github.sha }}
@@ -64,6 +79,9 @@ jobs:
             guest/manifest.json
             guest/headers.txt
             guest/SHA256SUMS
+            guest/sdk/sdk-hello.elf
+            guest/sdk/sdk-hello.c
+            guest/sdk/sdk-hello.Makefile
           if-no-files-found: error
 
   host:
@@ -93,7 +111,7 @@ jobs:
         working-directory: guest
         run: sha256sum --check SHA256SUMS
       - name: Configure
-        run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=${{ matrix.profile }} -DVITASX2_SANITIZERS=${{ matrix.sanitizers }} -DVITASX2_HOMEBREW_ELF="$GITHUB_WORKSPACE/guest/homebrew.elf"
+        run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=${{ matrix.profile }} -DVITASX2_SANITIZERS=${{ matrix.sanitizers }} -DVITASX2_HOMEBREW_ELF="$GITHUB_WORKSPACE/guest/homebrew.elf" -DVITASX2_SDK_ELF="$GITHUB_WORKSPACE/guest/sdk/sdk-hello.elf"
       - name: Build and run every check
         run: |
           cmake --build build-host --parallel 2
@@ -181,6 +199,9 @@ jobs:
             build-host/checks.xml
             build-host/ctest-results.txt
             build-host/homebrew.ppm
+            build-host/sdk-display.ppm
+            build-host/sdk-session.json
+            build-host/sdk-viewport.ppm
             build-host/Testing/Temporary/LastTest.log
           if-no-files-found: warn
           retention-days: 30
@@ -212,10 +233,10 @@ jobs:
           printf '%s\n' "$RUNNER_TEMP/sdk/vitasdk/bin" >> "$GITHUB_PATH"
       - name: Configure and build VPK
         run: |
-          cmake -S . -B build-vita -DVITASX2_VITA=ON -DCMAKE_BUILD_TYPE=Release -DVITASX2_HOMEBREW_ELF="$GITHUB_WORKSPACE/guest/homebrew.elf"
+          cmake -S . -B build-vita -DVITASX2_VITA=ON -DCMAKE_BUILD_TYPE=Release -DVITASX2_HOMEBREW_ELF="$GITHUB_WORKSPACE/guest/homebrew.elf" -DVITASX2_SDK_ELF="$GITHUB_WORKSPACE/guest/sdk/sdk-hello.elf"
           cmake --build build-vita --parallel 2
       - name: Verify package, metadata and bundled guest
-        run: python3 tools/package_vpk.py --vpk build-vita/VITASX2.vpk --guest guest/homebrew.elf --output package --version ${{ needs.settings.outputs.version }} --app-version ${{ needs.settings.outputs.app_version }}
+        run: python3 tools/package_vpk.py --vpk build-vita/VITASX2.vpk --guest guest/homebrew.elf --sdk guest/sdk/sdk-hello.elf --output package --version ${{ needs.settings.outputs.version }} --app-version ${{ needs.settings.outputs.app_version }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: VITASX2-package-${{ github.sha }}
@@ -256,6 +277,6 @@ jobs:
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f -- "builds/VITASX2-$VERSION.vpk" "builds/homebrew-$VERSION.elf" builds/SHA256SUMS "builds/validation-$VERSION.md" "builds/host-checks-Debug-$VERSION.json" "builds/host-checks-Release-$VERSION.json" "builds/host-ctest-Debug-$VERSION.txt" "builds/host-ctest-Release-$VERSION.txt" "builds/host-homebrew-Debug-$VERSION.txt" "builds/host-homebrew-Release-$VERSION.txt" "assets/homebrew-$VERSION.png"
+          git add -f -- "builds/VITASX2-$VERSION.vpk" "builds/homebrew-$VERSION.elf" builds/SHA256SUMS "builds/validation-$VERSION.md" "builds/host-checks-Debug-$VERSION.json" "builds/host-checks-Release-$VERSION.json" "builds/host-ctest-Debug-$VERSION.txt" "builds/host-ctest-Release-$VERSION.txt" "builds/host-homebrew-Debug-$VERSION.txt" "builds/host-homebrew-Release-$VERSION.txt" "assets/homebrew-$VERSION.png" "assets/sdk-$VERSION.png" "builds/sdk-hello-$VERSION.elf" "builds/sdk-source-$VERSION.c" "builds/sdk-Makefile-$VERSION" "builds/PS2SDK-LICENSE-$VERSION.txt" "builds/sdk-session-$VERSION.json"
           git commit -m "$VERSION: publish milestone VPK and automatic check results"
           git push origin "HEAD:refs/heads/$target"

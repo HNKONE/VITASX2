@@ -29,7 +29,7 @@ for line in (a.package/'SHA256SUMS').read_text().splitlines():
     assert Path(name).name == name
     assert hashlib.sha256((a.package/name).read_bytes()).hexdigest() == digest
 package = a.package/('VITASX2-'+version+'.vpk')
-assert verify(package, receipt['app_version'], a.package/'homebrew.elf') == receipt['vpk_sha256']
+assert verify(package, receipt['app_version'], a.package/'homebrew.elf',a.package/'sdk-hello.elf') == receipt['vpk_sha256']
 builds = root/'builds'
 for profile, folder in [('Debug',a.debug),('Release',a.release)]:
     checks = json.loads((folder/'checks.json').read_text())
@@ -38,7 +38,7 @@ for profile, folder in [('Debug',a.debug),('Release',a.release)]:
     for source,target in [('checks.json','host-checks-'+profile+'-'+version+'.json'),('ctest-results.txt','host-ctest-'+profile+'-'+version+'.txt')]:
         shutil.copyfile(folder/source, builds/target)
     cases = ET.parse(folder/'checks.xml').getroot().findall('.//testcase')
-    text = '\n'.join(''.join(case.itertext()) for case in cases if case.attrib['name'] in ('compiled_homebrew','graphics_elf_file_io'))
+    text = '\n'.join(''.join(case.itertext()) for case in cases if case.attrib['name'] in ('compiled_homebrew','graphics_elf_file_io','sdk_present'))
     (builds/('host-homebrew-'+profile+'-'+version+'.txt')).write_text(text+'\n')
 assert (a.debug/'homebrew.ppm').read_bytes() == (a.release/'homebrew.ppm').read_bytes()
 header, dimensions, maximum, rgb = (a.debug/'homebrew.ppm').read_bytes().split(b'\n',3)
@@ -48,14 +48,26 @@ def chunk(kind, payload):
 scan = b''.join(b'\0'+rgb[row*192:(row+1)*192] for row in range(64))
 png = b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',64,64,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(scan,9))+chunk(b'IEND',b'')
 (root/'assets'/('homebrew-'+version+'.png')).write_bytes(png)
+assert (a.debug/'sdk-display.ppm').read_bytes()==(a.release/'sdk-display.ppm').read_bytes()==(a.release/'sdk-qualification/gs-upload-frame.ppm').read_bytes()
+assert (a.debug/'sdk-viewport.ppm').read_bytes()==(a.release/'sdk-viewport.ppm').read_bytes()
+assert (a.debug/'sdk-session.json').read_bytes()==(a.release/'sdk-session.json').read_bytes()
+sdk_report=json.loads((a.release/'sdk-session.json').read_text());assert sdk_report['success'] and sdk_report['vram_hash']=='b91cc705' and sdk_report['uploads']==94
+header,dimensions,maximum,rgb=(a.release/'sdk-viewport.ppm').read_bytes().split(b'\n',3)
+assert (header,dimensions,maximum,len(rgb))==(b'P6',b'960 544',b'255',960*544*3)
+scan=b''.join(b'\0'+rgb[y*960*3:(y+1)*960*3] for y in range(544))
+png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',960,544,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(scan,9))+chunk(b'IEND',b'')
+(root/'assets'/('sdk-'+version+'.png')).write_bytes(png)
+for source,target in [('sdk-hello.elf','sdk-hello-'+version+'.elf'),('sdk-hello.c','sdk-source-'+version+'.c'),('sdk-hello.Makefile','sdk-Makefile-'+version)]:shutil.copyfile(a.package/source,builds/target)
+shutil.copyfile(root/'third_party/ps2sdk/LICENSE',builds/('PS2SDK-LICENSE-'+version+'.txt'))
+shutil.copyfile(a.release/'sdk-session.json',builds/('sdk-session-'+version+'.json'))
 shutil.copyfile(package, builds/package.name)
 shutil.copyfile(a.package/'homebrew.elf', builds/('homebrew-'+version+'.elf'))
 sums = builds/'SHA256SUMS'
-new = [package.name,'homebrew-'+version+'.elf']
+new = [package.name,'homebrew-'+version+'.elf','sdk-hello-'+version+'.elf']
 lines = [line for line in sums.read_text().splitlines() if not line.split() or line.split()[-1] not in new]
 lines += [hashlib.sha256((builds/name).read_bytes()).hexdigest()+'  '+name for name in new]
 sums.write_text('\n'.join(lines)+'\n')
 report = builds/('validation-'+version+'.md')
 with report.open('a') as f:
-    f.write(f"\nCI publication: source `{receipt['source']}`, [run {os.environ['GITHUB_RUN_ID']}](https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}). Both host profiles, compiled guest and Vita jobs passed. VPK SHA-256 `{receipt['vpk_sha256']}`, {receipt['vpk_bytes']} bytes; guest SHA-256 `{receipt['guest_sha256']}`. ZIP CRC, SFO and bundled guest equality PASS. Physical testing remains pending.\n")
+    f.write(f"\nCI publication: source `{receipt['source']}`, [run {os.environ['GITHUB_RUN_ID']}](https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}). Both host profiles, compiled guest and Vita jobs passed. VPK SHA-256 `{receipt['vpk_sha256']}`, {receipt['vpk_bytes']} bytes; guest SHA-256 `{receipt['guest_sha256']}`. ZIP CRC, SFO and bundled guest equality PASS. SDK image fingerprint `{receipt['sdk_image_sha256']}`, bundled SDK ELF SHA-256 `{receipt['sdk_elf_sha256']}`. Generic SDK session, full framebuffer and Vita viewport agree across host profiles. Physical testing remains pending.\n")
 print(json.dumps(receipt, sort_keys=True))

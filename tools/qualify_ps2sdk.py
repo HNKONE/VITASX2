@@ -1012,3 +1012,19 @@ assert upload_observed['trace'][-1]['pc']==f"{symbols['WaitSema']+4:08x}" and up
 provenance['gs_upload']={'selection':'explicit SharedUpload32 before execution','reference':spec['upload_reference'],'checkpoints':upload_expected,'host_ee_patch':False,'host_framebuffer_blit':False,'glyphs_verified':len(glyphs),'complete_vram_compared':True,'font_sha256':hashlib.sha256(font).hexdigest(),'scanout':False,'forced_sleep_wakeup':False}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'gs_upload_check':'original_sdk_printf_return_and_complete_vram_verified','glyphs':len(glyphs),'next_blocker':'root parked in nanosleep WaitSema with instruction-only timer clock','instructions':upload_observed['instructions'],'pc':upload_observed['pc']},sort_keys=True))
+
+# The production Vita session drives actual queues without the observer's SDK
+# PC/count checkpoints. Its independently captured display must be identical.
+from sdk_elf import image_digest
+assert image_digest(elf)==spec['bundled_image_sha256']
+presenter=a.host.resolve().parent/'vitasx2_sdk_present_tests'
+session_frame=a.host.resolve().parent/'sdk-display.ppm'
+session_run=subprocess.run([str(presenter),str(elf),str(session_frame)],env=env,text=True,capture_output=True)
+print(session_run.stdout,end='')
+assert session_run.returncode==0,session_run.stdout+session_run.stderr
+assert session_frame.read_bytes()==(output/'gs-upload-frame.ppm').read_bytes()
+session=json.loads((session_frame.parent/'sdk-session.json').read_text())
+assert session['success'] and session['instructions']==113201 and session['uploads']==94 and session['vram_hash']=='b91cc705'
+provenance['sdk_presentation']={'profile':'queue_driven_empty_rom_sdk_lab','executable_image_sha256':image_digest(elf),'session':session,'display_matches_independent_glyph_reference':True,'sdk_pc_checkpoints_in_runtime':False,'physical_vita_test':'pending'}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'sdk_presentation_check':'generic_runtime_and_display_match_full_reference','instructions':session['instructions'],'vram_hash':session['vram_hash']},sort_keys=True))
