@@ -1,5 +1,8 @@
 # EE TLB page resolver — 0.96.0
 
+[0.97.0 connects the resolver to explicit CPU MMU execution](EE_MMU.md).
+The read-only resolver API below retains its original contract.
+
 `EeTlb::translate(address, access)` resolves an ordinary mapped page without
 accessing memory or changing CPU/TLB state. Read, Write and Fetch are explicit
 access types. The current ASID comes from the low byte of staging EntryHi;

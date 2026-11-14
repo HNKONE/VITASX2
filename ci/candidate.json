@@ -1,6 +1,6 @@
 {
-  "version": "0.96.0",
-  "branch": "codex/tlb-translate-0.96.0",
-  "publish": false,
-  "milestone": "Read-only EE TLB page resolver: even/odd PFN, legal page sizes, ASID/Global and Valid/Dirty outcomes; CPU bus integration deferred"
+  "version": "0.97.0",
+  "branch": "codex/ee-mmu-0.97.0",
+  "publish": true,
+  "milestone": "Native EE MMU on Vita: translated data/code, guest TLBWI and four hardware-style faults handled with guest ERET; no HLE in this diagnostic"
 }

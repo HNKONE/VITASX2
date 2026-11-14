@@ -24,6 +24,8 @@ public:
     // Read-only page resolver; caller owns segment rules, bus dispatch and
     // architectural exceptions. No address is usable unless status is Mapped.
     Translation translate(u32 address,Access access) const;
+    // Hardware fault update, distinct from an explicit guest MTC0 transfer.
+    void fault_address(u32 address){registers_.hi=(address&0xffffe000u)|(registers_.hi&0xffu);}
     const Registers& registers() const {return registers_;}
     const std::array<Entry,48>& entries() const {return entries_;}
     u64 reads() const {return reads_;}

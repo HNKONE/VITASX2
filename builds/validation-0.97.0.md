@@ -1,0 +1,38 @@
+# 0.97.0 native EE MMU milestone
+
+Base: 0.96.0 commit `8a2bc67999f0a4d7d7f8647940873ce771162b6b`.
+Branch: `codex/ee-mmu-0.97.0`. Candidate publication is enabled only on that
+branch after complete host/guest/Vita checks and native proof agreement.
+
+Local Release passes 116/116 CTests. The new native suite exercises CPU
+fetch and memory translation, permissions, physical bus isolation, fault
+state/vectors and real guest handling. Its shared production Vita program
+uses no HLE or BIOS and ends at BREAK after 113 counted instructions,
+four TLBWI and four guest-handled exceptions. Results are even=12345678,
+odd=2468ace0, XOR=365cfa98, Context=aa809000 and BadVAddr=01200000.
+
+The new native proof is exported inside the existing complete CTest XML.
+Publication requires exact Debug/Release record agreement with those values,
+all 116 tests in both profiles, complete independent SDK memory/display
+qualification, ZIP/SFO 09.70 and bundled compiled/SDK ELF checks. Native test
+output is retained in the versioned host-homebrew reports and appended here.
+The VPK is committed to builds through ordinary Git, never as Base64 via API.
+
+The unchanged original SDK still uses its established flat/HLE profile; the
+native fixture is a separate diagnostic. SPR, cache/timing, Random/TLBWR,
+level-2 exception delivery and BIOS/game compatibility remain unsupported.
+See [the detailed contract and device instructions](../docs/EE_MMU.md).
+
+Local Debug ASan/UBSan and full qualification are repeated by CI. Locally,
+detect_leaks=0 is necessary under sandbox ptrace; GitHub uses its normal
+complete sanitizer configuration. CI publication appends the exact source,
+run, package digest and native proof only after the required checks succeed.
+
+Physical Vita test: pending. Install the VPK, launch and expect NATIVE MMU
+PASS with 113 instructions / 4 faults / 4 TLBWI / XOR=365cfa98. Send a photo
+and ux0:data/VITASX2/test-0.97.0.log. R+RIGHT repeats; START exits. No full
+CROSS regression run is required. R+LEFT retains the earlier SDK HLE demo.
+
+Native EE MMU proof agrees across Debug/Release: `{"context": "aa809000", "even": "12345678", "exceptions": 4, "hle": false, "instructions": 113, "last_bad_vaddr": "01200000", "odd": "2468ace0", "profile": "native_ee_mmu_lab", "success": true, "tlb_writes": 4, "xor": "365cfa98"}`. Guest TLB writes, translated fetch/data and four guest exception returns verified; no HLE in this diagnostic.
+
+CI publication: source `d3fc611a8debb0c68de5db07fcecbd6222d36150`, [run 43637506624](https://github.com/HNKONE/VITASX2/actions/runs/43637506624). Both host profiles, compiled guest and Vita jobs passed. VPK SHA-256 `2d077a70d2b51aab1d748e5a1f2a4cd016d55db5df246d42bcdfb250b32d683f`, 1464393 bytes; guest SHA-256 `6791aa24adefe05fe84174e93719410fbf07dfc0c882e0e9ee21abe3c6716ffa`. ZIP CRC, SFO and bundled guest equality PASS. SDK image fingerprint `91d44a1226fa801cdd6364ac30ab8132b0e26a55194326543a2f45151d498142`, bundled SDK ELF SHA-256 `88bdae146c5606237f927d54418b0455ece4fecfde17598f52ad032c1d0fe2f5`. Complete SDK lifecycle, independently reconstructed full VRAM and final Vita viewport agree across host profiles. Physical testing remains pending.

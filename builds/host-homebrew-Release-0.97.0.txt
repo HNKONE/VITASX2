@@ -1,0 +1,157 @@
+
+		
+			
+		
+		PASS EE MMU 01 Native profile requires an explicit bank
+PASS EE MMU 02 Guest SW/LWU reach translated RAM rather than the flat virtual bus
+PASS EE MMU 03 Scalar/COP1/quadword/merge instructions retain physical byte-lane semantics
+PASS EE MMU 04 Odd virtual page selects its independent physical PFN
+PASS EE MMU 05 Instruction observer and live fetch use the same translated code page
+PASS EE MMU 06 Load miss records original VA/EntryHi/Context without a destination write
+PASS EE MMU 07 Store miss produces TLBS and no physical side effect
+PASS EE MMU 08 Invalid page uses common vector rather than refill vector
+PASS EE MMU 09 Modified exception preserves protected physical data
+PASS EE MMU 10 Unfetched instruction miss has zero retired instructions
+PASS EE MMU 11 Scalar alignment errors precede TLB lookup and preserve TLB staging
+PASS EE MMU 12 Delay-slot miss preserves branch EPC and BD
+PASS EE MMU 13 Annulled likely-branch memory slot cannot fault
+PASS EE MMU 14 BEV and nested EXL select vectors while preserving nested EPC/BD
+PASS EE MMU 15 User/supervisor segment privileges precede translation
+PASS EE MMU 16 Kernel kseg0/kseg1 bypass the TLB without SDK virtual aliases
+PASS EE MMU 17 ERL maps kuseg directly for valid physical accesses
+PASS EE MMU 18 Physical PFNs cannot turn into flat SDK/scratch/HLE aliases
+PASS EE MMU 19 Detached ownership stops Unsupported without inventing a refill
+PASS EE MMU 20 Ambiguous mapping stops Unsupported before data or exception state changes
+PASS EE MMU 21 Native Context transfers mask writable PTEBase and preserve upper GPR
+PASS EE MMU 22 User COP0 without CU0 raises unusable with CE zero
+PASS EE MMU 23 Direct physical MMIO keeps INTC XOR command semantics
+PASS EE MMU 24 Translated physical MMIO is dispatched only after successful permission lookup
+PASS EE MMU 25 MMIO cannot become an instruction source or consume a fetch clock cycle
+PASS EE MMU 26 Failed instruction observation never raises a live exception
+PASS EE MMU 27 Implicit EntryHi fault update retains ASID without counting a guest MTC0
+PASS EE MMU 28 Guest refill handler installs a page and retries an unfetched instruction through ERET
+PASS EE MMU 29 Translated fetch can read an installed physical ROM
+PASS EE MMU 30 TLB write permission cannot make a physical ROM writable
+PASS EE MMU 31 An attached HLE kernel cannot silently switch into native address routing
+PASS EE MMU 32 DMA reads physical RAM without requiring a guest TLB mapping for its source
+PASS EE MMU 33 Reset restores flat mode, clears Context and detaches only the CPU owner
+PASS EE MMU 34 Shared Vita lab installs/remaps TLB, calls translated code and handles four real faults identically across budgets
+MMU_LAB_RESULT {"success":true,"profile":"native_ee_mmu_lab","instructions":113,"exceptions":4,"tlb_writes":4,"even":"12345678","odd":"2468ace0","xor":"365cfa98","context":"aa809000","last_bad_vaddr":"01200000","hle":false}
+EE MMU 34/34 PASS
+
+	
+
+		
+			
+		
+		PASS SDK LIFECYCLE 01 Cancellation stays terminal without manufacturing completion
+PASS SDK LIFECYCLE 02 Reload after cancellation creates a fresh process
+PASS SDK LIFECYCLE 03 Device-sized chunks finish both sleeps and genuine KExit(0) within cap
+PASS SDK LIFECYCLE 04 Completed process retains the second frame and retires its resources
+PASS SDK LIFECYCLE 05 Terminal frame still decodes the original SDK display
+PASS SDK LIFECYCLE 06 Completed frame presents through the Vita viewport
+PASS SDK LIFECYCLE 07 All scaled pixels, pitch padding, letterbox and GS state remain exact
+PASS SDK LIFECYCLE 08 Final display survives repeated terminal runs without more time
+PASS SDK LIFECYCLE 09 Device-sized chunks finish both sleeps and genuine KExit(0) within cap
+PASS SDK LIFECYCLE 10 Completed process retains the second frame and retires its resources
+PASS SDK LIFECYCLE 11 Terminal frame still decodes the original SDK display
+PASS SDK LIFECYCLE 12 Rerun after teardown reproduces every VRAM word
+PASS SDK LIFECYCLE 13 Completed frame presents through the Vita viewport
+PASS SDK LIFECYCLE 14 All scaled pixels, pitch padding, letterbox and GS state remain exact
+PASS SDK LIFECYCLE 15 Final display survives repeated terminal runs without more time
+PASS SDK LIFECYCLE 16 Teardown releases the display and descriptor attachments
+SDK LIFECYCLE 16/16 PASS
+
+	
+
+		
+		PASS SDK EXIT 01 Fresh explicit process policy and zero budget preserve state
+PASS SDK EXIT 02 Unchanged SDK reaches genuine KExit(0) with a terminal process record
+PASS SDK EXIT 03 All 48 original TLB writes and two timer wakes finish before exit
+PASS SDK EXIT 04 Both EE threads, ten semaphores and fourteen callbacks retire
+PASS SDK EXIT 05 Final second-message framebuffer remains available after process exit
+PASS SDK EXIT 06 Observed exit is one original syscall with unchanged GPRs and CP0
+PASS SDK EXIT 07 Terminal SDK run attempts do not service queues or advance time
+PASS SDK EXIT 08 Rejected reload retains the completed process and frame
+PASS SDK EXIT 09 Fresh explicit process policy and zero budget preserve state
+PASS SDK EXIT 10 Unchanged SDK reaches genuine KExit(0) with a terminal process record
+PASS SDK EXIT 11 All 48 original TLB writes and two timer wakes finish before exit
+PASS SDK EXIT 12 Both EE threads, ten semaphores and fourteen callbacks retire
+PASS SDK EXIT 13 Final second-message framebuffer remains available after process exit
+PASS SDK EXIT 14 Terminal SDK run attempts do not service queues or advance time
+PASS SDK EXIT 15 Whole table, GPRs, process record and VRAM agree across budgets
+PASS SDK EXIT 16 Rejected reload retains the completed process and frame
+PASS SDK EXIT 17 Fresh explicit process policy and zero budget preserve state
+PASS SDK EXIT 18 Unchanged SDK reaches genuine KExit(0) with a terminal process record
+PASS SDK EXIT 19 All 48 original TLB writes and two timer wakes finish before exit
+PASS SDK EXIT 20 Both EE threads, ten semaphores and fourteen callbacks retire
+PASS SDK EXIT 21 Final second-message framebuffer remains available after process exit
+PASS SDK EXIT 22 Terminal SDK run attempts do not service queues or advance time
+PASS SDK EXIT 23 Whole table, GPRs, process record and VRAM agree across budgets
+PASS SDK EXIT 24 Rejected reload retains the completed process and frame
+PASS SDK EXIT 25 Accepted reload creates an independent live process policy
+SDK EXIT 25/25 PASS
+
+	
+
+		
+			
+		
+		PASS SDK PRESENT 01 Unloaded session rejects without touching CPU
+PASS SDK PRESENT 02 Zero budget preserves loaded CPUs and transport
+PASS SDK PRESENT 03 Generic queue-driven session reaches the original complete SDK frame
+PASS SDK PRESENT 04 Parked run remains stable without fabricated time or wakeup
+PASS SDK PRESENT 05 Rejected reload preserves the active SDK scene and CPU
+PASS SDK PRESENT 06 Display capture reads the original framebuffer through DISPFB/DISPLAY
+PASS SDK PRESENT 07 Vita viewport renders through the same portable function
+PASS SDK PRESENT 08 Every scaled destination pixel/letterbox and complete GS state matches
+PASS SDK PRESENT 09 Zero budget preserves loaded CPUs and transport
+PASS SDK PRESENT 10 Generic queue-driven session reaches the original complete SDK frame
+PASS SDK PRESENT 11 Parked run remains stable without fabricated time or wakeup
+PASS SDK PRESENT 12 Rejected reload preserves the active SDK scene and CPU
+PASS SDK PRESENT 13 Budget partitions preserve every VRAM word and CPU/register/transport count
+PASS SDK PRESENT 14 Zero budget preserves loaded CPUs and transport
+PASS SDK PRESENT 15 Generic queue-driven session reaches the original complete SDK frame
+PASS SDK PRESENT 16 Parked run remains stable without fabricated time or wakeup
+PASS SDK PRESENT 17 Rejected reload preserves the active SDK scene and CPU
+PASS SDK PRESENT 18 Budget partitions preserve every VRAM word and CPU/register/transport count
+PASS SDK PRESENT 19 Session teardown detaches the selected GS control
+SDK PRESENT 19/19 PASS
+
+	
+
+		
+			
+		
+		GRAPHICS ELF entry=00100000; fixed 64x64 GS, synchronous GIF DMA; no kernel services
+BREAK PC=0010000c OP=0000000d ADDR=00000000
+Instructions=9844 v0=0000000000000000 a0=0000000010000000
+GRAPHICS ELF DMA transfers=26 qwords=610; GS packets=26 prim=193 pixels=12289 hash=951421c6 zhash=a267a7a2
+COMPILED HOMEBREW PASS
+
+	
+
+		
+			
+		
+		PASS GRAPHICS-ELF 01 Missing file retains CPU, RAM and caller devices
+PASS GRAPHICS-ELF 02 Truncated file is rejected transactionally
+PASS GRAPHICS-ELF 03 Compiled ELF attaches fresh graphics and DMA without changing old targets
+PASS GRAPHICS-ELF 04 Zero budget reports its boundary without executing or changing loaded devices
+PASS GRAPHICS-ELF 05 Compiled C performs 26 DMA transfers and matches every reference surface word
+PASS GRAPHICS-ELF 06 Execution budgets 1..4096 agree in CPU lanes, mailbox, parser and complete surfaces
+PASS GRAPHICS-ELF 07 Public step agrees with full execution
+PASS GRAPHICS-ELF 08 All 24 row checkpoints independently verify intermediate frames before completion
+PASS GRAPHICS-ELF 09 Rejected reload retains a completed frame, mailbox and device ownership
+PASS GRAPHICS-ELF 10 Successful reload resets CPU, BSS and session devices
+PASS GRAPHICS-ELF 11 Cancellation and stopped work cannot publish additional frames
+PASS GRAPHICS-ELF 12 Image export contains the complete native RGB frame
+PASS GRAPHICS-ELF 13 Image output error is reported without changing execution or surfaces
+PASS GRAPHICS-ELF 14 Reference rejects damaged color, depth, mailbox or attachment
+PASS GRAPHICS-ELF 15 Unsupported guest COP2 stops at the original PC without pretending success
+PASS GRAPHICS-ELF 16 Unimplemented kernel syscall is reported instead of emulated as a successful service
+PASS GRAPHICS-ELF 17 A spinning external ELF is instruction-bounded without graphics side effects
+PASS GRAPHICS-ELF 18 Session exit restores the caller's original GIF/DMA attachments
+GRAPHICS ELF SELFTEST 18/18 PASS
+
+	
