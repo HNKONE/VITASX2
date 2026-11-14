@@ -36,7 +36,7 @@ union alignas(16) Gpr {
 };
 static_assert(sizeof(Gpr) == 16, "EE registers must preserve all 128 bits");
 
-enum class Stop { Running, Break, Unsupported, AddressError, Exception, Budget, Cancelled, Blocked };
+enum class Stop { Running, Break, Unsupported, AddressError, Exception, Budget, Cancelled, Blocked, Exited };
 const char* stop_name(Stop reason);
 
 enum class ExceptionMode { Stop, Vector };

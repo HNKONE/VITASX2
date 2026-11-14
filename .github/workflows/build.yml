@@ -87,7 +87,7 @@ jobs:
   host:
     needs: guest
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -195,6 +195,7 @@ jobs:
             build-host/sdk-qualification/provenance.json
             build-host/sdk-qualification/sdk-idle.json*
             build-host/sdk-qualification/sdk-tlb.json*
+            build-host/sdk-qualification/sdk-exit.json*
             build-host/sdk-qualification/startup-disassembly.txt
             build-host/sdk-qualification/alarm-disassembly.txt
             build-host/checks.json
@@ -206,6 +207,7 @@ jobs:
             build-host/sdk-viewport.ppm
             build-host/sdk-idle.json*
             build-host/sdk-tlb.json*
+            build-host/sdk-exit.json*
             build-host/Testing/Temporary/LastTest.log
           if-no-files-found: warn
           retention-days: 30

@@ -2325,5 +2325,145 @@
     "tlbfunc_blob": "c80fc7bb7b601e556dd558438c636e1e7bc98f8e",
     "tlbsrc_blob": "2e11fc8350a5927b508dc82bf665cb4ada233de5",
     "scope": "opt-in raw CP0 descriptor transfers and indexed storage only; no address translation"
+  },
+  "expected_sdk_exit": {
+    "stop": "process_exit",
+    "pc": "001078d4",
+    "opcode": "0000000c",
+    "instructions": 2614043,
+    "cp0": {
+      "status": "00030c11",
+      "cause": "00000000",
+      "epc": "00000000",
+      "bad_vaddr": "00000000",
+      "events": 0,
+      "dispatched": false
+    },
+    "process_exit": {
+      "profile": "owned_root_terminal_lab",
+      "complete": true,
+      "code": "00000000",
+      "pc": "001078d4",
+      "instructions": 2614043,
+      "retired_threads": 2,
+      "retired_semaphores": 10,
+      "retired_handlers": 14
+    },
+    "bootstrap": {
+      "handled_calls": 267,
+      "cache_syncs": 6,
+      "last_service": 4,
+      "last_pc": "001078d4",
+      "argc": 0,
+      "root": {
+        "active": false,
+        "id": 1,
+        "gp": "0012a270",
+        "stack_base": "01fdf000",
+        "stack_size": "00020000",
+        "stack_top": "01fff000",
+        "initial_sp": "01ffed60",
+        "args": "00122438",
+        "exit": "001098f0",
+        "priority": 1
+      },
+      "heap": {
+        "active": false,
+        "begin": "00128820",
+        "end": "01fdf000"
+      }
+    },
+    "threads": {
+      "capacity": 8,
+      "current": 0,
+      "switches": 4,
+      "blocks": 3,
+      "wakes": 2,
+      "blocked_stops": 262,
+      "records": [
+        {
+          "id": 1,
+          "state": 16,
+          "entry": "00100e80",
+          "stack_base": "01fdf000",
+          "stack_size": 131072,
+          "gp": "0012a270",
+          "initial_priority": 0,
+          "priority": 1,
+          "argument": "00000000",
+          "wait_semaphore": 0,
+          "runs": 4,
+          "blocks": 2,
+          "pc": "00000000",
+          "sp": "00000000"
+        },
+        {
+          "id": 2,
+          "state": 16,
+          "entry": "00107260",
+          "stack_base": "00124b20",
+          "stack_size": 1024,
+          "gp": "0012a270",
+          "initial_priority": 0,
+          "priority": 0,
+          "argument": "00124710",
+          "wait_semaphore": 0,
+          "runs": 1,
+          "blocks": 1,
+          "pc": "00000000",
+          "sp": "00000000"
+        }
+      ]
+    },
+    "semaphores": {
+      "capacity": 32,
+      "updates": 107,
+      "queries": 0,
+      "records": []
+    },
+    "syscall_dispatch": {
+      "updates": 14,
+      "calls": 63,
+      "returns": 63,
+      "depth": 0,
+      "peak_depth": 1,
+      "return_pc": "1fff0000",
+      "work_begin": "00070000",
+      "work_end": "00090000",
+      "work_hash": "fb32452b",
+      "handlers": []
+    },
+    "intc_dispatch": {
+      "capacity": 32,
+      "updates": 2,
+      "mask_changes": 2,
+      "irqs": 263,
+      "irq_returns": 263,
+      "callback_calls": 263,
+      "callback_returns": 263,
+      "active": false,
+      "cause": "ffffffff",
+      "handlers": []
+    },
+    "dmac_dispatch": {
+      "capacity": 32,
+      "updates": 1,
+      "mask_changes": 1,
+      "irqs": 5,
+      "irq_returns": 5,
+      "callback_calls": 5,
+      "callback_returns": 5,
+      "active": false,
+      "channel": "ffffffff",
+      "pending": "00000000",
+      "handlers": []
+    }
+  },
+  "exit_reference": {
+    "ps2sdk_commit": "631461f08e9586d31972b9a88a4b1b11a93e1026",
+    "exit_c_blob": "f04600ab8810e619a70f379023d2f31deebe2234",
+    "kernel_S_blob": "b95ba4b1ba6e2e6707cb2660cd0feb69834a2044",
+    "declaration": "ee/kernel/include/kernel.h: KExit(s32) noreturn",
+    "scope": "process-local root terminal state and HLE resource retirement, not native BIOS or OSDSYS shutdown"
   }
 }

@@ -111,6 +111,7 @@ bool BootstrapKernel::argument_storage(u32 address) const {
     return false;
 }
 bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
+    if(process_exit_.complete)return false;
     if(canonical(at)==return_pc&&c.code==return_opcode){if(!leave(c,delay))return false;schedule(c);return true;}
     if(canonical(at)==interrupt_return_pc&&c.code==interrupt_return_opcode){if(!leave_interrupt(c,delay))return false;schedule(c);return true;}
     const bool thread_return=canonical(at)==thread_exit_pc&&c.code==thread_exit_opcode;
@@ -119,6 +120,9 @@ bool BootstrapKernel::call(Cpu& c,u32 at,bool delay){
     const u32 service=thread_return?35:c.GPR.r[3].UL[0];u64 result=0;bool returns=true;
     if(!thread_return&&service<syscall_slots&&handlers_[service])return enter(c,service,at);
     switch(service){
+    case 4:
+        if(!exit_process(c,at))return false;
+        returns=false;break;
     case 2:{
         const auto control=c.gs_control();
         if(!root_.active||interrupt_active_||!control||!control->kernel_crt_enabled()
