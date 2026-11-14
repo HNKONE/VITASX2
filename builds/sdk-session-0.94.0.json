@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "profile": "queue_driven_empty_rom_sdk_lab",
+  "instructions": 113201,
+  "pc": "001058b8",
+  "replies": 5,
+  "uploads": 94,
+  "dma_transfers": 189,
+  "dma_qwords": 2083,
+  "vram_hash": "b91cc705",
+  "view": [640,224],
+  "viewport": [0,112,960,336],
+  "physical_test": "pending"
+}
