@@ -20,7 +20,7 @@ required = {'process_exit', 'tlb_descriptors', 'idle_clock', 'gs_present', 'gs_u
 if json.loads((Path(__file__).resolve().parents[1]/'ci/candidate.json').read_text())['publish']:
     required.add('sdk_present')
 if 'sdk_present' in expected:
-    required.update(('sdk_idle','sdk_tlb','sdk_exit'))
+    required.update(('sdk_idle','sdk_tlb','sdk_exit','sdk_lifecycle'))
 if not required <= expected:
     raise SystemExit('Required integration tests are not configured: ' + ', '.join(sorted(required-expected)))
 with (build/'ctest-results.txt').open('w') as log:
