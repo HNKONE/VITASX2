@@ -1133,3 +1133,38 @@ assert Path(str(tlb_report)+'.vram.bin').read_bytes()==idle_memory
 provenance['sdk_tlb']={'profile':'indexed_storage_lab','address_translation':False,'guest_handler_executed':True,'host_set_tlb_entry_hle':False,'original_descriptors_verified':48,'tables':['kernelTLB','defaultTLB','extendTLB'],'cp0_commands':['MFC0','MTC0','TLBR','TLBWI'],'random_probe_refill':False,'device_enabled':False,'expected':spec['expected_sdk_tlb'],'reference':spec['tlb_reference'],'next_blocker':'KExit(0) syscall 4'}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'sdk_tlb_check':'48_original_descriptors_and_InitTLB_return_verified','instructions':tlb['instructions'],'next_blocker':'KExit(0) syscall 4'},sort_keys=True))
+
+# The opt-in process terminal policy handles only the real root KExit syscall.
+# Earlier profiles retain their native unhandled-syscall blocker above.
+exit_report=output/'sdk-exit.json'
+exit_run=subprocess.run([str(a.host.resolve().with_name('vitasx2_sdk_exit_tests')),str(elf),str(exit_report)],env=env,text=True,capture_output=True)
+print(exit_run.stdout,end='')
+assert exit_run.returncode==0,exit_run.stdout+exit_run.stderr
+exited=json.loads(exit_report.read_text())
+for key,value in spec['expected_sdk_exit'].items():
+    assert exited[key]==value,('sdk_exit',key,exited[key],value)
+before_exit=json.loads(Path(str(exit_report)+'.before-exit.json').read_text())
+assert before_exit['pc']==f"{symbols['KExit']+4:08x}" and before_exit['instructions']+1==exited['instructions']
+assert not before_exit['process_exit']['complete'] and not before_exit['cp0']['events']
+assert before_exit['threads']['current']==1 and before_exit['threads']['records'][1]['state']==4
+for key in ('gpr','cp0'):
+    assert before_exit[key]==exited[key],('exit_architecture_preserved',key)
+for key in ('graphics','gs_vram','gs_upload','tlb_descriptors','idle_clock','timers','intc','sif_registers','sif1_dma','sif0_dma','osd_config','gs_control','gs_imr_syscalls','gs_crt','gs_display'):
+    assert exited[key]==tlb[key],('exit_device_evidence',key)
+assert exited['trace']==[{'pc':f"{symbols['KExit']+4:08x}",'opcode':'0000000c','v1':4,'delay':False,'fetched':True,'counted':True}]
+assert exited['stop']=='process_exit' and exited['syscall'] is None and exited['cp0']['events']==0
+assert exited['process_exit']['instructions']==exited['instructions']==tlb['instructions']
+assert exited['bootstrap']['handled_calls']==tlb['bootstrap']['handled_calls']+1
+assert not exited['bootstrap']['root']['active'] and not exited['bootstrap']['heap']['active']
+assert not exited['threads']['current'] and not exited['semaphores']['records']
+assert exited['process_exit']['retired_threads']==len(before_exit['threads']['records'])
+assert exited['process_exit']['retired_semaphores']==len(before_exit['semaphores']['records'])
+assert exited['process_exit']['retired_handlers']==sum(len(before_exit[k]['handlers']) for k in ('syscall_dispatch','intc_dispatch','dmac_dispatch'))+int(before_exit['intc12_dispatch']['handler']!='00000000')
+assert all(t['state']==16 and not t['wait_semaphore'] and t['pc']=='00000000' and t['sp']=='00000000' for t in exited['threads']['records'])
+for key in ('syscall_dispatch','intc_dispatch','dmac_dispatch'):
+    assert not exited[key]['handlers']
+assert exited['intc12_dispatch']['handler']=='00000000'
+assert Path(str(exit_report)+'.vram.bin').read_bytes()==idle_memory
+provenance['sdk_exit']={'profile':'owned_root_terminal_lab','original_KExit_executed':True,'code':0,'SDK_source_modified':False,'host_PC_or_guest_patch':False,'synthetic_exception_or_break':False,'guest_return_not_executed':True,'full_VRAM_preserved':True,'native_BIOS_or_OSDSYS_shutdown':False,'device_enabled':False,'expected':spec['expected_sdk_exit'],'reference':spec['exit_reference']}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'sdk_exit_check':'original_root_KExit_0_and_owned_resource_retirement_verified','instructions':exited['instructions'],'status':exited['stop'],'exit_code':exited['process_exit']['code']},sort_keys=True))

@@ -10,6 +10,7 @@ bool SdkSession::load_file(const char* path,std::string& error){
     if(!iop->ready()){error="IOP RAM allocation failed";return false;}
     if(!graphics_.load_file(path,ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry))return false;
     graphics_.kernel()->set_idle_timers(clock_==Clock::IdleEvents);
+    graphics_.kernel()->set_process_exit(exit_mode_==Exit::Process);
     tlb_=std::move(tlb);if(tlb_)cpu_.attach_tlb(tlb_);
     *graphics_.gs()=std::move(*gs);control_=std::move(control);cpu_.attach_gs_control(control_);
     iop_=std::move(iop);iop_->attach_sif(cpu_.sif());iop_->attach_sif1_dma(cpu_.sif1_dma());pending_.clear();callback_pending_=false;replies_=0;

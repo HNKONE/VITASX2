@@ -35,6 +35,14 @@ public:
         u32 id=0,gp=0,stack_base=0,stack_size=0,stack_top=0,initial_sp=0,args=0,exit=0,priority=0;
     };
     struct Heap {bool active=false;u32 begin=0,end=0;};
+    struct ProcessExit {
+        bool enabled=false,complete=false;
+        u32 code=0,pc=0,threads=0,semaphores=0,handlers=0;
+        u64 instructions=0;
+    };
+    // Freeze the process policy before SetupThread; default remains unhandled.
+    bool set_process_exit(bool enabled){if(root_.active||process_exit_.complete)return false;process_exit_.enabled=enabled;return true;}
+    const ProcessExit& process_exit() const {return process_exit_;}
     bool set_arguments(const std::vector<std::string>& args,std::string& error);
     bool call(Cpu& cpu,u32 instruction_pc,bool delay);
     bool interrupt(Cpu& cpu,u32 lines);
@@ -137,6 +145,7 @@ private:
     bool sif_call(Cpu& cpu,u32 service,u64& result);
     bool semaphore_call(Cpu& cpu,u32 service,u64& result);
     bool thread_call(Cpu& cpu,u32 service,u64& result);
+    bool exit_process(Cpu& cpu,u32 instruction_pc);
     bool wait_semaphore(Cpu& cpu,u32 id);
     bool wake_semaphore(u32 id,u64 result);
     void initialize_root_thread(const Cpu& cpu);
@@ -157,6 +166,7 @@ private:
     bool kernel_entry_=false;
     Root root_{};
     Heap heap_{};
+    ProcessExit process_exit_{};
     u32 osd_config_=default_osd_config;
     u64 osd_reads_=0,osd_writes_=0;
     std::array<u8,osd_extended_bytes> osd_extended_{};

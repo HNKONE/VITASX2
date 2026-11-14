@@ -33,6 +33,7 @@ const char* qualification_stop(const Cpu& c) {
     case Stop::Break:return "diagnostic_break";
     case Stop::Cancelled:return "cancelled";
     case Stop::Blocked:return "no_runnable_thread";
+    case Stop::Exited:return "process_exit";
     default:return "running";
     }
 }
@@ -44,6 +45,9 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
     const u32 service=c.GPR.r[3].UL[0];
     std::fprintf(f,"{\n  \"schema\": 1,\n  \"compatibility\": \"not_established\",\n  \"stop\": \"%s\",\n  \"entry\": \"%08x\",\n  \"pc\": \"%08x\",\n  \"opcode\": \"%08x\",\n  \"instructions\": %llu,\n  \"attempts\": %llu,\n  \"fault_address\": \"%08x\",\n",qualification_stop(c),q.entry,c.fault_pc,c.code,(unsigned long long)c.instructions,(unsigned long long)q.attempts,c.fault_address);
     std::fprintf(f,"  \"execution_profile\": \"%s\",\n",c.bootstrap()?(c.bootstrap()->kernel_entry()?"kernel_entry_hle":"root_bootstrap_hle"):"raw");
+    if(const auto k=c.bootstrap();k&&k->process_exit().enabled){const auto& e=k->process_exit();
+        std::fprintf(f,"  \"process_exit\": {\"profile\": \"owned_root_terminal_lab\", \"complete\": %s, \"code\": \"%08x\", \"pc\": \"%08x\", \"instructions\": %llu, \"retired_threads\": %u, \"retired_semaphores\": %u, \"retired_handlers\": %u},\n",e.complete?"true":"false",e.code,e.pc,(unsigned long long)e.instructions,e.threads,e.semaphores,e.handlers);
+    }
     if(const auto k=c.bootstrap()){
         const auto& r=k->root();const auto& h=k->heap();
         std::fprintf(f,"  \"bootstrap\": {\"handled_calls\": %llu, \"cache_syncs\": %llu, \"last_service\": %u, \"last_pc\": \"%08x\", \"argc\": %u, ",

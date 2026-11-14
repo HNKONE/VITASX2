@@ -76,6 +76,7 @@ const char* stop_name(Stop reason) {
     case Stop::Budget: return "INSTRUCTION LIMIT";
     case Stop::Cancelled: return "CANCELLED";
     case Stop::Blocked: return "NO RUNNABLE THREAD";
+    case Stop::Exited: return "PROCESS EXIT";
     }
     return "UNKNOWN";
 }

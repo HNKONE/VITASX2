@@ -1,6 +1,6 @@
 {
-  "version": "0.92.0",
-  "branch": "codex/tlb-descriptors-0.92.0",
+  "version": "0.93.0",
+  "branch": "codex/sdk-process-exit-0.93.0",
   "publish": false,
-  "milestone": "Development: original SDK InitTLB writes all 48 descriptors through guest code; default Vita profile unchanged"
+  "milestone": "Development: original SDK root KExit(0) and owned process retirement; default Vita presentation unchanged"
 }

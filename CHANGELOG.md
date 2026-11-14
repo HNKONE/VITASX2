@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.93.0 development — original SDK root process exit
+
+- Add an opt-in, nonreturning root KExit(4) policy and distinct Stop::Exited.
+  Preserve the exact 32-bit exit status, original syscall PC and count.
+  Do not raise a synthetic syscall exception, return value or diagnostic BREAK.
+- Retire owned EE thread contexts, semaphores and callbacks while preserving
+  RAM, framebuffer and peripheral evidence. Keep CPU/session terminal across
+  further runs; require a new load for another process. Native BIOS/OSDSYS
+  shutdown and device/DMA cancellation are not implemented by this policy.
+- Complete the unchanged original SDK at KExit(0), 2614043 instructions,
+  after both sleeps, second text and all 48 guest TLB descriptor writes.
+- Add 21 process-exit groups and 25 SDK checks, including rejected contexts,
+  nonzero statuses, callback precedence, resource retirement, partition
+  equality and reload. Run 110 CTests per host profile and preserve all 192
+  earlier canonical SDK reports. Full final VRAM remains a0a1acbc.
+- Retain prior default/idle/descriptor blockers, the proven Vita presentation
+  and publish=false. No physical test requested for this development stage.
+
 ## 0.92.0 development — original SDK indexed TLB descriptors
 
 - Add an explicit CPU-wide descriptor storage bank with raw Index, EntryLo0/1,

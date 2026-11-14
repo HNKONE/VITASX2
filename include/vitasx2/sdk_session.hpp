@@ -11,7 +11,8 @@ class SdkSession {
 public:
     enum class Clock {InstructionOnly,IdleEvents};
     enum class Tlb {Disabled,Descriptors}; // Storage only; never enables address translation.
-    explicit SdkSession(Cpu& cpu,Clock clock=Clock::InstructionOnly,Tlb tlb=Tlb::Disabled):cpu_(cpu),graphics_(cpu),prior_control_(cpu.gs_control()),prior_tlb_(cpu.tlb()),clock_(clock),tlb_mode_(tlb){}
+    enum class Exit {Unhandled,Process};
+    explicit SdkSession(Cpu& cpu,Clock clock=Clock::InstructionOnly,Tlb tlb=Tlb::Disabled,Exit exit=Exit::Unhandled):cpu_(cpu),graphics_(cpu),prior_control_(cpu.gs_control()),prior_tlb_(cpu.tlb()),clock_(clock),tlb_mode_(tlb),exit_mode_(exit){}
     ~SdkSession();
     bool load_file(const char* path,std::string& error);
     // Budget is step attempts, including genuine blocked/callback dispatch.
@@ -33,5 +34,6 @@ private:
     u64 callback_before_=0,replies_=0;
     const Clock clock_;
     const Tlb tlb_mode_;
+    const Exit exit_mode_;
 };
 } // namespace vitasx2
