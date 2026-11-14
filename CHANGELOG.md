@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.97.0 milestone — native EE MMU instruction execution on Vita
+
+- Add explicit CPU MMU execution, separate from host/DMA/HLE flat APIs.
+  Route supported fetch/scalar/COP1/merge/quadword accesses through segment
+  privileges, direct kernel segments, ASID/page resolution and physical bus.
+- Deliver TLB load/store refill, invalid and modified faults, address errors
+  and physical bus errors with EPC/BD, BadVAddr, Context and EntryHi state;
+  select BEV/common/refill vectors and preserve nested EPC/BD.
+- Add native Context transfers and COP0 availability checks. Keep illegal,
+  duplicate, SPR and missing-bank states visibly Unsupported; reject HLE use.
+- Add a shared original encoded guest lab: real TLBWI, two data pages,
+  translated function call and four guest-handled faults/ERET, 113 instructions.
+  Start it on Vita, retain SDK/ELF controls, add R+RIGHT replay and versioned log.
+- Require native test evidence to agree across Debug/Release before ordinary
+  Git VPK publication. Retain complete independent SDK/VRAM/display proof.
+
+
 ## 0.96.0 development — read-only EE TLB page resolver
 
 - Add ordinary mapped-page resolution for Read/Write/Fetch, seven legal page

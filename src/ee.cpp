@@ -92,6 +92,7 @@ void Cpu::reset(u32 entry) {
     bootstrap_.reset();
     timers_.reset();
     tlb_.reset();
+    native_mmu_=false;cp0_context_=0;
     sif0_dma_.reset();
     sif1_dma_.reset();
     gs_control_.reset();
@@ -284,26 +285,33 @@ void Cpu::fail(Stop reason, u32 instruction_pc, u32 address) {
     fault_address = address;
 }
 
-void Cpu::raise(unsigned exception_code, u32 at, u32 address, Stop reason) {
+void Cpu::raise(unsigned exception_code, u32 at, u32 address, Stop reason,bool refill) {
+    const bool nested = (cp0.status & status_exl) != 0;
+    const bool address_fault=exception_code>=1&&exception_code<=5;
     ++exception_count;
     exception.valid = true;
     exception.cause = (exception_code << 2) | (instruction_in_delay_ ? 0x80000000u : 0);
     exception.epc = instruction_in_delay_ ? at - 4 : at;
-    exception.bad_vaddr = (exception_code == 4 || exception_code == 5) ? address : 0;
-    exception.vector = cp0.status & status_bev ? 0xbfc00380u : 0x80000180u;
+    exception.bad_vaddr = address_fault ? address : 0;
+    exception.vector = refill&&!nested ? (cp0.status&status_bev?0xbfc00200u:0x80000000u)
+        : (cp0.status&status_bev?0xbfc00380u:0x80000180u);
     exception.dispatched = false;
     // Only general level-1 exceptions are implemented. ERL/debug/NMI entry
     // needs different state and vectors, so it must not be silently approximated.
     if (exception_mode == ExceptionMode::Vector && (cp0.status & status_erl)) {
         fail(Stop::Unsupported, at, address); return;
     }
-    const bool nested = (cp0.status & status_exl) != 0;
     cp0.cause = (cp0.cause & ~u32(0x7c)) | (exception_code << 2);
     if (!nested) {
         cp0.epc = exception.epc;
         cp0.cause = (cp0.cause & 0x7fffffffu) | (exception.cause & 0x80000000u);
     }
-    if (exception_code == 4 || exception_code == 5) cp0.bad_vaddr = address;
+    if (address_fault) cp0.bad_vaddr = address;
+    if(native_mmu_&&exception_code>=1&&exception_code<=3){
+        cp0_context_=(cp0_context_&0xff800000u)|((address>>9)&0x007ffff0u);
+        if(tlb_)tlb_->fault_address(address);
+    }
+    if(native_mmu_&&exception_code==11)cp0.cause&=~0x30000000u; // CE=0 for COP0.
     cp0.status |= status_exl;
     if (exception_mode == ExceptionMode::Stop) { fail(reason, at, address); return; }
     pc = exception.vector;
@@ -314,6 +322,9 @@ void Cpu::raise(unsigned exception_code, u32 at, u32 address, Stop reason) {
 }
 
 bool Cpu::cop0_instruction(u32 at) {
+    if(native_mmu_&&!(cp0.status&(status_exl|status_erl))&&(cp0.status&0x18u)&&!(cp0.status&0x10000000u)){
+        raise(11,at);return stop==Stop::Running;
+    }
     const unsigned rs = (code >> 21) & 31, rt = (code >> 16) & 31, rd = (code >> 11) & 31;
     if(code==0x42000008u){
         if(!tlb_){fail(Stop::Unsupported,at);return false;}
@@ -345,6 +356,7 @@ bool Cpu::cop0_instruction(u32 at) {
     u32 value = 0;
     if (rs == 0) {
         switch (rd) {
+        case 4:if(!native_mmu_){fail(Stop::Unsupported,at);return false;}value=cp0_context_;break;
         case 8: value = cp0.bad_vaddr; break;
         case 12: value = cp0.status & 0xf0c79c1fu; break; // R5900 readable Status mask.
         case 13: value = cp0.cause; break;
@@ -358,6 +370,7 @@ bool Cpu::cop0_instruction(u32 at) {
     } else {
         value = GPR.r[rt].UL[0];
         switch (rd) {
+        case 4:if(!native_mmu_){fail(Stop::Unsupported,at);return false;}cp0_context_=(cp0_context_&0x007ffff0u)|(value&0xff800000u);break;
         case 12: cp0.status = value; break;
         case 14: cp0.epc = value; break;
         case 16: cp0_config_ = (value & ~u32(0xfc0)) | 0x440; break;
@@ -542,22 +555,32 @@ bool Cpu::mmi_instruction(u32 at) {
 bool Cpu::memory_instruction(unsigned op, u32 at) {
     const unsigned rs = (code >> 21) & 31, rt = (code >> 16) & 31;
     const u32 address = GPR.r[rs].UL[0] + u32(s32(s16(code)));
+    auto translate=[&](u32 virtual_address,unsigned bytes,bool store,u32& bus){
+        bus=virtual_address;if(!native_mmu_)return true;
+        MemoryFault fault;if(resolve_guest(virtual_address,bytes,store,false,bus,fault))return true;
+        memory_fault(fault,at,address);return false;
+    };
+    auto bus_failure=[&](){
+        if(native_mmu_)memory_fault({7,false},at,address);
+        else fail(Stop::AddressError,at,address);
+        return false;
+    };
     // LQ/SQ silently align down on EE, unlike the scalar aligned accesses.
     if (op == 0x1e || op == 0x1f) {
-        const u32 aligned = address & ~u32(15);
+        u32 aligned;if(!translate(address&~u32(15),16,op==0x1f,aligned))return false;
         if(op==0x1f && gif_ && GifGs::port(aligned)) {
-            if(!gif_->push(GPR.r[rt].UD[0],GPR.r[rt].UD[1])){fail(Stop::AddressError,at,address);return false;}
+            if(!gif_->push(GPR.r[rt].UD[0],GPR.r[rt].UD[1]))return bus_failure();
             return true;
         }
         if (!(op == 0x1f ? writable_mapped(aligned, 16) : mapped(aligned, 16))) {
-            fail(Stop::AddressError, at, address); return false;
+            return bus_failure();
         }
         if (op == 0x1f) {
             write(aligned, 8, GPR.r[rt].UD[0]); write(aligned + 8, 8, GPR.r[rt].UD[1]);
         } else {
             u64 lo = 0, hi = 0;
             if (!read(aligned, 8, lo) || !read(aligned + 8, 8, hi)) {
-                fail(Stop::AddressError, at, address); return false;
+                return bus_failure();
             }
             if (rt) { GPR.r[rt].UD[0] = lo; GPR.r[rt].UD[1] = hi; }
         }
@@ -571,7 +594,7 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
         const unsigned bytes = merge32 ? 4 : 8, offset = address & (bytes - 1);
         const bool left = op == 0x22 || op == 0x2a || op == 0x1a || op == 0x2c;
         const bool store = op == 0x2a || op == 0x2e || op == 0x2c || op == 0x2d;
-        const u32 aligned = address & ~u32(bytes - 1);
+        u32 aligned;if(!translate(address&~u32(bytes-1),bytes,store,aligned))return false;
         // Merge accesses need a separate bus-width model for command registers.
         // Do not apply RAM read/modify/write semantics to INTC W1C/XOR writes.
         if (intc_register(aligned) >= 0 || (sif_ && SifRegisters::ee_mapped(aligned,4))
@@ -579,10 +602,10 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
             || (gif_dma_ && gif_dma_->mapped_register(aligned,4))
             || (timers_ && EeTimers::mapped(aligned,4))
             || (gs_control_ && gs_control_->mapped_register(aligned,4))) {
-            fail(Stop::AddressError, at, address); return false;
+            return bus_failure();
         }
         u64 memory;
-        if (!read(aligned, bytes, memory)) { fail(Stop::AddressError, at, address); return false; }
+        if (!read(aligned, bytes, memory))return bus_failure();
         u64 result = store ? memory : GPR.r[rt].UD[0];
         const unsigned count = left ? offset + 1 : bytes - offset;
         for (unsigned i = 0; i < count; ++i) {
@@ -594,7 +617,7 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
             result = (result & ~(u64(255) << (dst * 8))) | (((source >> (src * 8)) & 255) << (dst * 8));
         }
         if (store) {
-            if (!write(aligned, bytes, result)) { fail(Stop::AddressError, at, address); return false; }
+            if (!write(aligned, bytes, result))return bus_failure();
         }
         else if (rt) GPR.r[rt].UD[0] = merge32 && (left || offset == 0) ? u64(s64(s32(result))) : result;
         return true;
@@ -621,20 +644,16 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
         raise(store ? 5 : 4, at, address, Stop::AddressError);
         return stop == Stop::Running;
     }
-    if (!mapped(address, width)) {
-        fail(Stop::AddressError, at, address);
-        return false;
-    }
+    u32 bus;if(!translate(address,width,store,bus))return false;
+    if (!mapped(bus, width))return bus_failure();
     if (store) {
-        if (!write(address, width, op == 0x39 ? fpr[rt] : GPR.r[rt].UD[0])) {
-            fail(Stop::AddressError, at, address); return false;
-        }
+        if (!write(bus, width, op == 0x39 ? fpr[rt] : GPR.r[rt].UD[0]))return bus_failure();
         // Only scalar MMIO stores can activate the current INTC model. Yield
         // after such a store so run() polls before the following instruction.
         return !intc_active_;
     }
     u64 value;
-    if (!read(address, width, value)) { fail(Stop::AddressError, at, address); return false; }
+    if (!read(bus, width, value))return bus_failure();
     if (op == 0x31) { fpr[rt] = u32(value); return true; }
     if (sign) {
         if (width == 1) value = u64(s64(s8(value)));
@@ -655,6 +674,11 @@ bool Cpu::memory_instruction(unsigned op, u32 at) {
 
 bool Cpu::instruction_word(u32 address,u32& value) const {
     if(address&3)return false;
+    if(native_mmu_){
+        u32 bus;MemoryFault fault;if(!resolve_guest(address,4,false,true,bus,fault))return false;
+        const auto p=memory(bus,4,false);if(!p)return false;
+        value=u32(p[0])|(u32(p[1])<<8)|(u32(p[2])<<16)|(u32(p[3])<<24);return true;
+    }
     u32 offset;const u8* p=nullptr;
     if(ram_&&physical(address,4,offset))p=ram_.get()+offset;
     else p=rom_instruction(address);
@@ -721,7 +745,12 @@ bool Cpu::step() {
     // Instructions may come from RAM or installed ROM; scratchpad stays data-only.
     u32 fetch_offset;
     const u8* instruction = nullptr;
-    if (ram_ && physical(at, 4, fetch_offset)) instruction = ram_.get() + fetch_offset;
+    if(native_mmu_){
+        u32 bus;MemoryFault fault;
+        if(!resolve_guest(at,4,false,true,bus,fault)){code=0;memory_fault(fault,at,at);return stop==Stop::Running;}
+        instruction=memory(bus,4,false);
+        if(!instruction){code=0;memory_fault({6,false},at,at);return stop==Stop::Running;}
+    }else if (ram_ && physical(at, 4, fetch_offset)) instruction = ram_.get() + fetch_offset;
     else instruction = rom_instruction(at);
     if (!instruction) {
         code = 0;

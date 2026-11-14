@@ -34,12 +34,25 @@ builds = root/'builds'
 for profile, folder in [('Debug',a.debug),('Release',a.release)]:
     checks = json.loads((folder/'checks.json').read_text())
     assert checks['success'] is True and checks['compiled_guest_integration'] is True
-    assert checks['configured'] == checks['executed'] and checks['executed'] >= 111
+    assert checks['configured'] == checks['executed'] and checks['executed'] >= 116
     for source,target in [('checks.json','host-checks-'+profile+'-'+version+'.json'),('ctest-results.txt','host-ctest-'+profile+'-'+version+'.txt')]:
         shutil.copyfile(folder/source, builds/target)
     cases = ET.parse(folder/'checks.xml').getroot().findall('.//testcase')
-    text = '\n'.join(''.join(case.itertext()) for case in cases if case.attrib['name'] in ('compiled_homebrew','graphics_elf_file_io','sdk_present','sdk_lifecycle','sdk_exit'))
+    text = '\n'.join(''.join(case.itertext()) for case in cases if case.attrib['name'] in ('ee_mmu','compiled_homebrew','graphics_elf_file_io','sdk_present','sdk_lifecycle','sdk_exit'))
     (builds/('host-homebrew-'+profile+'-'+version+'.txt')).write_text(text+'\n')
+# Require the same native guest proof from each complete CTest XML artifact.
+def native_record(folder):
+    cases=ET.parse(folder/'checks.xml').getroot().findall('.//testcase')
+    case=[c for c in cases if c.attrib['name']=='ee_mmu']
+    assert len(case)==1 and case[0].find('failure') is None
+    lines=(case[0].findtext('system-out') or '').splitlines()
+    rows=[json.loads(line[len('MMU_LAB_RESULT '):]) for line in lines if line.startswith('MMU_LAB_RESULT ')]
+    assert len(rows)==1
+    return rows[0]
+native=native_record(a.release)
+assert native==native_record(a.debug)=={'success':True,'profile':'native_ee_mmu_lab','instructions':113,'exceptions':4,'tlb_writes':4,'even':'12345678','odd':'2468ace0','xor':'365cfa98','context':'aa809000','last_bad_vaddr':'01200000','hle':False}
+with (builds/('validation-'+version+'.md')).open('a') as f:
+    f.write('\nNative EE MMU proof agrees across Debug/Release: `'+json.dumps(native,sort_keys=True)+'`. Guest TLB writes, translated fetch/data and four guest exception returns verified; no HLE in this diagnostic.\n')
 assert (a.debug/'homebrew.ppm').read_bytes() == (a.release/'homebrew.ppm').read_bytes()
 header, dimensions, maximum, rgb = (a.debug/'homebrew.ppm').read_bytes().split(b'\n',3)
 assert (header,dimensions,maximum,len(rgb)) == (b'P6',b'64 64',b'255',12288)

@@ -59,7 +59,7 @@ struct Cp0State {
     u32 error_epc = 0;
 };
 
-// Single EE CPU with a limited INTC register bank. No IOP, VU, GS, TLB or PS2 timing.
+// EE CPU lab with explicit optional devices/MMU. No full PS2 system or timing.
 class Cpu {
 public:
     static constexpr u32 ram_size = 32u * 1024u * 1024u;
@@ -86,6 +86,7 @@ public:
     void reset(u32 entry = 0x00100000);
     // Selected reset-vector profile; requires an installed ROM. Not a full PS2 reset.
     bool reset_boot();
+    // Host/DMA/HLE flat-bus access; native guest instructions translate separately.
     bool read(u32 address, unsigned bytes, u64& value) const;
     // Side-effect-free observer of the same RAM/ROM/HLE instruction sources.
     bool instruction_word(u32 address,u32& value) const;
@@ -125,6 +126,11 @@ public:
     // Opt-in global descriptor bank; reset detaches it. Bus mapping stays flat.
     void attach_tlb(const std::shared_ptr<EeTlb>& bank){tlb_=bank;}
     std::shared_ptr<EeTlb> tlb() const {return tlb_;}
+    // Explicit guest-instruction MMU profile. Host/DMA/HLE read/write APIs
+    // retain the flat lab bus; HLE bootstrap execution cannot enable MMU.
+    bool set_native_mmu(bool enabled);
+    bool native_mmu() const {return native_mmu_;}
+    u32 cp0_context() const {return cp0_context_;}
     // Opt-in untimed GS control bank; CPU reset detaches it.
     void attach_gs_control(const std::shared_ptr<GsControl>& device){gs_control_=device;}
     std::shared_ptr<GsControl> gs_control() const {return gs_control_;}
@@ -164,7 +170,10 @@ private:
     bool memory_instruction(unsigned opcode, u32 instruction_pc);
     bool mmi_instruction(u32 instruction_pc);
     void checked_arithmetic(unsigned destination, u64 left, u64 right, bool wide, bool subtract, u32 at);
-    void raise(unsigned exception_code, u32 at, u32 address = 0, Stop reason = Stop::Exception);
+    void raise(unsigned exception_code, u32 at, u32 address = 0, Stop reason = Stop::Exception,bool refill=false);
+    struct MemoryFault {unsigned code=0;bool refill=false;};
+    bool resolve_guest(u32 address,unsigned bytes,bool store,bool fetch,u32& bus,MemoryFault& fault) const;
+    void memory_fault(const MemoryFault& fault,u32 at,u32 address);
     void fail(Stop reason, u32 instruction_pc, u32 address = 0);
     bool take_interrupt();
     // Decode one instruction; false also asks run() to recheck the raw line.
@@ -189,5 +198,7 @@ private:
     std::shared_ptr<EeTlb> tlb_;
     std::shared_ptr<Sif1Dma> sif1_dma_;
     std::shared_ptr<GsControl> gs_control_;
+    u32 cp0_context_=0;
+    bool native_mmu_=false;
 };
 } // namespace vitasx2

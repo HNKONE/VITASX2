@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/diagnostics.hpp"
+#include "vitasx2/mmu_lab.hpp"
 #include "vitasx2/iop_diagnostics.hpp"
 #include "vitasx2/sif_diagnostics.hpp"
 #include "vitasx2/gif_diagnostics.hpp"
@@ -27,7 +28,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.96.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.97.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -46,7 +47,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.96.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.97.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -58,10 +59,10 @@ void controls() {
     line(nullptr, "L: built-in boot ROM (no BIOS file needed)");
     line(nullptr, "DOWN: IOP ELF/stack/IRQ tests and SIF execution (no BIOS needed)");
     line(nullptr, "UP: ROM probe ux0:data/VITASX2/boot.rom");
-    line(nullptr, "RIGHT: static IOP ELF ux0:data/VITASX2/iop.elf");
+    line(nullptr, "RIGHT: IOP ELF ux0:data/VITASX2/iop.elf   R+RIGHT: native MMU lab");
     line(nullptr, "LEFT: compiled C homebrew.elf (64x64)   R+LEFT: bundled SDK Hello World");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.96.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.97.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -143,6 +144,28 @@ void run_elf(vitasx2::Cpu& cpu,const char* path,bool compiled_homebrew=false) {
         int x=0,y=480;psvDebugScreenSetCoordsXY(&x,&y);line(nullptr,"LEFT: compiled ELF / SQUARE: test.elf / START: exit");
     }else controls();
 }
+void mmu_demo(vitasx2::Cpu& cpu){
+    using namespace vitasx2;
+    heading("Native EE MMU lab: guest TLB + exception handlers; no HLE/BIOS");
+    if(!prepare_mmu_lab(cpu)){line(nullptr,"NATIVE MMU LOAD FAIL");controls();return;}
+    const u64 start=sceKernelGetSystemTimeWide();u64 remaining=4096;
+    while(remaining&&(cpu.stop==Stop::Running||cpu.stop==Stop::Budget)){
+        const u64 chunk=std::min<u64>(32,remaining);cpu.run(chunk);remaining-=chunk;
+        SceCtrlData pad{};if(sceCtrlPeekBufferPositive(0,&pad,1)>0&&(pad.buttons&SCE_CTRL_SELECT)){cpu.stop=Stop::Cancelled;break;}
+        sceKernelDelayThread(0);
+    }
+    const bool passed=verify_mmu_lab(cpu);char text[240];
+    line(nullptr,passed?"NATIVE MMU PASS: translated data + code + guest ERET":"NATIVE MMU FAIL / CANCELLED");
+    std::snprintf(text,sizeof(text),"MMU instructions=%llu faults=%llu TLBWI=%llu time=%llu us",(unsigned long long)cpu.instructions,(unsigned long long)cpu.exception_count,(unsigned long long)(cpu.tlb()?cpu.tlb()->indexed_writes():0),(unsigned long long)(sceKernelGetSystemTimeWide()-start));line(nullptr,text);
+    u64 even=0,odd=0;cpu.read(0x200000,4,even);cpu.read(0x300000,4,odd);
+    std::snprintf(text,sizeof(text),"MMU even=%08x odd=%08x translated-code XOR=%08x",u32(even),u32(odd),cpu.GPR.r[6].UL[0]);line(nullptr,text);
+    std::snprintf(text,sizeof(text),"MMU Context=%08x BadVAddr=%08x EPC=%08x Cause=%08x",cpu.cp0_context(),cpu.cp0.bad_vaddr,cpu.cp0.epc,cpu.cp0.cause);line(nullptr,text);
+    line(nullptr,"Guest handlers return from Modified, Refill, Invalid and delay-slot Refill.");
+    line(nullptr,"Expected: 113 instructions / 4 faults / 4 TLBWI / XOR=365cfa98");
+    if(!passed)report_cpu(cpu,line,nullptr);
+    line(nullptr,"Capture this screen and send ux0:data/VITASX2/test-0.97.0.log");
+    line(nullptr,"R+RIGHT: repeat MMU   R+LEFT: SDK HLE example   START: exit");
+}
 void sdk_demo(vitasx2::Cpu& cpu){
     using namespace vitasx2;
     heading("PS2SDK Hello World: original EE program, shared GS memory, empty-ROM IOP lab");
@@ -183,7 +206,7 @@ void sdk_demo(vitasx2::Cpu& cpu){
     if(displayed&&sceDisplayWaitVblankStart()<0)displayed=false;
     if(displayed){log_only("SDK DISPLAY PASS: circuit2 640x224 -> viewport 960x336 at (0,112)");}
     int x=0,y=480;psvDebugScreenSetCoordsXY(&x,&y);
-    line(nullptr,displayed?"SDK DISPLAY PASS - capture this screen and send test-0.96.0.log":"SDK DISPLAY FAIL - send test-0.96.0.log");
+    line(nullptr,displayed?"SDK DISPLAY PASS - capture this screen and send test-0.97.0.log":"SDK DISPLAY FAIL - send test-0.97.0.log");
     line(nullptr,"R+LEFT: repeat SDK  LEFT: original compiled ELF  START: exit");
 }
 void run_iop_program(vitasx2::IopCpu& iop,vitasx2::u64 limit) {
@@ -279,10 +302,10 @@ int main() {
     sceIoMkdir("ux0:data/VITASX2", 0777);
     log_file = std::fopen(log_path, "w");
     vitasx2::Cpu cpu;
-    heading("PS2SDK display milestone");
+    heading("Native EE MMU milestone");
     device_info();
     log_only("Full regression suites are automated in CI; CROSS keeps optional on-device diagnostics.");
-    sdk_demo(cpu);
+    mmu_demo(cpu);
     unsigned previous = 0;
     for (;;) {
         SceCtrlData pad{};
@@ -306,7 +329,7 @@ int main() {
         else if (pressed & SCE_CTRL_LTRIGGER) boot_suite(cpu);
         else if (pressed & SCE_CTRL_UP) rom_probe(cpu);
         else if (pressed & SCE_CTRL_LEFT) {if(pad.buttons&SCE_CTRL_RTRIGGER)sdk_demo(cpu);else graphics_demo(cpu);}
-        else if (pressed & SCE_CTRL_RIGHT) run_iop_elf("ux0:data/VITASX2/iop.elf");
+        else if (pressed & SCE_CTRL_RIGHT) {if(pad.buttons&SCE_CTRL_RTRIGGER)mmu_demo(cpu);else run_iop_elf("ux0:data/VITASX2/iop.elf");}
         else if (pressed & SCE_CTRL_DOWN) {
             heading("IOP and SIF smoke programs, including joint EE/IOP execution");
             vitasx2::IopCpu iop;
