@@ -414,3 +414,11 @@ CPU access, ELF metadata/overlap checks and HLE stack/callback guards share
 canonical RAM addresses. Native TLB/cache/acceleration behavior is not added.
 See [EE_RAM_ALIASES](EE_RAM_ALIASES.md) for exact boundaries, real RPC
 request/reply-wait evidence and regression coverage.
+
+
+## Explicit TLB descriptor and probe bank
+
+The optional [descriptor bank](TLB_DESCRIPTORS.md) supports TLBR/TLBWI;
+[0.95.0 adds canonical TLBP](TLB_PROBE.md) with stored page masks and
+ASID/Global lookup. This remains independent of the flat memory bus; address
+translation, Random/TLBWR, refill, privilege and pipeline hazards are omitted.

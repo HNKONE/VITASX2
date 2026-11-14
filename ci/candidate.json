@@ -1,6 +1,6 @@
 {
-  "version": "0.94.0",
-  "branch": "codex/sdk-lifecycle-vita-0.94.0",
-  "publish": true,
-  "milestone": "Vita SDK lifecycle: both sleeps, second message, all 48 TLB descriptors and genuine KExit(0) with retained final display"
+  "version": "0.95.0",
+  "branch": "codex/tlb-probe-0.95.0",
+  "publish": false,
+  "milestone": "Host development: masked EE TLB tag probe with ASID/Global and guest instruction coverage; accepted 0.94.0 Vita lifecycle"
 }

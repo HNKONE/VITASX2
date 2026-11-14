@@ -1,0 +1,24 @@
+VITASX2 EE LAB 0.94.0 - PCSX2 integer/MMI/COP1 operations on ARMv7
+32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.
+PS2SDK display milestone
+
+Device model=00010000 reported FW=3.74 (03740000); FW may be spoofed
+Full regression suites are automated in CI; CROSS keeps optional on-device diagnostics.
+VITASX2 EE LAB 0.94.0 - PCSX2 integer/MMI/COP1 operations on ARMv7
+32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.
+PS2SDK Hello World: original EE program, shared GS memory, empty-ROM IOP lab
+
+Running bundled SDK ELF. SELECT cancels.
+SDK instructions=2614043 PC=001078d8 replies=5 uploads=3394 DMA=6789 qwords=74683 time=133701500 us
+SDK PROCESS complete=1 code=00000000 PC=001078d4 wakes=2 TLB=48 retired=2/10/14 idle=4423638035 cycles
+SDK VRAM hash=a0a1acbc expected=a0a1acbc; circuit=2 source=640x224 BP=0 BW=10
+VITASX2 EE LAB 0.94.0 - PCSX2 integer/MMI/COP1 operations on ARMv7
+32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.
+PS2SDK full lifecycle: original program + empty-ROM HLE lab
+
+SDK LAB PASS: Hello Again, World! / KExit(0)
+Virtual timer lab; guest sleep time is not wall-clock time.
+SDK LIFECYCLE PASS: 2 wakes / 48 TLB writes / exit=0 / VRAM=a0a1acbc
+SDK DISPLAY PASS: circuit2 640x224 -> viewport 960x336 at (0,112)
+SDK DISPLAY PASS - capture this screen and send test-0.94.0.log
+R+LEFT: repeat SDK  LEFT: original compiled ELF  START: exit

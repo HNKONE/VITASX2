@@ -50,7 +50,9 @@ on black. Send a photo and ux0:data/VITASX2/test-0.94.0.log.
 R+LEFT repeats the SDK; LEFT runs the earlier compiled color fixture;
 START exits; SELECT cancels while running. CROSS diagnostics are optional.
 
-Physical verification is pending. This stage combines the already qualified
+Physical verification was accepted on 2026-11-14: the supplied log and photo
+confirm the final message, exit, wake/table counts and matching full-VRAM hash.
+See [recorded evidence](../builds/validation-0.94.0.md). This stage combines the already qualified
 [idle clock](EE_IDLE_CLOCK.md), [descriptor bank](TLB_DESCRIPTORS.md),
 [process exit](PROCESS_EXIT.md) and [display](SDK_VITA.md) paths on ARM.
 Their pinned PS2SDK and PCSX2 primary references remain applicable.
