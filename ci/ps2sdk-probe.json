@@ -1571,5 +1571,482 @@
     "frame_base_unit_bytes": 8192,
     "depth_word_xor": 1536,
     "scope": "selected shared PSMCT32/24 and PSMZ32 framebuffer/depth rendering; texture/transfer formats and scanout unselected"
+  },
+  "expected_gs_upload": {
+    "stop": "no_runnable_thread",
+    "pc": "001058b8",
+    "opcode": "0000000c",
+    "instructions": 135384,
+    "fault_address": "00000000",
+    "gs_upload": {
+      "profile": "host_to_shared_ct32_ct24_lab",
+      "active": false,
+      "bp": 0,
+      "bw": 10,
+      "psm": 0,
+      "remaining_pixels": 0,
+      "partial_bytes": 0,
+      "partial_rgb": 0,
+      "image_qwords": 1504,
+      "uploaded_pixels": 6016,
+      "uploads": 94
+    },
+    "gs_vram": {
+      "profile": "shared_ct32_ct24_z32_lab",
+      "bytes": 4194304,
+      "hash": "b91cc705",
+      "frame": "00000000000a0000",
+      "zbuf": "000000000000008c",
+      "gif_qwords": 2083,
+      "gif_writes": 390,
+      "depth_writes": 143360
+    },
+    "graphics": {
+      "dma_transfers": 189,
+      "dma_qwords": 2083,
+      "gif_packets": 95,
+      "pixel_writes": 143360,
+      "color_hash": "905c558c",
+      "depth_hash": "38699dc5"
+    },
+    "threads": {
+      "capacity": 8,
+      "current": 0,
+      "switches": 6,
+      "blocks": 6,
+      "wakes": 4,
+      "blocked_stops": 5,
+      "records": [
+        {
+          "id": 1,
+          "state": 4,
+          "entry": "00100e80",
+          "stack_base": "01fdf000",
+          "stack_size": 131072,
+          "gp": "0012a270",
+          "initial_priority": 0,
+          "priority": 1,
+          "argument": "00000000",
+          "wait_semaphore": 25,
+          "runs": 6,
+          "blocks": 5,
+          "pc": "001058b8",
+          "sp": "01ffecd0"
+        },
+        {
+          "id": 2,
+          "state": 4,
+          "entry": "00107260",
+          "stack_base": "00124b20",
+          "stack_size": 1024,
+          "gp": "0012a270",
+          "initial_priority": 0,
+          "priority": 0,
+          "argument": "00124710",
+          "wait_semaphore": 1,
+          "runs": 1,
+          "blocks": 1,
+          "pc": "001058b8",
+          "sp": "00124ed0"
+        }
+      ]
+    },
+    "timers": {
+      "clock": "instruction_lab_1_ee_cycle",
+      "ee_cycles": 135384,
+      "reads": 10,
+      "writes": 7,
+      "irq_events": 0,
+      "counters": [
+        {
+          "index": 0,
+          "count": 0,
+          "mode": "00000000",
+          "target": 65535
+        },
+        {
+          "index": 1,
+          "count": 0,
+          "mode": "00000000",
+          "target": 65535
+        },
+        {
+          "index": 2,
+          "count": 227,
+          "mode": "00000382",
+          "target": 62179
+        },
+        {
+          "index": 3,
+          "count": 0,
+          "mode": "00000000",
+          "target": 65535
+        }
+      ]
+    },
+    "semaphores": {
+      "capacity": 32,
+      "updates": 79,
+      "queries": 0,
+      "records": [
+        {
+          "id": 1,
+          "count": 0,
+          "maximum": 255,
+          "initial": 0,
+          "option": "00121818"
+        },
+        {
+          "id": 2,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 3,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 4,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 5,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 6,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 7,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 8,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 9,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 10,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 11,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 12,
+          "count": 0,
+          "maximum": 255,
+          "initial": 0,
+          "option": "00000000"
+        },
+        {
+          "id": 13,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 14,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 15,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 16,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 17,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 18,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 20,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 21,
+          "count": 1,
+          "maximum": 1,
+          "initial": 1,
+          "option": "00000000"
+        },
+        {
+          "id": 25,
+          "count": 0,
+          "maximum": 1,
+          "initial": 0,
+          "option": "00121758"
+        }
+      ]
+    },
+    "bootstrap": {
+      "handled_calls": 1588,
+      "cache_syncs": 6,
+      "last_service": 68,
+      "last_pc": "001058b4",
+      "argc": 0,
+      "root": {
+        "active": true,
+        "id": 1,
+        "gp": "0012a270",
+        "stack_base": "01fdf000",
+        "stack_size": "00020000",
+        "stack_top": "01fff000",
+        "initial_sp": "01ffed60",
+        "args": "00122438",
+        "exit": "001098f0",
+        "priority": 1
+      },
+      "heap": {
+        "active": true,
+        "begin": "00128820",
+        "end": "01fdf000"
+      }
+    },
+    "boundaries": {
+      "font-before": {
+        "pc": "00100054",
+        "instructions": 64757,
+        "gs_upload": {
+          "profile": "host_to_shared_ct32_ct24_lab",
+          "active": false,
+          "bp": 0,
+          "bw": 0,
+          "psm": 0,
+          "remaining_pixels": 0,
+          "partial_bytes": 0,
+          "partial_rgb": 0,
+          "image_qwords": 0,
+          "uploaded_pixels": 0,
+          "uploads": 0
+        },
+        "gs_vram": {
+          "profile": "shared_ct32_ct24_z32_lab",
+          "bytes": 4194304,
+          "hash": "ce1c9dc5",
+          "frame": "00000000000a0000",
+          "zbuf": "000000000000008c",
+          "gif_qwords": 15,
+          "gif_writes": 14,
+          "depth_writes": 143360
+        },
+        "graphics": {
+          "dma_transfers": 1,
+          "dma_qwords": 15,
+          "gif_packets": 1,
+          "pixel_writes": 143360,
+          "color_hash": "38699dc5",
+          "depth_hash": "38699dc5"
+        }
+      },
+      "font-setup": {
+        "pc": "00100058",
+        "instructions": 64758,
+        "gs_upload": {
+          "profile": "host_to_shared_ct32_ct24_lab",
+          "active": true,
+          "bp": 0,
+          "bw": 10,
+          "psm": 0,
+          "remaining_pixels": 64,
+          "partial_bytes": 0,
+          "partial_rgb": 0,
+          "image_qwords": 0,
+          "uploaded_pixels": 0,
+          "uploads": 0
+        },
+        "gs_vram": {
+          "profile": "shared_ct32_ct24_z32_lab",
+          "bytes": 4194304,
+          "hash": "ce1c9dc5",
+          "frame": "00000000000a0000",
+          "zbuf": "000000000000008c",
+          "gif_qwords": 21,
+          "gif_writes": 18,
+          "depth_writes": 143360
+        },
+        "graphics": {
+          "dma_transfers": 2,
+          "dma_qwords": 21,
+          "gif_packets": 1,
+          "pixel_writes": 143360,
+          "color_hash": "38699dc5",
+          "depth_hash": "38699dc5"
+        }
+      },
+      "glyph-before": {
+        "pc": "001000e0",
+        "instructions": 65464,
+        "gs_upload": {
+          "profile": "host_to_shared_ct32_ct24_lab",
+          "active": true,
+          "bp": 0,
+          "bw": 10,
+          "psm": 0,
+          "remaining_pixels": 64,
+          "partial_bytes": 0,
+          "partial_rgb": 0,
+          "image_qwords": 0,
+          "uploaded_pixels": 0,
+          "uploads": 0
+        },
+        "gs_vram": {
+          "profile": "shared_ct32_ct24_z32_lab",
+          "bytes": 4194304,
+          "hash": "ce1c9dc5",
+          "frame": "00000000000a0000",
+          "zbuf": "000000000000008c",
+          "gif_qwords": 21,
+          "gif_writes": 18,
+          "depth_writes": 143360
+        },
+        "graphics": {
+          "dma_transfers": 2,
+          "dma_qwords": 21,
+          "gif_packets": 1,
+          "pixel_writes": 143360,
+          "color_hash": "38699dc5",
+          "depth_hash": "38699dc5"
+        }
+      },
+      "glyph-after": {
+        "pc": "001000e4",
+        "instructions": 65465,
+        "gs_upload": {
+          "profile": "host_to_shared_ct32_ct24_lab",
+          "active": false,
+          "bp": 0,
+          "bw": 10,
+          "psm": 0,
+          "remaining_pixels": 0,
+          "partial_bytes": 0,
+          "partial_rgb": 0,
+          "image_qwords": 16,
+          "uploaded_pixels": 64,
+          "uploads": 1
+        },
+        "gs_vram": {
+          "profile": "shared_ct32_ct24_z32_lab",
+          "bytes": 4194304,
+          "hash": "c9ca513c",
+          "frame": "00000000000a0000",
+          "zbuf": "000000000000008c",
+          "gif_qwords": 37,
+          "gif_writes": 18,
+          "depth_writes": 143360
+        },
+        "graphics": {
+          "dma_transfers": 3,
+          "dma_qwords": 37,
+          "gif_packets": 2,
+          "pixel_writes": 143360,
+          "color_hash": "fa984fdc",
+          "depth_hash": "38699dc5"
+        }
+      },
+      "printf-return": {
+        "pc": "0011e31c",
+        "instructions": 134950,
+        "gs_upload": {
+          "profile": "host_to_shared_ct32_ct24_lab",
+          "active": false,
+          "bp": 0,
+          "bw": 10,
+          "psm": 0,
+          "remaining_pixels": 0,
+          "partial_bytes": 0,
+          "partial_rgb": 0,
+          "image_qwords": 1504,
+          "uploaded_pixels": 6016,
+          "uploads": 94
+        },
+        "gs_vram": {
+          "profile": "shared_ct32_ct24_z32_lab",
+          "bytes": 4194304,
+          "hash": "b91cc705",
+          "frame": "00000000000a0000",
+          "zbuf": "000000000000008c",
+          "gif_qwords": 2083,
+          "gif_writes": 390,
+          "depth_writes": 143360
+        },
+        "graphics": {
+          "dma_transfers": 189,
+          "dma_qwords": 2083,
+          "gif_packets": 95,
+          "pixel_writes": 143360,
+          "color_hash": "905c558c",
+          "depth_hash": "38699dc5"
+        }
+      }
+    },
+    "glyphs": 94
+  },
+  "upload_reference": {
+    "pcsx2_commit": "c83f7bd88f27f10f865942d2fc38cc7695f250c5",
+    "path": "pcsx2/GS/GSLocalMemoryMultiISA.cpp",
+    "blob": "897a2513e7e778162672f75ca19558ebc7959469",
+    "scope": "WriteImage and WriteImage24 destination traversal and packed RGB byte stream; bounded forward host-to-local CT32/24 only",
+    "ps2sdk_commit": "631461f08e9586d31972b9a88a4b1b11a93e1026",
+    "scr_printf_blob": "413aae83fafb7815388feb4d3f6f1892baa7616f"
   }
 }

@@ -919,3 +919,96 @@ for packet in packets.values():packet['sha256']=hashlib.sha256(packet_data(packe
 provenance['gs_vram']={'selection':'explicit Shared32 before execution, with KernelDisplay','checkpoints':vram_expected,'reference':spec['vram_reference'],'host_ee_patch':False,'zero_initialized_local_memory':True,'sdk_setup_dma_committed':True,'init_scr_returned':True,'font_upload_rejected_atomically':True,'scanout':False,'texture_transfers':False}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'gs_vram_check':'original_sdk_setup_dma_and_init_scr_return','next_blocker':'font upload BITBLTBUF before shared-memory transfer support','pc':vram_observed['pc'],'instructions':vram_observed['instructions']},sort_keys=True))
+
+# Forward host-to-local uploads are a separate explicit renderer selection.
+# No host blit substitutes for the EE's glyph builder or original IMAGE DMA.
+upload_report=output/'gs-upload-qualification.json'
+upload_run=subprocess.run([str(fileio_tool),'--sdk-gs-upload',str(elf),str(upload_report)],env=env,text=True,capture_output=True)
+print('\n'.join(line for line in upload_run.stdout.splitlines() if not line.startswith('SDK_GLYPH ')))
+assert upload_run.returncode==0,upload_run.stdout+upload_run.stderr
+upload_observed=json.loads(upload_report.read_text());upload_expected=spec['expected_gs_upload']
+for key,value in upload_expected.items():
+    if key not in ('boundaries','glyphs'):assert upload_observed[key]==value,('gs_upload',key,upload_observed[key])
+assert upload_observed==json.loads(Path(str(upload_report)+'.after-2.json').read_text())
+zero_upload={'profile':'host_to_shared_ct32_ct24_lab','active':False,'bp':0,'bw':0,'psm':0,'remaining_pixels':0,'partial_bytes':0,'partial_rgb':0,'image_qwords':0,'uploaded_pixels':0,'uploads':0}
+for old_path in output.glob('gs-vram-qualification.json.*.json'):
+    name=old_path.name.removeprefix('gs-vram-qualification.json.')
+    if name=='after-2.json':continue
+    old=json.loads(old_path.read_text());new=json.loads(Path(str(upload_report)+'.'+name).read_text())
+    assert new.pop('gs_upload')==zero_upload
+    assert new==old,('upload_pre_store',name)
+upload_states={name:json.loads(Path(str(upload_report)+'.'+name+'.json').read_text()) for name in upload_expected['boundaries']}
+for name,state in upload_states.items():
+    for key,value in upload_expected['boundaries'][name].items():assert state[key]==value,('upload_boundary',name,key)
+    assert state['stop']=='instruction_limit' and state['cp0']==vram_return['cp0']
+    for key in ('bootstrap','osd_config','sif_registers','sif1_dma','sif0_dma','syscall_dispatch','intc12_dispatch','intc_dispatch','dmac_dispatch','semaphores','intc','gs_control','gs_imr_syscalls','gs_crt','gs_display'):
+        assert state[key]==vram_return[key],('upload_boundary_preserved',name,key)
+before_font=upload_states['font-before'];after_font=upload_states['font-setup'];before_glyph=upload_states['glyph-before'];after_glyph=upload_states['glyph-after'];printf_return=upload_states['printf-return']
+assert before_font['gpr']==vram_observed['gpr'] and before_font['gs_vram']==vram_observed['gs_vram']
+assert before_font['gs_upload']==zero_upload
+assert before_font['trace']==vram_observed['trace'][-2:-1]
+assert after_font['gpr']==before_font['gpr'] and after_glyph['gpr']==before_glyph['gpr']
+assert after_font['trace']==[{'pc':f"{symbols['scr_putchar']+0x54:08x}",'opcode':'ac43ffe0','v1':257,'delay':False,'fetched':True,'counted':True}]
+assert after_glyph['trace']==[{'pc':f"{symbols['scr_putchar']+0xe0:08x}",'opcode':'ac620000','v1':0x1000a000,'delay':False,'fetched':True,'counted':True}]
+assert printf_return['pc']==f"{symbols['main']+0x24:08x}"
+assert printf_return['trace']==[{'pc':f"{symbols['scr_printf']+0x3c:08x}",'opcode':'27bd0060','v1':0x1000a000,'delay':True,'fetched':True,'counted':True}]
+assert struct.unpack('<I',image_bytes(symbols['main']+0x1c,4))[0]==0x0c000000|(symbols['scr_printf']>>2)
+assert printf_return['gpr'][31]['low']==f"{symbols['main']+0x24:016x}"
+assert printf_return['gpr'][29]['low']=='0000000001ffed30'
+# Reconstruct every actual DMA input glyph independently from the pinned MSX
+# font, SDK character spacing, newline clear, and final cursor policy.
+glyphs=[json.loads(line.removeprefix('SDK_GLYPH ')) for line in upload_run.stdout.splitlines() if line.startswith('SDK_GLYPH ')]
+assert len(glyphs)==upload_expected['glyphs']==94
+message=image_bytes(0x121730,14);assert message==b'Hello, World!\n'
+font=image_bytes(symbols['msx'],2048)
+expected_glyphs=[(n*7,0,ch,0xffffff) for n,ch in enumerate(message[:-1])]+[(n*8,8,32,0) for n in range(80)]+[(0,8,219,0xffffff)]
+block_table=((0,1,4,5,16,17,20,21),(2,3,6,7,18,19,22,23),(8,9,12,13,24,25,28,29),(10,11,14,15,26,27,30,31))
+column_table=((0,1,4,5,8,9,12,13),(2,3,6,7,10,11,14,15),(16,17,20,21,24,25,28,29),(18,19,22,23,26,27,30,31),(32,33,36,37,40,41,44,45),(34,35,38,39,42,43,46,47),(48,49,52,53,56,57,60,61),(50,51,54,55,58,59,62,63))
+def frame_offset(x,y):return (((y//32)*10+x//64)*2048+block_table[y%32//8][x%64//8]*64+column_table[y%8][x%8])*4
+expected_memory=bytearray(4*1024*1024);first_memory=None
+for n,(observed,expected) in enumerate(zip(glyphs,expected_glyphs)):
+    x,y,ch,color=expected
+    assert (observed['index'],observed['x'],observed['y'],observed['char'],observed['color'])==(n,x,y,ch,color)
+    assert observed['source']=='00122330' and observed['qwc']==16
+    if n:assert observed['instructions']>glyphs[n-1]['instructions']
+    pixels=[color if font[ch*8+row]&(128>>col) else 0 for row in range(8) for col in range(8)]
+    assert observed['pixels']==pixels,('glyph_pixels',n)
+    for row in range(8):
+        for col in range(8):struct.pack_into('<I',expected_memory,frame_offset(x+col,y+row),pixels[row*8+col])
+    if n==0:first_memory=expected_memory.copy()
+actual_memory=Path(str(upload_report)+'.vram.bin').read_bytes()
+assert len(actual_memory)==4*1024*1024 and actual_memory==expected_memory, 'Complete VRAM differs from independently rendered SDK glyph inputs'
+def fnv(data):
+    h=2166136261
+    for b in data:h=((h^b)*16777619)&0xffffffff
+    return f'{h:08x}'
+assert fnv(first_memory)==after_glyph['gs_vram']['hash']
+assert fnv(actual_memory)==printf_return['gs_vram']['hash']==upload_observed['gs_vram']['hash']
+logical64=b''.join(actual_memory[frame_offset(x,y):frame_offset(x,y)+4] for y in range(64) for x in range(64))
+assert fnv(logical64)==printf_return['graphics']['color_hash']
+assert printf_return['gs_upload']['uploaded_pixels']==len(glyphs)*64
+assert printf_return['gs_upload']['image_qwords']==len(glyphs)*16
+assert printf_return['graphics']['dma_transfers']==1+len(glyphs)*2
+assert printf_return['graphics']['dma_qwords']==15+len(glyphs)*22
+assert printf_return['gs_vram']['gif_writes']==14+len(glyphs)*4
+assert printf_return['graphics']['gif_packets']==1+len(glyphs)
+# Capture is an explicitly addressed framebuffer view, not simulated scanout.
+frame=b''.join(actual_memory[frame_offset(x,y):frame_offset(x,y)+3] for y in range(224) for x in range(640))
+(output/'gs-upload-frame.ppm').write_bytes(b'P6\n640 224\n255\n'+frame)
+(output/'gs-upload-glyphs.json').write_text(json.dumps({'font_sha256':hashlib.sha256(font).hexdigest(),'message':message.decode(),'glyphs':glyphs,'vram_sha256':hashlib.sha256(actual_memory).hexdigest(),'frame_rgb_sha256':hashlib.sha256(frame).hexdigest()},indent=2,sort_keys=True)+'\n')
+# Let the guest enter its real sleep path. Preserve the framebuffer while its
+# root waits on semaphore 25; do not invent elapsed time, an IRQ or a wakeup.
+assert upload_observed['stop']=='no_runnable_thread' and upload_observed['cp0']==printf_return['cp0'] and upload_observed['cp0']['events']==0
+assert upload_observed['pc']==f"{symbols['WaitSema']+8:08x}"
+assert upload_observed['bootstrap']==dict(printf_return['bootstrap'],handled_calls=printf_return['bootstrap']['handled_calls']+2,last_service=68,last_pc=f"{symbols['WaitSema']+4:08x}")
+assert upload_observed['threads']['current']==0 and upload_observed['threads']['records'][0]['wait_semaphore']==25
+assert upload_observed['timers']['irq_events']==0
+for key in ('graphics','gs_vram','gs_upload','osd_config','sif_registers','sif1_dma','sif0_dma','syscall_dispatch','intc12_dispatch','intc_dispatch','dmac_dispatch','intc','gs_control','gs_imr_syscalls','gs_crt','gs_display'):
+    assert upload_observed[key]==printf_return[key],('upload_sleep_preserved',key)
+for event in upload_observed['trace']:
+    pc=int(event['pc'],16);assert event['opcode']==f"{struct.unpack('<I',image_bytes(pc,4))[0]:08x}" and event['fetched'] and event['counted']
+assert upload_observed['trace'][-1]['pc']==f"{symbols['WaitSema']+4:08x}" and upload_observed['trace'][-1]['v1']==68
+(output/'gs-upload-disassembly.txt').write_text(''.join(subprocess.check_output([str(objdump),'-d','--start-address='+hex(symbols[name]),'--stop-address='+hex(symbols[name]+size),str(elf)],text=True) for name,size in [('scr_putchar',0x100),('scr_printf',0x40),('main',0x30),('WaitSema',0x10),('nanosleep',0xd0)]))
+provenance['gs_upload']={'selection':'explicit SharedUpload32 before execution','reference':spec['upload_reference'],'checkpoints':upload_expected,'host_ee_patch':False,'host_framebuffer_blit':False,'glyphs_verified':len(glyphs),'complete_vram_compared':True,'font_sha256':hashlib.sha256(font).hexdigest(),'scanout':False,'forced_sleep_wakeup':False}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'gs_upload_check':'original_sdk_printf_return_and_complete_vram_verified','glyphs':len(glyphs),'next_blocker':'root parked in nanosleep WaitSema with instruction-only timer clock','instructions':upload_observed['instructions'],'pc':upload_observed['pc']},sort_keys=True))
