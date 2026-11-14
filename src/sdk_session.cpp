@@ -2,14 +2,15 @@
 #include "vitasx2/sdk_session.hpp"
 #include <new>
 namespace vitasx2 {
-SdkSession::~SdkSession(){if(loaded()&&cpu_.gs_control()==control_)cpu_.attach_gs_control(prior_control_);}
+SdkSession::~SdkSession(){if(loaded()&&cpu_.gs_control()==control_)cpu_.attach_gs_control(prior_control_);if(tlb_&&cpu_.tlb()==tlb_)cpu_.attach_tlb(prior_tlb_);}
 bool SdkSession::load_file(const char* path,std::string& error){
-    std::unique_ptr<IopCpu> iop;std::unique_ptr<GifGs> gs;std::shared_ptr<GsControl> control;
-    try{iop=std::make_unique<IopCpu>();gs=std::make_unique<GifGs>(GifGs::Profile::SharedUpload32);control=std::make_shared<GsControl>(GsControl::Profile::KernelDisplay);}
+    std::unique_ptr<IopCpu> iop;std::unique_ptr<GifGs> gs;std::shared_ptr<GsControl> control;std::shared_ptr<EeTlb> tlb;
+    try{iop=std::make_unique<IopCpu>();gs=std::make_unique<GifGs>(GifGs::Profile::SharedUpload32);control=std::make_shared<GsControl>(GsControl::Profile::KernelDisplay);if(tlb_mode_==Tlb::Descriptors)tlb=std::make_shared<EeTlb>();}
     catch(const std::bad_alloc&){error="SDK lab allocation failed";return false;}
     if(!iop->ready()){error="IOP RAM allocation failed";return false;}
     if(!graphics_.load_file(path,ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry))return false;
     graphics_.kernel()->set_idle_timers(clock_==Clock::IdleEvents);
+    tlb_=std::move(tlb);if(tlb_)cpu_.attach_tlb(tlb_);
     *graphics_.gs()=std::move(*gs);control_=std::move(control);cpu_.attach_gs_control(control_);
     iop_=std::move(iop);iop_->attach_sif(cpu_.sif());iop_->attach_sif1_dma(cpu_.sif1_dma());pending_.clear();callback_pending_=false;replies_=0;
     if(!iop_rpc::install(*iop_,iop_rpc::Mode::EmptyRomFileIo)||!iop_rpc::resume(*iop_)){error="IOP peer boot failed";return false;}

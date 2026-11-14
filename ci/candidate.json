@@ -1,6 +1,6 @@
 {
-  "version": "0.91.0",
-  "branch": "codex/ee-idle-clock-0.91.0",
+  "version": "0.92.0",
+  "branch": "codex/tlb-descriptors-0.92.0",
   "publish": false,
-  "milestone": "Development: optional owned timer idle events wake both SDK sleeps; preserve device-confirmed 0.90.0 default presentation"
+  "milestone": "Development: original SDK InitTLB writes all 48 descriptors through guest code; default Vita profile unchanged"
 }

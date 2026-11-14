@@ -1081,3 +1081,55 @@ assert Path(str(idle_report)+'.ppm').read_bytes()==b'P6\n640 224\n255\n'+idle_rg
 provenance['sdk_idle']={'clock':'owned_timer_events_lab','source_modified':False,'guest_or_pc_patch':False,'host_signal_semaphore':False,'full_vram_verified':True,'second_message':second.decode(),'vram_sha256':hashlib.sha256(idle_memory).hexdigest(),'frame_rgb_sha256':hashlib.sha256(idle_rgb).hexdigest(),'expected':spec['expected_sdk_idle'],'device_enabled':False,'next_blocker':'InitTLB MTC0 Wired'}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'sdk_idle_check':'both_original_sleeps_and_complete_second_frame_verified','instructions':idle['instructions'],'idle_cycles':idle['idle_clock']['ee_cycles'],'next_blocker':'InitTLB MTC0 Wired'},sort_keys=True))
+
+# Descriptor-only execution is a separate opt-in. The guest's own syscall 86
+# handler must run the real MTC0/TLBWI sequence, not a host SetTLBEntry shortcut.
+tlb_report=output/'sdk-tlb.json'
+tlb_run=subprocess.run([str(a.host.resolve().with_name('vitasx2_sdk_tlb_tests')),str(elf),str(tlb_report)],env=env,text=True,capture_output=True)
+print(tlb_run.stdout,end='')
+assert tlb_run.returncode==0,tlb_run.stdout+tlb_run.stderr
+tlb=json.loads(tlb_report.read_text())
+for key,value in spec['expected_sdk_tlb'].items():
+    assert tlb[key]==value,('sdk_tlb',key,tlb[key],value)
+assert int(tlb['pc'],16)==symbols['KExit']+4
+assert struct.unpack('<2I',image_bytes(symbols['KExit'],8))==(0x24030004,12)
+assert tlb['syscall']=={'id':4,'name':'unimplemented'} and tlb['gpr'][4]['low']=='0000000000000000'
+before=json.loads(Path(str(tlb_report)+'.before-wired.json').read_text())
+first=json.loads(Path(str(tlb_report)+'.first-write.json').read_text())
+last=json.loads(Path(str(tlb_report)+'.last-write.json').read_text())
+returned=json.loads(Path(str(tlb_report)+'.init-return.json').read_text())
+assert int(before['pc'],16)==symbols['InitTLB']+0x4c and before['instructions']+1==idle['instructions']
+assert before['tlb_descriptors']['writes']==before['tlb_descriptors']['indexed_writes']==0
+for key in ('graphics','gs_vram','gs_upload','idle_clock','intc_dispatch','syscall_dispatch','semaphores'):
+    assert before[key]==idle[key],('tlb_prefix',key)
+    if key!='syscall_dispatch':assert tlb[key]==idle[key],('tlb_cleanup_preserved',key)
+for d,n in ((first,1),(last,48)):
+    assert d['trace']==[{'pc':'8007514c','opcode':'42000002','v1':86,'delay':False,'fetched':True,'counted':True}]
+    assert d['tlb_descriptors']['indexed_writes']==n and d['syscall_dispatch']['depth']==1
+    # The handler came from the unchanged SDK tlbsrc blob copied by guest code.
+    assert image_bytes(symbols['tlbsrc']+0x14c,4)==struct.pack('<I',0x42000002)
+assert returned['pc']==f"{symbols['Exit']+0x14:08x}" and returned['instructions']==2614039
+assert returned['syscall_dispatch']['depth']==0 and returned['cp0']['events']==0
+assert tlb['syscall_dispatch']['calls']==idle['syscall_dispatch']['calls']+48
+assert tlb['syscall_dispatch']['returns']==idle['syscall_dispatch']['returns']+48
+
+# Independent descriptor oracle: decode the pinned ELF's real source tables.
+info=struct.unpack('<7I',image_bytes(symbols['TLBInfo'],28))
+assert info[:4]==(13,18,8,0)
+descriptors=[]
+for count,address in zip(info[:3],info[4:]):
+    descriptors.extend(struct.iter_unpack('<4I',image_bytes(address,count*16)))
+descriptors.extend((0,0xe0000000+(i<<13),0,0) for i in range(len(descriptors),48))
+for i,((mask,hi,lo0,lo1),observed_entry) in enumerate(zip(descriptors,tlb['tlb_descriptors']['entries'])):
+    spr=lo0>=0x80000000
+    def cache_word(value):
+        mode=(value//8)%8
+        return (value&0xffffffc7)+(24 if spr else 16) if spr or mode not in (2,3,7) else value
+    expected_entry={'index':i,'written':True,'mask':f'{mask:08x}','hi':f'{hi:08x}','lo0':f'{cache_word(lo0):08x}','lo1':f'{cache_word(lo1):08x}'}
+    assert observed_entry==expected_entry,('original_sdk_descriptor',i,observed_entry,expected_entry)
+assert len(tlb['tlb_descriptors']['entries'])==48
+assert tlb['tlb_descriptors']['registers']['wired']==f'{info[0]+info[1]:08x}'
+assert Path(str(tlb_report)+'.vram.bin').read_bytes()==idle_memory
+provenance['sdk_tlb']={'profile':'indexed_storage_lab','address_translation':False,'guest_handler_executed':True,'host_set_tlb_entry_hle':False,'original_descriptors_verified':48,'tables':['kernelTLB','defaultTLB','extendTLB'],'cp0_commands':['MFC0','MTC0','TLBR','TLBWI'],'random_probe_refill':False,'device_enabled':False,'expected':spec['expected_sdk_tlb'],'reference':spec['tlb_reference'],'next_blocker':'KExit(0) syscall 4'}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'sdk_tlb_check':'48_original_descriptors_and_InitTLB_return_verified','instructions':tlb['instructions'],'next_blocker':'KExit(0) syscall 4'},sort_keys=True))

@@ -2,6 +2,7 @@
 #include "vitasx2/ee.hpp"
 #include "vitasx2/bootstrap_kernel.hpp"
 #include "vitasx2/ee_timers.hpp"
+#include "vitasx2/ee_tlb.hpp"
 #include "vitasx2/fpu_math.hpp"
 #include "vitasx2/sif.hpp"
 #include "vitasx2/sif0_dma.hpp"
@@ -89,6 +90,7 @@ u32 Cpu::dmac_pending() const {return dmac_poll_&&gif_dma_?gif_dma_->dmac()->pen
 void Cpu::reset(u32 entry) {
     bootstrap_.reset();
     timers_.reset();
+    tlb_.reset();
     sif0_dma_.reset();
     sif1_dma_.reset();
     gs_control_.reset();
@@ -312,6 +314,10 @@ void Cpu::raise(unsigned exception_code, u32 at, u32 address, Stop reason) {
 
 bool Cpu::cop0_instruction(u32 at) {
     const unsigned rs = (code >> 21) & 31, rt = (code >> 16) & 31, rd = (code >> 11) & 31;
+    if(code==0x42000001u||code==0x42000002u){
+        if(!tlb_||!(code==0x42000001u?tlb_->read_indexed():tlb_->write_indexed())){fail(Stop::Unsupported,at);return false;}
+        return true;
+    }
     if (code == 0x42000038u || code == 0x42000039u) { // EI / DI: EIE only, no IRQ scheduler yet.
         const u32 status = cp0.status;
         if ((status & ((1u << 17) | status_exl | status_erl)) || !(status & 0x18u)) {
@@ -341,7 +347,7 @@ bool Cpu::cop0_instruction(u32 at) {
         case 15: value = 0x00002e20; break; // R5900 PRId.
         case 16: value = cp0_config_; break;
         case 30: value = cp0.error_epc; break;
-        default: fail(Stop::Unsupported, at); return false;
+        default: if(!tlb_||!tlb_->read(rd,value)){fail(Stop::Unsupported, at);return false;}break;
         }
         if (rt) GPR.r[rt].UD[0] = u64(s64(s32(value)));
     } else {
@@ -351,7 +357,7 @@ bool Cpu::cop0_instruction(u32 at) {
         case 14: cp0.epc = value; break;
         case 16: cp0_config_ = (value & ~u32(0xfc0)) | 0x440; break;
         case 30: cp0.error_epc = value; break;
-        default: fail(Stop::Unsupported, at); return false;
+        default: if(!tlb_||!tlb_->write(rd,value)){fail(Stop::Unsupported, at);return false;}break;
         }
     }
     return true;
