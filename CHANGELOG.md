@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.96.0 development — read-only EE TLB page resolver
+
+- Add ordinary mapped-page resolution for Read/Write/Fetch, seven legal page
+  sizes, even/odd PFN selection, current ASID/Global and exact page offsets.
+- Classify miss, invalid, modified, duplicate and unsupported outcomes without
+  producing a usable address on failure or changing any bank/CPU state.
+- Share tag decoding with TLBP while preserving its earlier first-slot lab
+  convention; reject duplicate mappings, illegal masks and SPR explicitly.
+- Add independent division/range oracles and 3024 original-SDK table queries;
+  require both new suites in CI, alongside all previous regressions.
+- Keep CPU/DMA/HLE bus dispatch and architectural exception entry separate.
+  Retain publish=false and the accepted 0.94.0 device build; no new Vita test.
+
+
 ## 0.95.0 development — EE TLB tag probe
 
 - Accept the supplied physical 0.94.0 log/photo: real KExit(0), both timer

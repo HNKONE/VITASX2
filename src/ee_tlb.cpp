@@ -29,22 +29,56 @@ bool EeTlb::read_indexed(){
     registers_.lo1=(e.lo1&0x83fffffeu)|global;
     ++indexed_reads_;return true;
 }
+bool EeTlb::matches(const Entry& e,u32 hi){
+    const u32 tag_mask=0xffffe000u&~(e.mask&0x01ffe000u);
+    return ((e.hi^hi)&tag_mask)==0 &&
+        ((e.lo0&e.lo1&1u)!=0||((e.hi^hi)&0xffu)==0);
+}
 void EeTlb::probe(){
     // EntryHi contains VPN2 in bits 31:13 and ASID in bits 7:0.
     // Use each stored PageMask, never the staging PageMask. V/D/PFN/SPR
     // do not participate in a tag probe. `written` is diagnostic only.
     registers_.index=0x80000000u;
     for(unsigned i=0;i<entries_.size();++i){
-        const auto& e=entries_[i];
-        const u32 tag_mask=0xffffe000u&~(e.mask&0x01ffe000u);
-        const bool global=(e.lo0&e.lo1&1u)!=0;
-        if(((e.hi^registers_.hi)&tag_mask)==0 &&
-           (global||((e.hi^registers_.hi)&0xffu)==0)){
+        if(matches(entries_[i],registers_.hi)){
             // Multiple matches are architecturally indeterminate. The lab
             // selects the first slot deterministically, as PCSX2 does.
             registers_.index=i;break;
         }
     }
     ++probes_;
+}
+EeTlb::Translation EeTlb::translate(u32 address,Access access) const {
+    Translation result;
+    if(access!=Access::Read&&access!=Access::Write&&access!=Access::Fetch){
+        result.status=TranslationStatus::Unsupported;return result;
+    }
+    const u32 hi=(address&0xffffe000u)|(registers_.hi&0xffu);
+    for(unsigned i=0;i<entries_.size();++i)if(matches(entries_[i],hi)){
+        if(result.slot!=0xffffffffu){result.status=TranslationStatus::MultipleMatch;return result;}
+        result.slot=i;
+    }
+    if(result.slot==0xffffffffu)return result;
+    const auto& entry=entries_[result.slot];
+    const u32 mask=entry.mask&0x01ffe000u;
+    switch(mask){
+    case 0:case 0x6000:case 0x1e000:case 0x7e000:
+    case 0x1fe000:case 0x7fe000:case 0x1ffe000:break;
+    default:result.status=TranslationStatus::Unsupported;return result;
+    }
+    // Scratchpad mappings use a separate fixed-size contract, not ordinary
+    // PFN pages. Do not silently route SPR entries into physical RAM.
+    if(entry.lo0&0x80000000u){result.status=TranslationStatus::Unsupported;return result;}
+    result.page_size=(mask+0x2000u)/2;
+    result.odd=(address&result.page_size)!=0;
+    const u32 lo=result.odd?entry.lo1:entry.lo0;
+    result.cache_mode=(lo>>3)&7;
+    if(!(lo&2)){result.status=TranslationStatus::Invalid;return result;}
+    if(access==Access::Write&&!(lo&4)){result.status=TranslationStatus::Modified;return result;}
+    const u32 offset=address&(result.page_size-1);
+    result.physical=(((lo>>6)&0xfffffu)<<12)&~(result.page_size-1);
+    result.physical|=offset;
+    result.contiguous_bytes=result.page_size-offset;
+    result.status=TranslationStatus::Mapped;return result;
 }
 } // namespace vitasx2

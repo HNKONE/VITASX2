@@ -422,3 +422,10 @@ The optional [descriptor bank](TLB_DESCRIPTORS.md) supports TLBR/TLBWI;
 [0.95.0 adds canonical TLBP](TLB_PROBE.md) with stored page masks and
 ASID/Global lookup. This remains independent of the flat memory bus; address
 translation, Random/TLBWR, refill, privilege and pipeline hazards are omitted.
+
+
+## Read-only TLB address resolution in 0.96.0
+
+[EeTlb::translate](TLB_TRANSLATE.md) returns an ordinary page mapping or a
+specific failure classification. It does not change CPU bus dispatch or enter
+exceptions; CPU/DMA/HLE keep their prior memory and fetch contracts.

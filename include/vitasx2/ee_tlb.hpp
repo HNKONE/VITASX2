@@ -8,11 +8,22 @@ class EeTlb {
 public:
     struct Entry {u32 mask=0,hi=0,lo0=0,lo1=0;bool written=false;};
     struct Registers {u32 index=0,mask=0,hi=0,lo0=0,lo1=0,wired=0;};
+    enum class Access { Read, Write, Fetch };
+    enum class TranslationStatus { Mapped, Miss, Invalid, Modified, MultipleMatch, Unsupported };
+    struct Translation {
+        TranslationStatus status=TranslationStatus::Miss;
+        u32 physical=0,slot=0xffffffffu,page_size=0,contiguous_bytes=0;
+        unsigned cache_mode=0;
+        bool odd=false;
+    };
     bool read(unsigned reg,u32& value);
     bool write(unsigned reg,u32 value);
     bool write_indexed();
     bool read_indexed();
     void probe();
+    // Read-only page resolver; caller owns segment rules, bus dispatch and
+    // architectural exceptions. No address is usable unless status is Mapped.
+    Translation translate(u32 address,Access access) const;
     const Registers& registers() const {return registers_;}
     const std::array<Entry,48>& entries() const {return entries_;}
     u64 reads() const {return reads_;}
@@ -21,6 +32,7 @@ public:
     u64 indexed_writes() const {return indexed_writes_;}
     u64 probes() const {return probes_;}
 private:
+    static bool matches(const Entry& entry,u32 hi);
     u32* selected(unsigned reg);
     Registers registers_{};
     std::array<Entry,48> entries_{};

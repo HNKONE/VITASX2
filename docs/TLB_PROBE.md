@@ -1,5 +1,8 @@
 # EE TLB tag probe — 0.95.0
 
+[0.96.0 adds a read-only page resolver](TLB_TRANSLATE.md) using the same
+tag fields. TLBP keeps the contract below, including first-match selection.
+
 The explicit EeTlb bank now accepts canonical `TLBP` (`42000008`). It searches
 the 48 stored descriptors and writes the selected slot to Index. A miss writes
 `80000000`; its low bits are a deterministic lab choice. No bank attached means

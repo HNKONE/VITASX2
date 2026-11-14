@@ -27,7 +27,7 @@
 extern "C" { unsigned int _newlib_heap_size_user = 64 * 1024 * 1024; }
 
 namespace {
-constexpr const char* log_path = "ux0:data/VITASX2/test-0.95.0.log";
+constexpr const char* log_path = "ux0:data/VITASX2/test-0.96.0.log";
 FILE* log_file = nullptr;
 bool external_vectors = false;
 
@@ -46,7 +46,7 @@ void test_line(void*, const char* text) {
 }
 void heading(const char* mode) {
     psvDebugScreenPuts("\033[0m\033[2J\033[H");
-    line(nullptr, "VITASX2 EE LAB 0.95.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
+    line(nullptr, "VITASX2 EE LAB 0.96.0 - PCSX2 integer/MMI/COP1 operations on ARMv7");
     line(nullptr, "32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.");
     line(nullptr, mode);
     line(nullptr, "");
@@ -61,7 +61,7 @@ void controls() {
     line(nullptr, "RIGHT: static IOP ELF ux0:data/VITASX2/iop.elf");
     line(nullptr, "LEFT: compiled C homebrew.elf (64x64)   R+LEFT: bundled SDK Hello World");
     line(nullptr, external_vectors ? "R: external exceptions = VECTOR HANDLER" : "R: external exceptions = DIAGNOSTIC STOP");
-    line(nullptr, "Log: ux0:data/VITASX2/test-0.95.0.log (all individual test results)");
+    line(nullptr, "Log: ux0:data/VITASX2/test-0.96.0.log (all individual test results)");
     if (!log_file) psvDebugScreenPrintf("LOG ERROR: could not open log file. Take a screenshot.\n");
 }
 vitasx2::u64 run(vitasx2::Cpu& cpu, bool benchmark, bool quiet = false) {
@@ -183,7 +183,7 @@ void sdk_demo(vitasx2::Cpu& cpu){
     if(displayed&&sceDisplayWaitVblankStart()<0)displayed=false;
     if(displayed){log_only("SDK DISPLAY PASS: circuit2 640x224 -> viewport 960x336 at (0,112)");}
     int x=0,y=480;psvDebugScreenSetCoordsXY(&x,&y);
-    line(nullptr,displayed?"SDK DISPLAY PASS - capture this screen and send test-0.95.0.log":"SDK DISPLAY FAIL - send test-0.95.0.log");
+    line(nullptr,displayed?"SDK DISPLAY PASS - capture this screen and send test-0.96.0.log":"SDK DISPLAY FAIL - send test-0.96.0.log");
     line(nullptr,"R+LEFT: repeat SDK  LEFT: original compiled ELF  START: exit");
 }
 void run_iop_program(vitasx2::IopCpu& iop,vitasx2::u64 limit) {
