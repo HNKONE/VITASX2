@@ -11,6 +11,7 @@ class Sif0Dma;
 class Sif1Dma;
 class BootstrapKernel;
 class EeTimers;
+class EeTlb;
 class GifGs;
 class GifDma;
 class GsControl;
@@ -121,6 +122,9 @@ public:
     // Opt-in instruction-clock lab device; reset detaches the process clock.
     void attach_timers(const std::shared_ptr<EeTimers>& timers){timers_=timers;}
     std::shared_ptr<EeTimers> timers() const {return timers_;}
+    // Opt-in global descriptor bank; reset detaches it. Bus mapping stays flat.
+    void attach_tlb(const std::shared_ptr<EeTlb>& bank){tlb_=bank;}
+    std::shared_ptr<EeTlb> tlb() const {return tlb_;}
     // Opt-in untimed GS control bank; CPU reset detaches it.
     void attach_gs_control(const std::shared_ptr<GsControl>& device){gs_control_=device;}
     std::shared_ptr<GsControl> gs_control() const {return gs_control_;}
@@ -182,6 +186,7 @@ private:
     std::shared_ptr<GifDma> gif_dma_;
     std::shared_ptr<BootstrapKernel> bootstrap_; // Opt-in process state; reset detaches.
     std::shared_ptr<EeTimers> timers_;
+    std::shared_ptr<EeTlb> tlb_;
     std::shared_ptr<Sif1Dma> sif1_dma_;
     std::shared_ptr<GsControl> gs_control_;
 };

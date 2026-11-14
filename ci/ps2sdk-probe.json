@@ -2192,5 +2192,138 @@
     "path": "pcsx2/Counters.cpp",
     "blob": "6b66726ddaef6ef11e62607fcb2b975154764557",
     "scope": "bounded ungated BUSCLK timer prediction; virtual lab cycles, no real-time pacing"
+  },
+  "expected_sdk_tlb": {
+    "stop": "kernel_syscall",
+    "pc": "001078d4",
+    "opcode": "0000000c",
+    "instructions": 2614043,
+    "cp0": {
+      "status": "00030c13",
+      "cause": "00000020",
+      "epc": "001078d4",
+      "bad_vaddr": "00000000",
+      "events": 1,
+      "dispatched": false
+    },
+    "idle_clock": {
+      "profile": "owned_timer_events_lab",
+      "advances": 262,
+      "ee_cycles": 4423638035
+    },
+    "syscall_dispatch": {
+      "updates": 14,
+      "calls": 63,
+      "returns": 63,
+      "depth": 0,
+      "peak_depth": 1,
+      "return_pc": "1fff0000",
+      "work_begin": "00070000",
+      "work_end": "00090000",
+      "work_hash": "fb32452b",
+      "handlers": [
+        {
+          "id": 8,
+          "address": "800766a4"
+        },
+        {
+          "id": 85,
+          "address": "80075098"
+        },
+        {
+          "id": 86,
+          "address": "80075118"
+        },
+        {
+          "id": 87,
+          "address": "80075168"
+        },
+        {
+          "id": 88,
+          "address": "800751c8"
+        },
+        {
+          "id": 89,
+          "address": "80075220"
+        },
+        {
+          "id": 90,
+          "address": "00107838"
+        },
+        {
+          "id": 91,
+          "address": "80075000"
+        },
+        {
+          "id": 252,
+          "address": "80076278"
+        },
+        {
+          "id": 253,
+          "address": "80076278"
+        },
+        {
+          "id": 254,
+          "address": "80076098"
+        },
+        {
+          "id": 255,
+          "address": "80076098"
+        }
+      ]
+    },
+    "threads": {
+      "capacity": 8,
+      "current": 1,
+      "switches": 4,
+      "blocks": 3,
+      "wakes": 2,
+      "blocked_stops": 262,
+      "records": [
+        {
+          "id": 1,
+          "state": 1,
+          "entry": "00100e80",
+          "stack_base": "01fdf000",
+          "stack_size": 131072,
+          "gp": "0012a270",
+          "initial_priority": 0,
+          "priority": 1,
+          "argument": "00000000",
+          "wait_semaphore": 0,
+          "runs": 4,
+          "blocks": 2,
+          "pc": "001078d8",
+          "sp": "01ffed20"
+        },
+        {
+          "id": 2,
+          "state": 4,
+          "entry": "00107260",
+          "stack_base": "00124b20",
+          "stack_size": 1024,
+          "gp": "0012a270",
+          "initial_priority": 0,
+          "priority": 0,
+          "argument": "00124710",
+          "wait_semaphore": 1,
+          "runs": 1,
+          "blocks": 1,
+          "pc": "001058b8",
+          "sp": "00124ed0"
+        }
+      ]
+    }
+  },
+  "tlb_reference": {
+    "pcsx2_commit": "c83f7bd88f27f10f865942d2fc38cc7695f250c5",
+    "paths": [
+      "pcsx2/COP0.cpp",
+      "pcsx2/R5900.h"
+    ],
+    "ps2sdk_commit": "631461f08e9586d31972b9a88a4b1b11a93e1026",
+    "tlbfunc_blob": "c80fc7bb7b601e556dd558438c636e1e7bc98f8e",
+    "tlbsrc_blob": "2e11fc8350a5927b508dc82bf665cb4ada233de5",
+    "scope": "opt-in raw CP0 descriptor transfers and indexed storage only; no address translation"
   }
 }

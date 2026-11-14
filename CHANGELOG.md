@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.92.0 development — original SDK indexed TLB descriptors
+
+- Add an explicit CPU-wide descriptor storage bank with raw Index, EntryLo0/1,
+  PageMask, Wired and EntryHi transfers. Execute counted TLBR/TLBWI with
+  48 slots, six-bit selection, cache-mode normalization and TLBR read masks.
+- Keep the bus flat; Random/TLBWR, TLBP, address translation and refill are
+  still unsupported. Default CPU, SDK idle profile and Vita stay unchanged.
+- Execute the original SDK-installed syscall 86 handler, rather than adding
+  a host SetTLBEntry shortcut. All 48 original table entries match a separate
+  oracle decoded from the unchanged ELF. InitTLB returns after 2614039
+  instructions; the real KExit(0) syscall 4 blocks at 2614043.
+- Add 19 descriptor groups and 24 SDK checks, including partition equality,
+  rejection, reload, reset and attachment ownership. Run 108 CTests/profile;
+  preserve all 187 earlier canonical SDK reports and both existing frames.
+- Retain publish=false and request no device test for this host development
+  stage. No process exit success is fabricated at the new blocker.
+
 ## 0.91.0 development — optional owned timer events during idle
 
 - Record the accepted physical 0.90.0 log and photograph verdict: SDK LAB

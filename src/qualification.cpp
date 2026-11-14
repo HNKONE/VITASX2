@@ -6,6 +6,7 @@
 #include "vitasx2/sif.hpp"
 #include <cstdio>
 #include "vitasx2/gs_control.hpp"
+#include "vitasx2/ee_tlb.hpp"
 namespace vitasx2 {
 Qualification qualify_elf(Cpu& c,u64 budget) {
     Qualification out;out.entry=c.pc;std::array<TraceEntry,32> ring{};unsigned next=0;
@@ -132,6 +133,13 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
     }else std::fputs("  \"timers\": null,\n",f);
     if(const auto k=c.bootstrap();k&&k->idle_timers()){
         std::fprintf(f,"  \"idle_clock\": {\"profile\": \"owned_timer_events_lab\", \"advances\": %llu, \"ee_cycles\": %llu},\n",(unsigned long long)k->idle_advances(),(unsigned long long)k->idle_cycles());
+    }
+    if(const auto t=c.tlb()){
+        const auto& r=t->registers();
+        std::fprintf(f,"  \"tlb_descriptors\": {\"profile\": \"indexed_storage_lab\", \"address_translation\": false, \"reads\": %llu, \"writes\": %llu, \"indexed_reads\": %llu, \"indexed_writes\": %llu, \"registers\": {\"index\": \"%08x\", \"mask\": \"%08x\", \"hi\": \"%08x\", \"lo0\": \"%08x\", \"lo1\": \"%08x\", \"wired\": \"%08x\"}, \"entries\": [",
+            (unsigned long long)t->reads(),(unsigned long long)t->writes(),(unsigned long long)t->indexed_reads(),(unsigned long long)t->indexed_writes(),r.index,r.mask,r.hi,r.lo0,r.lo1,r.wired);
+        for(unsigned n=0;n<t->entries().size();++n){const auto& e=t->entries()[n];std::fprintf(f,"{\"index\": %u, \"written\": %s, \"mask\": \"%08x\", \"hi\": \"%08x\", \"lo0\": \"%08x\", \"lo1\": \"%08x\"}%s",n,e.written?"true":"false",e.mask,e.hi,e.lo0,e.lo1,n+1==t->entries().size()?"":",");}
+        std::fputs("]},\n",f);
     }
     if(const auto control=c.gs_control()){
         std::fprintf(f,"  \"gs_control\": {\"profile\": \"untimed_csr_imr_lab\", \"csr\": \"%08x\", \"imr\": \"%08x\", \"writes\": %llu, \"soft_resets\": %llu},\n",control->csr(),control->imr(),(unsigned long long)control->writes(),(unsigned long long)control->soft_resets());
