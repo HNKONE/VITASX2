@@ -9,6 +9,7 @@ bool SdkSession::load_file(const char* path,std::string& error){
     catch(const std::bad_alloc&){error="SDK lab allocation failed";return false;}
     if(!iop->ready()){error="IOP RAM allocation failed";return false;}
     if(!graphics_.load_file(path,ExceptionMode::Stop,error,true,{},BootstrapProfile::KernelEntry))return false;
+    graphics_.kernel()->set_idle_timers(clock_==Clock::IdleEvents);
     *graphics_.gs()=std::move(*gs);control_=std::move(control);cpu_.attach_gs_control(control_);
     iop_=std::move(iop);iop_->attach_sif(cpu_.sif());iop_->attach_sif1_dma(cpu_.sif1_dma());pending_.clear();callback_pending_=false;replies_=0;
     if(!iop_rpc::install(*iop_,iop_rpc::Mode::EmptyRomFileIo)||!iop_rpc::resume(*iop_)){error="IOP peer boot failed";return false;}
@@ -35,17 +36,26 @@ bool SdkSession::service(std::string& error){
     if(qwords&&!iop_rpc::read_reply(*iop_,qwords,pending_)){error="SDK IOP reply rejected";return false;}
     return true;
 }
+bool SdkSession::quiet() const {return cpu_.stop==Stop::Blocked&&pending_.empty()&&!callback_pending_&&!cpu_.sif1_dma()->queued();}
 Stop SdkSession::run(u64 attempts,std::string& error){
     error.clear();if(!loaded()){error="SDK lab not loaded";return cpu_.stop;}
+    if(!attempts)return cpu_.stop;
     while(attempts--){
         if(cpu_.stop!=Stop::Running&&cpu_.stop!=Stop::Budget&&cpu_.stop!=Stop::Blocked)return cpu_.stop;
         if(!service(error))return cpu_.stop;
-        if(cpu_.stop==Stop::Blocked&&pending_.empty()&&!callback_pending_&&!cpu_.sif1_dma()->queued())return cpu_.stop;
+        if(quiet()){
+            if(clock_!=Clock::IdleEvents)return cpu_.stop;
+            if(cpu_.intc_pending()||cpu_.dmac_pending()){
+                cpu_.run(1);if(cpu_.stop==Stop::Blocked)return cpu_.stop;continue;
+            }
+            u64 delta=0;if(!graphics_.kernel()->advance_idle(cpu_,~u64(0),delta))return cpu_.stop;
+            continue;
+        }
         if(cpu_.stop==Stop::Budget)cpu_.stop=Stop::Running;
         if(cpu_.stop!=Stop::Running&&cpu_.stop!=Stop::Blocked)return cpu_.stop;
         cpu_.run(1);
-        if(cpu_.stop==Stop::Blocked&&pending_.empty()&&!callback_pending_&&!cpu_.sif1_dma()->queued())return cpu_.stop;
+        if(quiet()&&clock_!=Clock::IdleEvents)return cpu_.stop;
     }
-    return cpu_.stop;
+    return quiet()&&clock_==Clock::IdleEvents?Stop::Budget:cpu_.stop;
 }
 } // namespace vitasx2

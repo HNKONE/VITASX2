@@ -1,6 +1,6 @@
 {
-  "version": "0.90.0",
-  "branch": "codex/sdk-vita-0.90.0",
-  "publish": true,
-  "milestone": "Device milestone: bundled unchanged PS2SDK Hello World through generic SIF/IOP lab and shared GS display view on Vita"
+  "version": "0.91.0",
+  "branch": "codex/ee-idle-clock-0.91.0",
+  "publish": false,
+  "milestone": "Development: optional owned timer idle events wake both SDK sleeps; preserve device-confirmed 0.90.0 default presentation"
 }

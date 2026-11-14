@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.91.0 development — optional owned timer events during idle
+
+- Record the accepted physical 0.90.0 log and photograph verdict: SDK LAB
+  and DISPLAY PASS, real text/cursor, matching b91cc705 framebuffer hash.
+- Predict the next unlatched enabled timer edge with divider phase, sticky
+  flags, compare/wrap/ZRET behavior and tied-source reporting.
+- Opt in explicitly to blocked timer progress; retain CP0, thread, epoch
+  and owned single-source callback guards. Dispatch through the existing
+  INTC path, wake only on guest signals, and repark non-waking callbacks.
+- Run the original SDK through both sleeps and the second message. Verify
+  all 4 MiB VRAM independently against the original MSX font and layout.
+  Stop naturally at unsupported MTC0 Wired in InitTLB (0010768c).
+- Add 23 clock groups and 15 SDK session checks; run 106 CTests in Release
+  and Debug ASan/UBSan. Compare instruction/time/state partitions and all
+  earlier canonical SDK reports. Clock accounting remains a virtual lab.
+- Keep the proven instruction-only Vita session and milestone publication
+  disabled for this development version. No new physical test requested.
+
 ## 0.90.0 milestone — original SDK framebuffer on Vita
 
 - Add a production queue-driven SDK session shared by host and Vita. Execute
@@ -16,7 +34,7 @@
   19 session checks. Cross-check the actual display against the independently
   constructed 0.89.0 frame and compare the full Vita viewport across profiles.
 - Enable normal Git milestone publication of the VPK and validation artifacts.
-  Physical Vita testing is requested; no successful device result is assumed.
+  Physical Vita test accepted on 2026-11-14; see builds/validation-0.90.0.md.
 
 ## 0.89.0 development — shared IMAGE uploads and original SDK text
 

@@ -125,11 +125,14 @@ bool write_qualification(const Cpu& c,const GifGs& g,const GifDma& d,const Quali
     }else std::fputs("  \"threads\": null,\n",f);
     std::fprintf(f,"  \"intc\": {\"status\": \"%08x\", \"mask\": \"%08x\"},\n",c.intc_status(),c.intc_mask());
     if(const auto t=c.timers()){
-        std::fprintf(f,"  \"timers\": {\"clock\": \"instruction_lab_1_ee_cycle\", \"ee_cycles\": %llu, \"reads\": %llu, \"writes\": %llu, \"irq_events\": %llu, \"counters\": [",
-            (unsigned long long)t->cycles(),(unsigned long long)t->reads(),(unsigned long long)t->writes(),(unsigned long long)t->irq_events());
+        std::fprintf(f,"  \"timers\": {\"clock\": \"%s\", \"ee_cycles\": %llu, \"reads\": %llu, \"writes\": %llu, \"irq_events\": %llu, \"counters\": [",
+            c.bootstrap()&&c.bootstrap()->idle_timers()?"instruction_plus_idle_events_lab":"instruction_lab_1_ee_cycle",(unsigned long long)t->cycles(),(unsigned long long)t->reads(),(unsigned long long)t->writes(),(unsigned long long)t->irq_events());
         for(unsigned n=0;n<4;++n){const auto& r=t->counters()[n];std::fprintf(f,"{\"index\": %u, \"count\": %u, \"mode\": \"%08x\", \"target\": %u}%s",n,unsigned(r.count),unsigned(r.mode),unsigned(r.target),n==3?"":",");}
         std::fputs("]},\n",f);
     }else std::fputs("  \"timers\": null,\n",f);
+    if(const auto k=c.bootstrap();k&&k->idle_timers()){
+        std::fprintf(f,"  \"idle_clock\": {\"profile\": \"owned_timer_events_lab\", \"advances\": %llu, \"ee_cycles\": %llu},\n",(unsigned long long)k->idle_advances(),(unsigned long long)k->idle_cycles());
+    }
     if(const auto control=c.gs_control()){
         std::fprintf(f,"  \"gs_control\": {\"profile\": \"untimed_csr_imr_lab\", \"csr\": \"%08x\", \"imr\": \"%08x\", \"writes\": %llu, \"soft_resets\": %llu},\n",control->csr(),control->imr(),(unsigned long long)control->writes(),(unsigned long long)control->soft_resets());
     }

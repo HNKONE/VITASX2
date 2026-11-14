@@ -41,6 +41,12 @@ public:
     // A real owned DMAC completion may enter a callback while all threads wait.
     // The parked thread frames remain untouched until a guest signal wakes one.
     bool resume_blocked_interrupt(Cpu& cpu);
+    void set_idle_timers(bool enabled){idle_timers_=enabled;}
+    bool idle_timers() const {return idle_timers_;}
+    // Explicit virtual time only while all threads wait; no CPU/PC execution.
+    bool advance_idle(Cpu& cpu,u64 max_cycles,u64& advanced);
+    u64 idle_cycles() const {return idle_cycles_;}
+    u64 idle_advances() const {return idle_advances_;}
     void schedule(Cpu& cpu);
     const Root& root() const {return root_;}
     const Heap& heap() const {return heap_;}
@@ -183,6 +189,8 @@ private:
     unsigned dmac_size_=0,pending_dmac_size_=0,pending_dmac_next_=0;
     u32 next_dmac_id_=1;
     bool interrupt_dmac_=false,interrupt_idle_=false;
+    bool idle_timers_=false;
+    u64 idle_cycles_=0,idle_advances_=0;
     u64 dmac_updates_=0,dmac_mask_changes_=0,dmac_interrupts_=0,dmac_returns_=0,dmac_callbacks_=0,dmac_callback_returns_=0;
     std::array<Semaphore,semaphore_slots> semaphores_{};
     u32 next_semaphore_id_=1;

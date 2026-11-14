@@ -8,7 +8,8 @@ namespace vitasx2 {
 // Drives actual transport queues per EE instruction; no SDK PC/count patches.
 class SdkSession {
 public:
-    explicit SdkSession(Cpu& cpu):cpu_(cpu),graphics_(cpu),prior_control_(cpu.gs_control()){}
+    enum class Clock {InstructionOnly,IdleEvents};
+    explicit SdkSession(Cpu& cpu,Clock clock=Clock::InstructionOnly):cpu_(cpu),graphics_(cpu),prior_control_(cpu.gs_control()),clock_(clock){}
     ~SdkSession();
     bool load_file(const char* path,std::string& error);
     // Budget is step attempts, including genuine blocked/callback dispatch.
@@ -19,6 +20,7 @@ public:
     bool loaded() const {return bool(iop_);}
 private:
     bool service(std::string& error);
+    bool quiet() const;
     Cpu& cpu_;
     GraphicsElfSession graphics_;
     std::shared_ptr<GsControl> prior_control_,control_;
@@ -26,5 +28,6 @@ private:
     std::vector<Sif0Dma::Qword> pending_;
     bool callback_pending_=false;
     u64 callback_before_=0,replies_=0;
+    const Clock clock_;
 };
 } // namespace vitasx2

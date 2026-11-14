@@ -1,5 +1,10 @@
 # PS2SDK display milestone (0.90.0)
 
+Physical test accepted on 2026-11-14: the supplied photo and log confirm
+SDK LAB PASS, SDK DISPLAY PASS, original text/cursor and VRAM b91cc705.
+See [accepted result](../builds/validation-0.90.0.md). No repeat test is
+needed for the optional host-only [0.91.0 idle clock](EE_IDLE_CLOCK.md).
+
 The Vita application now starts the bundled, unchanged PS2SDK Hello World.
 Its EE instructions build and submit the same GIF/IMAGE packets verified in
 0.89.0. A portable display view reads shared VRAM using PMODE, DISPFB and
@@ -87,7 +92,7 @@ Expected: SDK LAB PASS, the actual guest's white Hello, World! and block cursor
 on black, and SDK DISPLAY PASS. The screen remains static in the original
 sleep wait. This version intentionally does not advance the parked timer.
 
-Send a photo/screenshot and ux0:data/VITASX2/test-0.90.0.log. R+LEFT repeats
+The requested photo and ux0:data/VITASX2/test-0.90.0.log have been accepted. R+LEFT repeats
 the SDK demo; LEFT shows the earlier compiled 64x64 graphics fixture. SQUARE
 still loads ux0:data/VITASX2/test.elf through its old raw path. CROSS remains
 optional diagnostics; a full device regression run is not required.
@@ -95,5 +100,4 @@ optional diagnostics; a full device regression run is not required.
 Publication happens only after guest, both host profiles and Vita jobs pass.
 The publish job checks cross-profile captures and package checksums, then
 commits the real VPK, sources, validation and SDK preview through normal Git
-into this version's branch. Physical test status stays pending until the
-user's actual result is examined.
+into this version's branch. The physical result was pending at publication and has now been accepted.

@@ -193,6 +193,7 @@ jobs:
             build-host/sdk-qualification/gs-upload-frame.ppm
             build-host/sdk-qualification/kernel-crt-stub.txt
             build-host/sdk-qualification/provenance.json
+            build-host/sdk-qualification/sdk-idle.json*
             build-host/sdk-qualification/startup-disassembly.txt
             build-host/sdk-qualification/alarm-disassembly.txt
             build-host/checks.json
@@ -202,6 +203,7 @@ jobs:
             build-host/sdk-display.ppm
             build-host/sdk-session.json
             build-host/sdk-viewport.ppm
+            build-host/sdk-idle.json*
             build-host/Testing/Temporary/LastTest.log
           if-no-files-found: warn
           retention-days: 30
