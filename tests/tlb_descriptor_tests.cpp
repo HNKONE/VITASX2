@@ -40,8 +40,8 @@ int main(){
     check("Indexed writes can replace a wired slot; Wired remains separate",t->registers().wired==31&&t->entries()[0].lo0==0x8000001f);
     *t=EeTlb{};stage(*t,47,0xffffffff,0xffffffff,0xffffffff,0xffffffff);auto entry=t->entries()[47];t->read_indexed();
     check("Unwritten lab slot reads zero without marking the entry written",!entry.written&&!t->entries()[47].written&&!t->registers().mask&&!t->registers().hi&&!t->registers().lo0&&!t->registers().lo1);
-    ok=true;for(u32 op:{0x42000006u,0x42000008u}){auto before=state(*t);step(c,op);ok &= c.stop==Stop::Unsupported&&state(*t)==before;}
-    check("Random write and probe remain explicit unsupported operations",ok);
+    auto unsupported_before=state(*t);step(c,0x42000006u);
+    check("Random write remains an explicit unsupported operation",c.stop==Stop::Unsupported&&state(*t)==unsupported_before);
     ok=true;for(u32 op:{0x42000001u,0x42000002u})for(unsigned bit=6;bit<25;++bit){auto before=state(*t);step(c,op|(1u<<bit));ok &= c.stop==Stop::Unsupported&&state(*t)==before;}
     check("Noncanonical indexed encodings leave every register and slot unchanged",ok);
     *t=EeTlb{};stage(*t,3,0,0x400000,0x1f,0x5f);c.pc=base;c.next_pc=base+4;c.stop=Stop::Running;c.delay_slot=false;c.write(base,4,0x10000002);c.write(base+4,4,0x42000002);c.write(base+12,4,13);const auto count=c.instructions;c.run(1);ok=c.delay_slot;c.run(1);ok &= c.pc==base+12&&!c.delay_slot&&t->entries()[3].written&&c.instructions==count+2;c.run(1);

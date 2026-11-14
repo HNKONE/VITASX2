@@ -1,5 +1,9 @@
 # Indexed TLB descriptor lab — 0.92.0
 
+Historical 0.92.0 contract. [0.95.0 adds TLBP](TLB_PROBE.md) to the
+explicit bank; Random/TLBWR and address translation remain unsupported.
+The Vita lifecycle is [accepted at 0.94.0](../builds/validation-0.94.0.md).
+
 The unchanged SDK now executes its own installed SetTLBEntry handler, writes
 all 48 descriptors, and returns from InitTLB in an explicit descriptor profile.
 The next real blocker is KExit(0), syscall 4. No successful process exit is

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.95.0 development — EE TLB tag probe
+
+- Accept the supplied physical 0.94.0 log/photo: real KExit(0), both timer
+  wakes, all 48 descriptor writes and matching second-message framebuffer.
+- Add canonical TLBP to the explicit bank: stored per-entry page masks,
+  low-byte ASID, both Global bits, deterministic Index miss and probe count.
+  Preserve descriptor words, raw staging fields and the flat memory bus.
+- Add standalone instruction/field coverage and 720 original-SDK bank queries
+  against an independent range oracle; require both suites in automatic CI.
+- Keep Random/TLBWR, translation, refill and pipeline/privilege modeling out
+  of this descriptor step. Retain publish=false; no new Vita test requested.
+
+
 ## 0.94.0 milestone — complete SDK lifecycle on Vita
 
 - Enable the explicit idle-event, descriptor and root process-exit policies

@@ -315,6 +315,10 @@ void Cpu::raise(unsigned exception_code, u32 at, u32 address, Stop reason) {
 
 bool Cpu::cop0_instruction(u32 at) {
     const unsigned rs = (code >> 21) & 31, rt = (code >> 16) & 31, rd = (code >> 11) & 31;
+    if(code==0x42000008u){
+        if(!tlb_){fail(Stop::Unsupported,at);return false;}
+        tlb_->probe();return true;
+    }
     if(code==0x42000001u||code==0x42000002u){
         if(!tlb_||!(code==0x42000001u?tlb_->read_indexed():tlb_->write_indexed())){fail(Stop::Unsupported,at);return false;}
         return true;

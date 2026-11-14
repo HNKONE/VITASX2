@@ -29,4 +29,22 @@ bool EeTlb::read_indexed(){
     registers_.lo1=(e.lo1&0x83fffffeu)|global;
     ++indexed_reads_;return true;
 }
+void EeTlb::probe(){
+    // EntryHi contains VPN2 in bits 31:13 and ASID in bits 7:0.
+    // Use each stored PageMask, never the staging PageMask. V/D/PFN/SPR
+    // do not participate in a tag probe. `written` is diagnostic only.
+    registers_.index=0x80000000u;
+    for(unsigned i=0;i<entries_.size();++i){
+        const auto& e=entries_[i];
+        const u32 tag_mask=0xffffe000u&~(e.mask&0x01ffe000u);
+        const bool global=(e.lo0&e.lo1&1u)!=0;
+        if(((e.hi^registers_.hi)&tag_mask)==0 &&
+           (global||((e.hi^registers_.hi)&0xffu)==0)){
+            // Multiple matches are architecturally indeterminate. The lab
+            // selects the first slot deterministically, as PCSX2 does.
+            registers_.index=i;break;
+        }
+    }
+    ++probes_;
+}
 } // namespace vitasx2
