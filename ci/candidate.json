@@ -1,6 +1,6 @@
 {
-  "version": "0.95.0",
-  "branch": "codex/tlb-probe-0.95.0",
+  "version": "0.96.0",
+  "branch": "codex/tlb-translate-0.96.0",
   "publish": false,
-  "milestone": "Host development: masked EE TLB tag probe with ASID/Global and guest instruction coverage; accepted 0.94.0 Vita lifecycle"
+  "milestone": "Read-only EE TLB page resolver: even/odd PFN, legal page sizes, ASID/Global and Valid/Dirty outcomes; CPU bus integration deferred"
 }
