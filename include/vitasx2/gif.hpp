@@ -8,13 +8,19 @@
 namespace vitasx2 {
 // Bounded context-1 renderer: default Lab64 has isolated color/Z/texture
 // arrays and fixed-UV fragment stages. Explicit Shared32 uses 4 MiB color/Z
-// local memory; texture sampling and transfers are unselected there.
+// local memory. SharedUpload32 additionally selects forward CT32/24 IMAGE
+// uploads; shared-memory texture sampling remains unselected.
 class GifGs {
 public:
     static constexpr u32 fifo=0x10006000,width=64,height=64,max_loops=64;
-    enum class Profile { Lab64, Shared32 };
+    enum class Profile { Lab64, Shared32, SharedUpload32 };
     explicit GifGs(Profile profile=Profile::Lab64):profile_(profile){if(shared_vram())vram_.emplace();reset();}
-    bool shared_vram() const {return profile_==Profile::Shared32;}
+    bool shared_vram() const {return profile_==Profile::Shared32||shared_uploads();}
+    bool shared_uploads() const {return profile_==Profile::SharedUpload32;}
+    u64 vram_uploads() const {return vram_uploads_;}
+    unsigned upload_bp() const {return upload_bp_;}
+    unsigned upload_bw() const {return upload_bw_;}
+    unsigned upload_psm() const {return upload_psm_;}
     const GsVram32* local_memory() const {return vram_?&*vram_:nullptr;}
     // Host observers of the current FRAME/ZBUF, not display-circuit scanout.
     u32 frame_pixel(u32 x,u32 y) const;
@@ -68,6 +74,8 @@ private:
     bool valid_register(u8 address,u64 value) const;
     bool write_register(u8 address,u64 value);
     bool write_packed(unsigned descriptor,u64 low,u64 high);
+    bool upload_24bit() const;
+    void upload_pixel(unsigned index,u32 value);
     void vertex(u64 value,bool skip);
     void pixel(int x,int y,u32 rgba,u32 z,int u=0,int v=0,unsigned fog=0);
     u32 sample_texture(int u,int v) const; // Raw nonnegative 10.4 coordinates.
@@ -101,6 +109,8 @@ private:
     u64 depth_writes_=0;
     unsigned upload_x_=0,upload_y_=0,upload_width_=0,upload_total_=0,upload_done_=0;
     bool upload_active_=false;
+    unsigned upload_bp_=0,upload_bw_=0,upload_psm_=0;
+    u64 vram_uploads_=0;
     unsigned upload_partial_bytes_=0;
     u32 upload_partial_rgb_=0;
     u64 image_qwords_=0,uploaded_pixels_=0,texture_uploads_=0,texture_samples_=0;

@@ -131,3 +131,7 @@ CI builds and verifies a real ARMv7 VPK, with candidate publication disabled.
 This stage does not change the Vita-visible raw ELF profile, so no manual
 Vita test is needed. Shared-memory font/IMAGE uploads and a display path are
 the next work before a useful SDK graphics candidate can be handed over.
+
+The later [0.89.0 SharedUpload32 selection](GS_UPLOAD.md) adds forward
+CT32/24 IMAGE uploads and passes this font-upload checkpoint. Shared32
+alone retains its earlier contract and stop above.

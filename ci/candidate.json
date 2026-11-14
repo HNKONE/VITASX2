@@ -1,6 +1,6 @@
 {
-  "version": "0.88.0",
-  "branch": "codex/gs-vram32-0.88.0",
+  "version": "0.89.0",
+  "branch": "codex/gs-upload-0.89.0",
   "publish": false,
-  "milestone": "Development: shared 4 MiB GS CT32/CT24/Z32 framebuffer/depth memory; unchanged SDK clears 640x224 and returns from init_scr before font-upload stop"
+  "milestone": "Development: shared-memory CT32/24 IMAGE uploads; unchanged PS2SDK renders Hello, World! into framebuffer and returns from scr_printf"
 }

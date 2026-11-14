@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.89.0 development — shared IMAGE uploads and original SDK text
+
+- Add explicit SharedUpload32, retaining old Lab64/Shared32 behavior. Support
+  bounded forward CT32/24 host-to-local transfers with latched BP/BW/PSM,
+  packed RGB24 partial pixels, retained alpha, final padding and physical wrap.
+- Reject unsupported source fields, formats, directions, crossing extents and
+  active reconfiguration. Preserve upload prefixes on cancel/soft reset and
+  deep-stage cursor/memory/counters for whole-DMA rollback.
+- Unchanged SDK builds and uploads Hello, World! through its real instructions,
+  returns from scr_printf at 134950 instructions, then parks in nanosleep's
+  WaitSema at 135384. No fake wakeup or display event is injected.
+- Independently verify every pixel in 94 source blocks against the pinned MSX
+  font and compare all 4 MiB of VRAM with the original spacing/clear/cursor
+  policy. Export a verified 640x224 framebuffer capture as a CI artifact.
+- Pass 102/102 Release and Debug ASan/UBSan tests, including 17 new upload
+  groups. Preserve all 150 earlier reports; all 182 canonical reports and both
+  binary captures agree between profiles.
+- Keep scanout, idle timer progress and Vita presentation for later work;
+  milestone publication remains disabled and no device test is requested.
+
 ## 0.88.0 development — shared 4 MiB framebuffer/depth memory
 
 - Add opt-in Shared32 storage for PSMCT32/24 and PSMZ32. Pack GS page/block/
