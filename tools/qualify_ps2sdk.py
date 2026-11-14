@@ -1168,3 +1168,25 @@ assert Path(str(exit_report)+'.vram.bin').read_bytes()==idle_memory
 provenance['sdk_exit']={'profile':'owned_root_terminal_lab','original_KExit_executed':True,'code':0,'SDK_source_modified':False,'host_PC_or_guest_patch':False,'synthetic_exception_or_break':False,'guest_return_not_executed':True,'full_VRAM_preserved':True,'native_BIOS_or_OSDSYS_shutdown':False,'device_enabled':False,'expected':spec['expected_sdk_exit'],'reference':spec['exit_reference']}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'sdk_exit_check':'original_root_KExit_0_and_owned_resource_retirement_verified','instructions':exited['instructions'],'status':exited['stop'],'exit_code':exited['process_exit']['code']},sort_keys=True))
+
+# Device-sized complete run must match the independently reconstructed SDK font
+# image above, including all 4 MiB, then the actual Vita scaling geometry.
+lifecycle=output/'sdk-lifecycle'
+run=subprocess.run([str(a.host.resolve().with_name('vitasx2_sdk_lifecycle_tests')),str(elf),str(lifecycle)],env=env,text=True,capture_output=True)
+print(run.stdout,end='')
+assert run.returncode==0,run.stdout+run.stderr
+assert Path(str(lifecycle)+'.vram.bin').read_bytes()==idle_memory
+assert Path(str(lifecycle)+'-display.ppm').read_bytes()==b'P6\n640 224\n255\n'+idle_rgb
+viewport=bytearray(bytes.fromhex('403020')*(960*544))
+for y in range(336):
+    for x in range(960):
+        source=(y*224//336*640+x*640//960)*3
+        target=((112+y)*960+x)*3
+        viewport[target:target+3]=idle_rgb[source:source+3]
+assert Path(str(lifecycle)+'-viewport.ppm').read_bytes()==b'P6\n960 544\n255\n'+viewport
+lifecycle_report=json.loads(Path(str(lifecycle)+'.json').read_text())
+assert lifecycle_report['success'] and lifecycle_report['instructions']==exited['instructions']
+assert lifecycle_report['exit_code']==0 and lifecycle_report['vram_hash']=='a0a1acbc'
+provenance['sdk_lifecycle']={'device_enabled':True,'guest_source_modified':False,'original_sleeps_completed':2,'final_display_verified':True,'full_VRAM_verified':True,'viewport_verified':True,'wall_clock_sleep_pacing':False,'physical_test':'pending'}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'sdk_lifecycle_check':'device_chunks_final_display_and_all_VRAM_verified'},sort_keys=True))

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.94.0 milestone — complete SDK lifecycle on Vita
+
+- Enable the explicit idle-event, descriptor and root process-exit policies
+  in the bundled Vita SDK demo. Run bounded 2048-attempt chunks, retain SELECT
+  cancellation and increase the total cap to 4,000,000 attempts.
+- Show the original second-message framebuffer after genuine KExit(0), with
+  completion diagnostics and a versioned log. Preserve the earlier ELF controls.
+- Add 16 lifecycle checks for device chunks, cancellation/reload, teardown/replay,
+  every scaled pixel, padded pitch and terminal stability: 111 CTests per profile.
+- Independently qualify all 4 MiB and the final viewport from original SDK
+  font bytes. Require Debug/Release agreement before ordinary-Git VPK publication.
+- Keep earlier explicit SDK profiles intact. This is an empty-ROM/HLE SDK lab,
+  without BIOS/game support or real-time pacing of guest sleep durations.
+
 ## 0.93.0 development — original SDK root process exit
 
 - Add an opt-in, nonreturning root KExit(4) policy and distinct Stop::Exited.

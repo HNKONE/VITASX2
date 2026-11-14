@@ -1,5 +1,8 @@
 # PS2SDK display milestone (0.90.0)
 
+Historical first-frame milestone. The current complete-process device test
+is [0.94.0 SDK lifecycle](SDK_LIFECYCLE_VITA.md).
+
 Physical test accepted on 2026-11-14: the supplied photo and log confirm
 SDK LAB PASS, SDK DISPLAY PASS, original text/cursor and VRAM b91cc705.
 See [accepted result](../builds/validation-0.90.0.md). No repeat test is
