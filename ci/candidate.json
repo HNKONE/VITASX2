@@ -1,6 +1,6 @@
 {
-  "version": "0.89.0",
-  "branch": "codex/gs-upload-0.89.0",
-  "publish": false,
-  "milestone": "Development: shared-memory CT32/24 IMAGE uploads; unchanged PS2SDK renders Hello, World! into framebuffer and returns from scr_printf"
+  "version": "0.90.0",
+  "branch": "codex/sdk-vita-0.90.0",
+  "publish": true,
+  "milestone": "Device milestone: bundled unchanged PS2SDK Hello World through generic SIF/IOP lab and shared GS display view on Vita"
 }

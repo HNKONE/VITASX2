@@ -2048,5 +2048,6 @@
     "scope": "WriteImage and WriteImage24 destination traversal and packed RGB byte stream; bounded forward host-to-local CT32/24 only",
     "ps2sdk_commit": "631461f08e9586d31972b9a88a4b1b11a93e1026",
     "scr_printf_blob": "413aae83fafb7815388feb4d3f6f1892baa7616f"
-  }
+  },
+  "bundled_image_sha256": "91d44a1226fa801cdd6364ac30ab8132b0e26a55194326543a2f45151d498142"
 }

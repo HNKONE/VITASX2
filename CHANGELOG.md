@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.90.0 milestone — original SDK framebuffer on Vita
+
+- Add a production queue-driven SDK session shared by host and Vita. Execute
+  the existing empty-ROM IOP peer and SIF callbacks without SDK PC/count gates.
+- Decode a bounded single DISPFB/DISPLAY view and render through a portable,
+  checked nearest RGB presenter. Preserve viewport padding and GS state.
+- Start the bundled original Hello World automatically on Vita; add R+LEFT
+  replay and keep LEFT/raw SQUARE paths. Log SDK/VRAM/display verdicts for the
+  physical test. The genuine nanosleep wait remains parked.
+- Build the original pinned SDK sample in CI, verify its loadable-image
+  fingerprint and source, require same-directory byte reproducibility, and
+  package exact ELF/source/license bytes. Include real SDK checks in VPK proof.
+- Pass 104/104 Release and Debug ASan/UBSan tests, 8 presenter groups and
+  19 session checks. Cross-check the actual display against the independently
+  constructed 0.89.0 frame and compare the full Vita viewport across profiles.
+- Enable normal Git milestone publication of the VPK and validation artifacts.
+  Physical Vita testing is requested; no successful device result is assumed.
+
 ## 0.89.0 development — shared IMAGE uploads and original SDK text
 
 - Add explicit SharedUpload32, retaining old Lab64/Shared32 behavior. Support
