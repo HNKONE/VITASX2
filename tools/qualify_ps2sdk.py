@@ -1028,3 +1028,56 @@ assert session['success'] and session['instructions']==113201 and session['uploa
 provenance['sdk_presentation']={'profile':'queue_driven_empty_rom_sdk_lab','executable_image_sha256':image_digest(elf),'session':session,'display_matches_independent_glyph_reference':True,'sdk_pc_checkpoints_in_runtime':False,'physical_vita_test':'pending'}
 (output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
 print(json.dumps({'sdk_presentation_check':'generic_runtime_and_display_match_full_reference','instructions':session['instructions'],'vram_hash':session['vram_hash']},sort_keys=True))
+
+# An opt-in clock profile advances selected timers while all EE threads wait.
+# This runs the same original ELF; no timestamp, PC or semaphore is patched.
+idle_report=output/'sdk-idle.json'
+idle_tool=a.host.resolve().with_name('vitasx2_sdk_idle_tests')
+idle_run=subprocess.run([str(idle_tool),str(elf),str(idle_report)],env=env,text=True,capture_output=True)
+print(idle_run.stdout,end='')
+assert idle_run.returncode==0,idle_run.stdout+idle_run.stderr
+idle=json.loads(idle_report.read_text())
+for key,value in spec['expected_sdk_idle'].items():
+    assert idle[key]==value,('idle',key,idle[key],value)
+assert int(idle['pc'],16)==symbols['InitTLB']+0x4c
+assert image_bytes(int(idle['pc'],16),4)==struct.pack('<I',0x40823000)
+assert idle['timers']['ee_cycles']==idle['instructions']+idle['idle_clock']['ee_cycles']
+park=json.loads(Path(str(idle_report)+'.park-before.json').read_text())
+event=json.loads(Path(str(idle_report)+'.first-event.json').read_text())
+assert park['instructions']==113201 and park['pc']==f"{symbols['WaitSema']+8:08x}"
+assert park['gs_vram']['hash']==session['vram_hash'] and park['threads']['current']==0
+assert park['idle_clock']['ee_cycles']==park['idle_clock']['advances']==0
+for key in ('instructions','pc','opcode','gpr','cp0','threads','semaphores','gs_vram','graphics','gs_upload','intc_dispatch'):
+    assert park[key]==event[key],('idle_jump_preserved',key)
+counter=park['timers']['counters'][2]
+distance=((counter['target']-counter['count'])%65536 or 65536)*512-park['timers']['ee_cycles']%512
+assert distance==31718863 and event['idle_clock']['ee_cycles']==distance
+assert event['timers']['ee_cycles']==park['timers']['ee_cycles']+distance
+assert event['intc']=={'status':'00000800','mask':'00000800'}
+assert event['timers']['irq_events']==1 and event['idle_clock']['advances']==1
+for n in (1,2):
+    wake=json.loads(Path(str(idle_report)+f'.wake{n}.json').read_text())
+    assert wake['threads']['wakes']==n and wake['threads']['current']==0
+    assert wake['threads']['records'][0]['state']==2 and wake['intc_dispatch']['active']
+    assert wake['bootstrap']['last_service']==0xffffffbd
+    assert int(wake['pc'],16)==symbols['iSignalSema']+8
+    assert wake['trace'][-1]['opcode']=='0000000c' and wake['trace'][-1]['counted']
+
+# scr_clear erases 80x40 cells before the second message. Reconstruct the full
+# 4 MiB memory and visible frame independently using the original font bytes.
+assert b'Hello Again, World!\n\0' in elf_data
+second=b'Hello Again, World!'
+idle_expected=bytearray(4*1024*1024)
+for x,y,ch in [(140+n*7,160,ch) for n,ch in enumerate(second)]+[(0,168,219)]:
+    for row in range(8):
+        for col in range(8):
+            color=0xffffff if font[ch*8+row]&(128>>col) else 0
+            struct.pack_into('<I',idle_expected,frame_offset(x+col,y+row),color)
+idle_memory=Path(str(idle_report)+'.vram.bin').read_bytes()
+assert idle_memory==idle_expected,'Complete post-sleep VRAM differs from original SDK second message'
+assert fnv(idle_memory)==idle['gs_vram']['hash']=='a0a1acbc'
+idle_rgb=b''.join(idle_expected[frame_offset(x,y):frame_offset(x,y)+3] for y in range(224) for x in range(640))
+assert Path(str(idle_report)+'.ppm').read_bytes()==b'P6\n640 224\n255\n'+idle_rgb
+provenance['sdk_idle']={'clock':'owned_timer_events_lab','source_modified':False,'guest_or_pc_patch':False,'host_signal_semaphore':False,'full_vram_verified':True,'second_message':second.decode(),'vram_sha256':hashlib.sha256(idle_memory).hexdigest(),'frame_rgb_sha256':hashlib.sha256(idle_rgb).hexdigest(),'expected':spec['expected_sdk_idle'],'device_enabled':False,'next_blocker':'InitTLB MTC0 Wired'}
+(output/'provenance.json').write_text(json.dumps(provenance,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'sdk_idle_check':'both_original_sleeps_and_complete_second_frame_verified','instructions':idle['instructions'],'idle_cycles':idle['idle_clock']['ee_cycles'],'next_blocker':'InitTLB MTC0 Wired'},sort_keys=True))

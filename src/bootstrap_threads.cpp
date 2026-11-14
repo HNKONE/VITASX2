@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vitasx2/bootstrap_kernel.hpp"
+#include "vitasx2/ee_timers.hpp"
 namespace vitasx2 {
 namespace {
 u32 canonical(u32 a){return Cpu::canonical_address(a);}
@@ -92,15 +93,42 @@ void BootstrapKernel::schedule(Cpu& c){
 }
 bool BootstrapKernel::resume_blocked_interrupt(Cpu& c){
     if(c.bootstrap().get()!=this||c.stop!=Stop::Blocked||!root_.active||current_thread_||depth_||interrupt_active_
-        ||c.exception_mode!=ExceptionMode::Stop||c.exception_count!=thread_epoch_||c.delay_slot
-        ||(c.cp0.status&0x10807u)!=0x10801u||c.intc_pending())return false;
+        ||c.exception_mode!=ExceptionMode::Stop||c.exception_count!=thread_epoch_||c.delay_slot)return false;
     bool waiting=false;
     for(const auto& t:threads_)if(t.id){
         if(t.state==ThreadState::Ready||t.state==ThreadState::Running)return false;
         waiting |= t.state==ThreadState::Waiting;
     }
-    if(!waiting||!interrupt_dmac(c,c.dmac_pending()))return false;
+    if(!waiting)return false;
+    if(c.intc_pending()){
+        const u32 pending=c.intc_status_&c.intc_mask_;
+        if(!idle_timers_||c.dmac_pending()||(pending&~0x1e00u)||(c.cp0.status&0x10407u)!=0x10401u)return false;
+        // interrupt() validates the single-source owned callback before ack.
+        c.stop=Stop::Running;if(!interrupt(c,0x400)){c.stop=Stop::Blocked;return false;}
+    }else if((c.cp0.status&0x10807u)!=0x10801u||!interrupt_dmac(c,c.dmac_pending()))return false;
     interrupt_idle_=true;c.stop=Stop::Running;return true;
+}
+bool BootstrapKernel::advance_idle(Cpu& c,u64 maximum,u64& advanced){
+    if(!maximum||!idle_timers_||c.bootstrap().get()!=this||c.stop!=Stop::Blocked||!root_.active||current_thread_||depth_||interrupt_active_
+        ||c.exception_mode!=ExceptionMode::Stop||c.exception_count!=thread_epoch_||c.delay_slot||!c.timers()
+        ||(c.cp0.status&0x10407u)!=0x10401u||c.intc_pending()||c.dmac_pending())return false;
+    bool waiting=false;for(const auto& t:threads_)if(t.id){
+        if(t.state==ThreadState::Ready||t.state==ThreadState::Running)return false;
+        waiting |= t.state==ThreadState::Waiting;
+    }
+    if(!waiting)return false;
+    u64 distance=0;const u32 next=c.timers()->next_irq(c.intc_mask_,distance);
+    if(!next||(next&(next-1)))return false;
+    bool owned=false;
+    if(next==(1u<<12))owned=intc12_handler_&&callback_address(intc12_handler_);
+    else for(const auto& h:intc_handlers_)if(h.id&&next==(1u<<h.cause)){
+        if(!callback_address(h.address))return false;
+        owned=true;
+    }
+    if(!owned)return false;
+    const u64 delta=distance<maximum?distance:maximum;
+    c.intc_status_|=c.timers()->advance(delta);c.intc_active_=c.intc_pending();
+    idle_cycles_+=delta;++idle_advances_;advanced=delta;return true;
 }
 unsigned BootstrapKernel::semaphore_waiters(u32 id) const {
     unsigned count=0;for(const auto& t:threads_)if(t.id&&t.state==ThreadState::Waiting&&t.wait_semaphore==id)++count;return count;

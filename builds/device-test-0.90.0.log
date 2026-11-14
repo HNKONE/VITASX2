@@ -1,0 +1,17 @@
+VITASX2 EE LAB 0.90.0 - PCSX2 integer/MMI/COP1 operations on ARMv7
+32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.
+PS2SDK display milestone
+
+Device model=00010000 reported FW=3.74 (03740000); FW may be spoofed
+Full regression suites are automated in CI; CROSS keeps optional on-device diagnostics.
+VITASX2 EE LAB 0.90.0 - PCSX2 integer/MMI/COP1 operations on ARMv7
+32 MiB RAM + 16 KiB scratchpad; CP0 subset; no full PS2 system yet.
+PS2SDK Hello World: original EE program, shared GS memory, empty-ROM IOP lab
+
+Running bundled SDK ELF. SELECT cancels.
+SDK instructions=113201 PC=001058b8 replies=5 uploads=94 DMA=189 qwords=2083 time=3852924 us
+SDK VRAM hash=b91cc705 expected=b91cc705; circuit=2 source=640x224 BP=0 BW=10
+SDK LAB PASS: original Hello World framebuffer
+SDK DISPLAY PASS: circuit2 640x224 -> viewport 960x336 at (0,112)
+SDK DISPLAY PASS - capture this screen and send test-0.90.0.log
+R+LEFT: repeat SDK  LEFT: original compiled ELF  START: exit

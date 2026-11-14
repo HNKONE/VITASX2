@@ -24,6 +24,28 @@ bool EeTimers::write(u32 a,unsigned bytes,u32 value){
     }else if(r==0)c.count=u16(value);else c.target=u16(value);
     ++writes_;return true;
 }
+u32 EeTimers::next_irq(u32 enabled,u64& distance) const {
+    u32 sources=0;u64 nearest=0;
+    for(unsigned i=0;i<counters_.size();++i){
+        const auto& c=counters_[i];const u32 bit=1u<<(9+i);
+        if(!(enabled&bit)||!(c.mode&0x80))continue;
+        const u32 target=c.target>c.count?c.target-c.count:0x10000u-c.count+c.target;
+        const u32 wrap=0x10000u-c.count;
+        u32 ticks=0;
+        if((c.mode&0x100)&&!(c.mode&0x400))ticks=target;
+        // ZRET at a nonzero target before wrap prevents later overflow,
+        // including while the compare IRQ itself is already latched.
+        if((c.mode&0x200)&&!(c.mode&0x800)&&(!(c.mode&0x40)||!c.target||wrap<=target))
+            if(!ticks||wrap<ticks)ticks=wrap;
+        if(!ticks)continue;
+        const u32 divisor=(c.mode&3)==0?2:(c.mode&3)==1?32:512;
+        const u64 delta=u64(ticks)*divisor-cycles_%divisor;
+        if(!sources||delta<nearest){sources=bit;nearest=delta;}
+        else if(delta==nearest)sources|=bit;
+    }
+    if(sources)distance=nearest;
+    return sources;
+}
 u32 EeTimers::advance(u64 delta){
     u32 irq=0;
     for(unsigned i=0;i<counters_.size();++i){

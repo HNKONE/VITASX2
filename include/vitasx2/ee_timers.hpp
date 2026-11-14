@@ -13,6 +13,9 @@ public:
     bool write(u32 address,unsigned bytes,u32 value);
     // O(4), including large deltas. Returns newly asserted INTC bits 9..12.
     u32 advance(u64 ee_cycles);
+    // Pure prediction: positive EE-cycle distance to first unlatched enabled
+    // IRQ, with ties preserved in the result. Zero leaves distance untouched.
+    u32 next_irq(u32 enabled_intc,u64& distance) const;
     const std::array<Counter,4>& counters() const {return counters_;}
     u64 cycles() const {return cycles_;}
     u64 reads() const {return reads_;}

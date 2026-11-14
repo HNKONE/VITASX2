@@ -2049,5 +2049,148 @@
     "ps2sdk_commit": "631461f08e9586d31972b9a88a4b1b11a93e1026",
     "scr_printf_blob": "413aae83fafb7815388feb4d3f6f1892baa7616f"
   },
-  "bundled_image_sha256": "91d44a1226fa801cdd6364ac30ab8132b0e26a55194326543a2f45151d498142"
+  "bundled_image_sha256": "91d44a1226fa801cdd6364ac30ab8132b0e26a55194326543a2f45151d498142",
+  "expected_sdk_idle": {
+    "stop": "unsupported_instruction",
+    "pc": "0010768c",
+    "opcode": "40823000",
+    "instructions": 2612428,
+    "cp0": {
+      "status": "00030c11",
+      "cause": "00000000",
+      "epc": "00000000",
+      "bad_vaddr": "00000000",
+      "events": 0,
+      "dispatched": false
+    },
+    "idle_clock": {
+      "profile": "owned_timer_events_lab",
+      "advances": 262,
+      "ee_cycles": 4423638035
+    },
+    "timers": {
+      "clock": "instruction_plus_idle_events_lab",
+      "ee_cycles": 4426250463,
+      "reads": 2252,
+      "writes": 671,
+      "irq_events": 264,
+      "counters": [
+        {
+          "index": 0,
+          "count": 0,
+          "mode": "00000000",
+          "target": 65535
+        },
+        {
+          "index": 1,
+          "count": 0,
+          "mode": "00000000",
+          "target": 65535
+        },
+        {
+          "index": 2,
+          "count": 0,
+          "mode": "00000000",
+          "target": 0
+        },
+        {
+          "index": 3,
+          "count": 0,
+          "mode": "00000000",
+          "target": 65535
+        }
+      ]
+    },
+    "intc_dispatch": {
+      "capacity": 32,
+      "updates": 2,
+      "mask_changes": 2,
+      "irqs": 263,
+      "irq_returns": 263,
+      "callback_calls": 263,
+      "callback_returns": 263,
+      "active": false,
+      "cause": "ffffffff",
+      "handlers": []
+    },
+    "threads": {
+      "capacity": 8,
+      "current": 1,
+      "switches": 4,
+      "blocks": 3,
+      "wakes": 2,
+      "blocked_stops": 262,
+      "records": [
+        {
+          "id": 1,
+          "state": 1,
+          "entry": "00100e80",
+          "stack_base": "01fdf000",
+          "stack_size": 131072,
+          "gp": "0012a270",
+          "initial_priority": 0,
+          "priority": 1,
+          "argument": "00000000",
+          "wait_semaphore": 0,
+          "runs": 4,
+          "blocks": 2,
+          "pc": "00107690",
+          "sp": "01ffecf0"
+        },
+        {
+          "id": 2,
+          "state": 4,
+          "entry": "00107260",
+          "stack_base": "00124b20",
+          "stack_size": 1024,
+          "gp": "0012a270",
+          "initial_priority": 0,
+          "priority": 0,
+          "argument": "00124710",
+          "wait_semaphore": 1,
+          "runs": 1,
+          "blocks": 1,
+          "pc": "001058b8",
+          "sp": "00124ed0"
+        }
+      ]
+    },
+    "graphics": {
+      "dma_transfers": 6789,
+      "dma_qwords": 74683,
+      "gif_packets": 3395,
+      "pixel_writes": 143360,
+      "color_hash": "38699dc5",
+      "depth_hash": "38699dc5"
+    },
+    "gs_vram": {
+      "profile": "shared_ct32_ct24_z32_lab",
+      "bytes": 4194304,
+      "hash": "a0a1acbc",
+      "frame": "00000000000a0000",
+      "zbuf": "000000000000008c",
+      "gif_qwords": 74683,
+      "gif_writes": 13590,
+      "depth_writes": 143360
+    },
+    "gs_upload": {
+      "profile": "host_to_shared_ct32_ct24_lab",
+      "active": false,
+      "bp": 0,
+      "bw": 10,
+      "psm": 0,
+      "remaining_pixels": 0,
+      "partial_bytes": 0,
+      "partial_rgb": 0,
+      "image_qwords": 54304,
+      "uploaded_pixels": 217216,
+      "uploads": 3394
+    }
+  },
+  "idle_clock_reference": {
+    "pcsx2_commit": "c83f7bd88f27f10f865942d2fc38cc7695f250c5",
+    "path": "pcsx2/Counters.cpp",
+    "blob": "6b66726ddaef6ef11e62607fcb2b975154764557",
+    "scope": "bounded ungated BUSCLK timer prediction; virtual lab cycles, no real-time pacing"
+  }
 }
