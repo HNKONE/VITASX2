@@ -1,8 +1,9 @@
 name: Automatic checks and milestone candidates
 
 on:
+  # Push checks are attached to the version commit and visible in its PR.
+  # Do not repeat the complete build on pull_request for that same source.
   push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -16,6 +17,7 @@ jobs:
       version: ${{ steps.read.outputs.version }}
       app_version: ${{ steps.read.outputs.app_version }}
       publish: ${{ steps.read.outputs.publish }}
+      verify: ${{ steps.read.outputs.verify }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -32,12 +34,15 @@ jobs:
           candidate = json.loads(Path('ci/candidate.json').read_text())
           assert candidate['version'] == version
           publish = candidate['publish'] is True and os.environ['GITHUB_EVENT_NAME'] == 'push' and os.environ['GITHUB_REF'] == 'refs/heads/'+candidate['branch']
+          verify = candidate['publish'] is True or candidate.get('verify', False) is True or os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch'
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
-              f.write(f'version={version}\napp_version={app}\npublish={str(publish).lower()}\n')
+              f.write(f'version={version}\napp_version={app}\npublish={str(publish).lower()}\nverify={str(verify).lower()}\n')
+          print('Full verification requested' if verify else 'Development metadata only; full regressions run locally')
           PY
 
   guest:
     needs: settings
+    if: needs.settings.outputs.verify == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

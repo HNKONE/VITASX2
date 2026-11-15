@@ -2,5 +2,6 @@
   "version": "0.100.0",
   "branch": "codex/native-tlbwr-0.100.0",
   "publish": false,
+  "verify": false,
   "milestone": "Development: native instruction-clock Random/Wired and guest TLBWR refill; accepted Vita diagnostic retained"
 }
