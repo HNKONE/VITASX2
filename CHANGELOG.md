@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.100.0 development — native instruction-clock Random/Wired and TLBWR
+
+- Add native Random reads, six-bit Wired writes with reset/bounds and
+  deterministic countdown over the eligible replacement range.
+- Execute canonical guest TLBWR without changing Index or staging words;
+  share indexed descriptor normalization with a separate random-write counter.
+- Advance only at native counted-instruction boundaries, including data faults
+  and terminal instructions; exclude failed fetches, IRQ-only entry and observers.
+  Give Wired reset priority and keep the flat/HLE execution loop separate.
+- Add 27 groups covering all Wired bounds, protected entries, real data/code
+  refill handlers and ERET retry, SPR, delay/annul slots and budget/timer equality.
+- Require tlb_random and at least 119 tests in future publication gates.
+- Retain the accepted 0.97 device diagnostic; intermediate publication stays
+  disabled. This is not EE pipeline/cycle accuracy or BIOS/game support.
+
 ## 0.99.0 development — native TLBR preserves scratchpad read/modify/write
 
 - Fix native TLBR to preserve EntryLo0.S and clear reserved EntryLo1 bit 31.

@@ -8,8 +8,33 @@ u32* EeTlb::selected(unsigned reg){
 }
 bool EeTlb::read(unsigned reg,u32& value){const auto p=selected(reg);if(!p)return false;value=*p;++reads_;return true;}
 bool EeTlb::write(unsigned reg,u32 value){const auto p=selected(reg);if(!p)return false;*p=value;++writes_;return true;}
+bool EeTlb::read_native(unsigned reg,u32& value){
+    if(reg!=1&&reg!=6)return read(reg,value);
+    const u32 wired=registers_.wired&63u;
+    if(wired>47||(reg==1&&(random_<wired||random_>47)))return false;
+    value=reg==1?random_:wired;++reads_;return true;
+}
+bool EeTlb::write_native(unsigned reg,u32 value){
+    if(reg==1)return false; // Random is read-only; do not guess a write effect.
+    if(reg!=6)return write(reg,value);
+    const u32 wired=value&63u;if(wired>47)return false;
+    registers_.wired=wired;random_=47;++wired_generation_;++writes_;return true;
+}
+void EeTlb::tick_native(){
+    const u32 wired=registers_.wired&63u;if(wired>47)return;
+    random_=random_<=wired||random_>47?47:random_-1;
+}
 bool EeTlb::write_indexed(){
-    const u32 index=registers_.index&63;if(index>=entries_.size())return false;
+    if(!write_slot(registers_.index&63u))return false;
+    ++indexed_writes_;return true;
+}
+bool EeTlb::write_random_native(){
+    const u32 wired=registers_.wired&63u;
+    if(wired>47||random_<wired||!write_slot(random_))return false;
+    ++random_writes_;return true;
+}
+bool EeTlb::write_slot(u32 index){
+    if(index>=entries_.size())return false;
     Entry entry{registers_.mask,registers_.hi,registers_.lo0,registers_.lo1,true};
     // R5900/PCSX2 descriptor cache-mode normalization. No host mapping occurs.
     const bool scratch=(entry.lo0&0x80000000u)!=0;
@@ -18,7 +43,7 @@ bool EeTlb::write_indexed(){
         if(scratch)*p=(*p&~0x38u)|0x18;
         else if(mode!=2&&mode!=3&&mode!=7)*p=(*p&~0x38u)|0x10;
     }
-    entries_[index]=entry;++indexed_writes_;return true;
+    entries_[index]=entry;return true;
 }
 bool EeTlb::read_indexed(){
     return read_indexed_profile(false);

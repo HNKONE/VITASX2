@@ -43,7 +43,7 @@ ERL vector-entry guard remains: level-2 exception delivery is not added.
 The lab counts fetched faulting data instructions, but not unfetched faults;
 its optional clock remains one virtual cycle per counted instruction.
 
-Native mode does not add caches, UCAB timing, SPR translation, Random/TLBWR,
+The historical 0.97 mode does not add caches, UCAB timing, SPR translation, Random/TLBWR,
 hardware hazards, a page-table walker, a BIOS kernel or an asynchronous bus.
 For aligned-down/merge diagnostics, the original effective address remains
 the recorded fault address. Public read/write/copy APIs are flat observers
@@ -106,6 +106,8 @@ The subsequent 0.98 development adds [native scratchpad data mapping](SCRATCHPAD
 the diagnostic and its canonical native proof remain unchanged.
 [0.99 fixes native TLBR scratchpad readback](NATIVE_TLBR.md), allowing guest
 permission updates without losing the scratchpad target.
+[0.100 adds native Random/Wired and TLBWR](TLB_RANDOM.md) in the existing
+one-virtual-cycle-per-counted-instruction model, with real guest refill/ERET.
 
 ## Primary references
 

@@ -1,0 +1,28 @@
+PASS TLB RANDOM 01 Fresh bank initializes native Random=47 and Wired=0
+PASS TLB RANDOM 02 All 48 Wired bounds follow three complete countdown/wrap periods
+PASS TLB RANDOM 03 Read-only Random and undefined Wired values reject atomically in bank API
+PASS TLB RANDOM 04 Wired masks to six bits and every accepted write resets Random
+PASS TLB RANDOM 05 TLBWR selects Random, preserves Index/staging and has its own write counter
+PASS TLB RANDOM 06 Random and indexed writes share PFN/SPR/cache descriptor normalization
+PASS TLB RANDOM 07 Repeated TLBWR covers each eligible slot and never changes any wired entry
+PASS TLB RANDOM 08 TLBWI can explicitly replace a wired slot
+PASS TLB RANDOM 09 Raw invalid Wired state rejects native reads/TLBWR without guessed replacement
+PASS TLB RANDOM 10 MFC0 samples Random before its cycle and preserves the upper GPR half
+PASS TLB RANDOM 11 Guest Wired reset wins over its own instruction cycle
+PASS TLB RANDOM 12 Wired=47 keeps the single eligible Random slot stable
+PASS TLB RANDOM 13 Guest Random write is Unsupported but its counted instruction still ticks
+PASS TLB RANDOM 14 Guest invalid Wired write preserves control state except normal instruction time
+PASS TLB RANDOM 15 Guest TLBWR ignores invalid Index and translates actual CPU data accesses
+PASS TLB RANDOM 16 Guest random insertion maps the complete SPR window without a physical PFN alias
+PASS TLB RANDOM 17 Delay-slot TLBWR runs once while an annulled slot consumes no replacement or cycle
+PASS TLB RANDOM 18 Real guest refill handler uses TLBWR and ERET to retry an unmapped load
+PASS TLB RANDOM 19 Instruction-fetch refill does not tick before the first fetched handler instruction
+PASS TLB RANDOM 20 Delay-slot refill preserves EPC/BD and replays branch/load after random insertion
+PASS TLB RANDOM 21 Unfetched faults, instruction observation and zero budgets do not tick
+PASS TLB RANDOM 22 IRQ-only boundary leaves Random unchanged; the next fetched instruction ticks
+PASS TLB RANDOM 23 Noncanonical TLBWR is Unsupported without a random descriptor write
+PASS TLB RANDOM 24 COP0 unusable precedes random replacement in user mode
+PASS TLB RANDOM 25 Flat profile retains raw Wired, Unsupported TLBWR and no native clock effects
+PASS TLB RANDOM 26 Random replacement is invariant across budgets, step/run and optional timers
+PASS TLB RANDOM 27 Reset detaches without changing external bank; new/copy clock states are independent
+TLB RANDOM 27/27 PASS

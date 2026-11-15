@@ -178,6 +178,7 @@ private:
     bool take_interrupt();
     // Decode one instruction; false also asks run() to recheck the raw line.
     bool execute_instruction();
+    bool execute_native_instruction();
     bool instruction_in_delay_ = false;
     // Cached raw line uses existing padding before ram_; Status is checked live.
     bool intc_active_ = false;
