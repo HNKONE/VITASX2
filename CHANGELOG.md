@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.98.0 development — native EE scratchpad data mapping
+
+- Accept the 0.97.0 Vita photograph and exact device log; preserve CI receipt.
+- Add native SPR tag decoding (aligned virtual EntryHi), fixed 16 KiB offsets, ASID/Global
+  qualification and V/D faults. Keep physical addresses distinct from SPR targets.
+- Reject undefined SPR layouts, overlapping mappings and unqualified SPR fetch.
+- Retain the older descriptor/probe inspection contracts and SDK flat profile.
+- Require scratchpad CPU regression tests, including guest TLBWI, Modified repair
+  and ERET retry, all memory families and exact window boundaries.
+- Disable candidate VPK publication for this intermediate development version.
+
 ## 0.97.0 milestone — native EE MMU instruction execution on Vita
 
 - Add explicit CPU MMU execution, separate from host/DMA/HLE flat APIs.

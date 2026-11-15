@@ -1,6 +1,6 @@
 {
-  "version": "0.97.0",
-  "branch": "codex/ee-mmu-0.97.0",
-  "publish": true,
-  "milestone": "Native EE MMU on Vita: translated data/code, guest TLBWI and four hardware-style faults handled with guest ERET; no HLE in this diagnostic"
+  "version": "0.98.0",
+  "branch": "codex/scratchpad-mmu-0.98.0",
+  "publish": false,
+  "milestone": "Development: native EE scratchpad data translation; accepted 0.97 Vita diagnostic retained, no new device test"
 }

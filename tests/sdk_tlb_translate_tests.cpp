@@ -54,6 +54,14 @@ int main(int argc,char** argv){
     check("3024 address/access/ASID queries match independent range/PFN division",exact&&queries==3024&&mapped&&invalid&&miss&&unsupported);
     check("Every query is read-only, including staging fields and all counters",stable&&state(*source)==original);
     check("Original VRAM, display uploads and IOP progress remain exact",session.graphics().gs()->local_memory()->checksum()==0xa0a1acbc&&session.graphics().gs()->vram_uploads()==3394&&session.replies()==5&&session.graphics().kernel()->thread_wakes()==2);
+    bool native_spr=true;const auto& spr=source->entries()[0];
+    native_spr &= spr.hi==0x70000000&&spr.mask==0&&spr.lo0==0x8000001f&&spr.lo1==0x1f;
+    for(u32 offset:{0u,4095u,4096u,8192u,12288u,16383u})for(A access:{A::Read,A::Write}){
+        const auto r=source->translate_native(0x70000000+offset,access);
+        native_spr &= r.status==S::Mapped&&r.target==EeTlb::Target::Scratchpad&&!r.physical&&r.scratch_offset==offset&&r.contiguous_bytes==16384-offset;
+    }
+    native_spr &= source->translate_native(0x70004000,A::Read).status==S::Miss;
+    check("Actual SDK SPR descriptor resolves its complete native 16 KiB window",native_spr&&state(*source)==original);
     session.run(2048,error);check("Resolution never reactivates the exited original process",error.empty()&&cpu.stop==Stop::Exited&&cpu.instructions==2614043&&state(*source)==original);
     check("Reload replaces the descriptor bank without stale resolver state",session.load_file(argv[1],error)&&cpu.tlb()!=source&&!cpu.tlb()->indexed_writes()&&!cpu.tlb()->probes());
     std::printf("SDK TLB TRANSLATE %u/%u %s (%llu queries: %u mapped, %u invalid, %u miss, %u unsupported, %u multiple, %u modified)\n",passed,total,passed==total?"PASS":"FAIL",(unsigned long long)queries,mapped,invalid,miss,unsupported,multiple,modified);return passed==total?0:1;
