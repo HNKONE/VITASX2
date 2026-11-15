@@ -104,6 +104,8 @@ No repeat of the 0.97 diagnostic is required.
 
 The subsequent 0.98 development adds [native scratchpad data mapping](SCRATCHPAD_MMU.md);
 the diagnostic and its canonical native proof remain unchanged.
+[0.99 fixes native TLBR scratchpad readback](NATIVE_TLBR.md), allowing guest
+permission updates without losing the scratchpad target.
 
 ## Primary references
 

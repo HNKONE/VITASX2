@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.99.0 development — native TLBR preserves scratchpad read/modify/write
+
+- Fix native TLBR to preserve EntryLo0.S and clear reserved EntryLo1 bit 31.
+  Guest permission updates followed by TLBWI now retain the scratchpad target.
+- Keep the historical descriptor/SDK HLE readback masks as a separate profile.
+- Add regression evidence: old native code fails 9 of 16 groups; fixed code
+  passes all 16, including real guest TLBP/TLBR/TLBWI and fault/ERET retry.
+- Cover all 48 slots, seven normal page sizes, Global reconstruction, reserved
+  bits, GPR sign extension, invalid indices, delay/annul slots and run budgets.
+- Verify native readback/writeback on a copy of the real SDK SPR descriptor.
+- Require native_tlb in full CI and future publication gates; retain the
+  accepted 0.97 device lab and disable intermediate VPK publication.
+
 ## 0.98.0 development — native EE scratchpad data mapping
 
 - Accept the 0.97.0 Vita photograph and exact device log; preserve CI receipt.

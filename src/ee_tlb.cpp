@@ -21,12 +21,20 @@ bool EeTlb::write_indexed(){
     entries_[index]=entry;++indexed_writes_;return true;
 }
 bool EeTlb::read_indexed(){
+    return read_indexed_profile(false);
+}
+bool EeTlb::read_indexed_native(){
+    return read_indexed_profile(true);
+}
+bool EeTlb::read_indexed_profile(bool native){
     const u32 index=registers_.index&63;if(index>=entries_.size())return false;
     const auto& e=entries_[index];const u32 global=e.lo0&e.lo1&1;
     registers_.mask=e.mask&0x01ffe000u;
     registers_.hi=e.hi&~(registers_.mask|0x1f00u);
-    registers_.lo0=(e.lo0&0x03fffffeu)|global;
-    registers_.lo1=(e.lo1&0x83fffffeu)|global;
+    // EE Core register layout: S is bit 31 of EntryLo0 only. Dropping it
+    // turns a guest TLBR -> permission update -> TLBWI into a RAM mapping.
+    registers_.lo0=(e.lo0&(native?0x83fffffeu:0x03fffffeu))|global;
+    registers_.lo1=(e.lo1&(native?0x03fffffeu:0x83fffffeu))|global;
     ++indexed_reads_;return true;
 }
 bool EeTlb::matches(const Entry& e,u32 hi){

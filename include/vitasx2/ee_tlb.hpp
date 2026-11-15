@@ -23,6 +23,9 @@ public:
     bool write(unsigned reg,u32 value);
     bool write_indexed();
     bool read_indexed();
+    // Native CPU readback preserves EntryLo0.S. The historical descriptor
+    // lab keeps its pinned PCSX2 masks through read_indexed().
+    bool read_indexed_native();
     void probe();
     // Read-only page resolver; caller owns segment rules, bus dispatch and
     // architectural exceptions. No address is usable unless status is Mapped.
@@ -40,6 +43,7 @@ public:
     u64 indexed_writes() const {return indexed_writes_;}
     u64 probes() const {return probes_;}
 private:
+    bool read_indexed_profile(bool native);
     Translation resolve(u32 address,Access access,bool native) const;
     static bool matches(const Entry& entry,u32 hi);
     u32* selected(unsigned reg);

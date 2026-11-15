@@ -62,6 +62,11 @@ int main(int argc,char** argv){
     }
     native_spr &= source->translate_native(0x70004000,A::Read).status==S::Miss;
     check("Actual SDK SPR descriptor resolves its complete native 16 KiB window",native_spr&&state(*source)==original);
+    EeTlb native=*source;native.write(0,0);
+    bool native_roundtrip=native.read_indexed_native()&&native.registers().lo0==0x8000001f&&native.registers().lo1==0x1f;
+    native_roundtrip &= native.write_indexed();
+    const auto after_read=native.translate_native(0x70003fff,A::Write);
+    check("Native TLBR/TLBWI preserves the actual SDK SPR entry on an independent bank",native_roundtrip&&after_read.status==S::Mapped&&after_read.target==EeTlb::Target::Scratchpad&&after_read.scratch_offset==16383&&after_read.contiguous_bytes==1&&state(*source)==original);
     session.run(2048,error);check("Resolution never reactivates the exited original process",error.empty()&&cpu.stop==Stop::Exited&&cpu.instructions==2614043&&state(*source)==original);
     check("Reload replaces the descriptor bank without stale resolver state",session.load_file(argv[1],error)&&cpu.tlb()!=source&&!cpu.tlb()->indexed_writes()&&!cpu.tlb()->probes());
     std::printf("SDK TLB TRANSLATE %u/%u %s (%llu queries: %u mapped, %u invalid, %u miss, %u unsupported, %u multiple, %u modified)\n",passed,total,passed==total?"PASS":"FAIL",(unsigned long long)queries,mapped,invalid,miss,unsupported,multiple,modified);return passed==total?0:1;
