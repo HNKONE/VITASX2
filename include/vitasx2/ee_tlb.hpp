@@ -3,7 +3,7 @@
 #include "vitasx2/ee.hpp"
 #include <array>
 namespace vitasx2 {
-// Explicit descriptor/probe lab. No bus translation, refill, Random or TLBWR.
+// Explicit descriptor bank and native CPU control profile.
 class EeTlb {
 public:
     struct Entry {u32 mask=0,hi=0,lo0=0,lo1=0;bool written=false;};
@@ -21,6 +21,14 @@ public:
     };
     bool read(unsigned reg,u32& value);
     bool write(unsigned reg,u32 value);
+    bool read_native(unsigned reg,u32& value);
+    bool write_native(unsigned reg,u32 value);
+    bool write_random_native();
+    // One virtual executed-instruction cycle, independent of host timers.
+    void tick_native();
+    u32 random_native() const {return random_;}
+    u64 wired_generation() const {return wired_generation_;}
+    u64 random_writes() const {return random_writes_;}
     bool write_indexed();
     bool read_indexed();
     // Native CPU readback preserves EntryLo0.S. The historical descriptor
@@ -43,6 +51,7 @@ public:
     u64 indexed_writes() const {return indexed_writes_;}
     u64 probes() const {return probes_;}
 private:
+    bool write_slot(u32 index);
     bool read_indexed_profile(bool native);
     Translation resolve(u32 address,Access access,bool native) const;
     static bool matches(const Entry& entry,u32 hi);
@@ -50,5 +59,7 @@ private:
     Registers registers_{};
     std::array<Entry,48> entries_{};
     u64 reads_=0,writes_=0,indexed_reads_=0,indexed_writes_=0,probes_=0;
+    u32 random_=47;
+    u64 wired_generation_=0,random_writes_=0;
 };
 } // namespace vitasx2

@@ -326,6 +326,10 @@ bool Cpu::cop0_instruction(u32 at) {
         raise(11,at);return stop==Stop::Running;
     }
     const unsigned rs = (code >> 21) & 31, rt = (code >> 16) & 31, rd = (code >> 11) & 31;
+    if(code==0x42000006u){
+        if(!native_mmu_||!tlb_||!tlb_->write_random_native()){fail(Stop::Unsupported,at);return false;}
+        return true;
+    }
     if(code==0x42000008u){
         if(!tlb_){fail(Stop::Unsupported,at);return false;}
         tlb_->probe();return true;
@@ -364,7 +368,7 @@ bool Cpu::cop0_instruction(u32 at) {
         case 15: value = 0x00002e20; break; // R5900 PRId.
         case 16: value = cp0_config_; break;
         case 30: value = cp0.error_epc; break;
-        default: if(!tlb_||!tlb_->read(rd,value)){fail(Stop::Unsupported, at);return false;}break;
+        default: if(!tlb_||!(native_mmu_?tlb_->read_native(rd,value):tlb_->read(rd,value))){fail(Stop::Unsupported, at);return false;}break;
         }
         if (rt) GPR.r[rt].UD[0] = u64(s64(s32(value)));
     } else {
@@ -375,7 +379,7 @@ bool Cpu::cop0_instruction(u32 at) {
         case 14: cp0.epc = value; break;
         case 16: cp0_config_ = (value & ~u32(0xfc0)) | 0x440; break;
         case 30: cp0.error_epc = value; break;
-        default: if(!tlb_||!tlb_->write(rd,value)){fail(Stop::Unsupported, at);return false;}break;
+        default: if(!tlb_||!(native_mmu_?tlb_->write_native(rd,value):tlb_->write(rd,value))){fail(Stop::Unsupported, at);return false;}break;
         }
     }
     return true;
@@ -720,7 +724,7 @@ bool Cpu::step() {
     if (stop != Stop::Running) return false;
     if ((intc_active_ || dmac_pending()) && take_interrupt()) return stop == Stop::Running;
     const u64 before=instructions;
-    execute_instruction();
+    if(native_mmu_)execute_native_instruction();else execute_instruction();
     if(timers_&&instructions!=before){
         // Deterministic lab clock: one EE cycle per counted instruction.
         // No cycle is added for an unfetched fault or an IRQ-only boundary.
@@ -929,6 +933,16 @@ bool Cpu::step() {
     return stop == Stop::Running;
 }
 
+bool Cpu::execute_native_instruction(){
+    // Native-only instruction clock. Both step() and the native fast loop
+    // use this boundary; flat/HLE execution keeps its existing inner loop.
+    const auto bank=tlb_;const u64 before=instructions;
+    const u64 generation=bank?bank->wired_generation():0;
+    const bool again=execute_instruction();
+    if(bank&&instructions!=before&&bank->wired_generation()==generation)bank->tick_native();
+    return again; // No tick for an unfetched fault; Wired reset has priority.
+}
+
 Stop Cpu::run(u64 budget) {
     if (stop == Stop::Budget) stop = Stop::Running;
     if(budget&&stop==Stop::Blocked){if(!step())return stop;--budget;}
@@ -938,6 +952,13 @@ Stop Cpu::run(u64 budget) {
             --budget;
         } else {
             bool again;
+            if(native_mmu_){
+                do {
+                    again=execute_native_instruction();
+                    --budget;
+                } while(budget&&again);
+                continue;
+            }
             do {
                 again = execute_instruction();
                 --budget;
