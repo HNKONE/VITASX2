@@ -93,10 +93,17 @@ alongside every earlier test, complete independent SDK/VRAM/viewport proof,
 package CRC/SFO/ELF bytes and the branch-head lease before writing builds.
 
 Install builds/VITASX2-0.97.0.vpk and launch. Expect NATIVE MMU PASS and the
-values above. Send one photo and ux0:data/VITASX2/test-0.97.0.log. CROSS full
+values above. The original test requested a photo and test-0.97.0.log. CROSS full
 diagnostics are optional. R+RIGHT repeats this lab; R+LEFT starts the previous
 SDK HLE example; LEFT starts the compiled color ELF; START exits. No BIOS,
-external ELF or extra plugin is required. Physical verification is pending.
+external ELF or extra plugin is required. Physical verification was accepted
+on 2026-11-15: all displayed values and CP0 state match the supplied
+[device log](../builds/device-test-0.97.0.log), including 113 instructions,
+four faults, four TLBWI and XOR=365cfa98 (4432 us on the reported device).
+No repeat of the 0.97 diagnostic is required.
+
+The subsequent 0.98 development adds [native scratchpad data mapping](SCRATCHPAD_MMU.md);
+the diagnostic and its canonical native proof remain unchanged.
 
 ## Primary references
 

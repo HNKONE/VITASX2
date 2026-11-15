@@ -34,11 +34,13 @@ builds = root/'builds'
 for profile, folder in [('Debug',a.debug),('Release',a.release)]:
     checks = json.loads((folder/'checks.json').read_text())
     assert checks['success'] is True and checks['compiled_guest_integration'] is True
-    assert checks['configured'] == checks['executed'] and checks['executed'] >= 116
+    assert checks['configured'] == checks['executed'] and checks['executed'] >= 117
     for source,target in [('checks.json','host-checks-'+profile+'-'+version+'.json'),('ctest-results.txt','host-ctest-'+profile+'-'+version+'.txt')]:
         shutil.copyfile(folder/source, builds/target)
     cases = ET.parse(folder/'checks.xml').getroot().findall('.//testcase')
-    text = '\n'.join(''.join(case.itertext()) for case in cases if case.attrib['name'] in ('ee_mmu','compiled_homebrew','graphics_elf_file_io','sdk_present','sdk_lifecycle','sdk_exit'))
+    scratch = [case for case in cases if case.attrib['name'] == 'scratchpad_mmu']
+    assert len(scratch) == 1 and scratch[0].find('failure') is None and scratch[0].find('skipped') is None
+    text = '\n'.join(''.join(case.itertext()) for case in cases if case.attrib['name'] in ('scratchpad_mmu','ee_mmu','compiled_homebrew','graphics_elf_file_io','sdk_present','sdk_lifecycle','sdk_exit'))
     (builds/('host-homebrew-'+profile+'-'+version+'.txt')).write_text(text+'\n')
 # Require the same native guest proof from each complete CTest XML artifact.
 def native_record(folder):

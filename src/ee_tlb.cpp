@@ -49,18 +49,46 @@ void EeTlb::probe(){
     ++probes_;
 }
 EeTlb::Translation EeTlb::translate(u32 address,Access access) const {
+    return resolve(address,access,false);
+}
+EeTlb::Translation EeTlb::translate_native(u32 address,Access access) const {
+    return resolve(address,access,true);
+}
+EeTlb::Translation EeTlb::resolve(u32 address,Access access,bool native) const {
     Translation result;
     if(access!=Access::Read&&access!=Access::Write&&access!=Access::Fetch){
         result.status=TranslationStatus::Unsupported;return result;
     }
     const u32 hi=(address&0xffffe000u)|(registers_.hi&0xffu);
-    for(unsigned i=0;i<entries_.size();++i)if(matches(entries_[i],hi)){
+    for(unsigned i=0;i<entries_.size();++i){
+        const auto& e=entries_[i];
+        // SPR uses one aligned 16 KiB window (PS2SDK kernelTLB[0]
+        // and PCSX2 tlbs::VPN2). The low fourteen bits index its array.
+        const bool spr=native&&(e.lo0&0x80000000u);
+        const bool hit=spr?(((e.hi^address)&0xffffc000u)==0&&
+            ((e.lo0&e.lo1&1u)||((e.hi^hi)&0xffu)==0)):matches(e,hi);
+        if(!hit)continue;
         if(result.slot!=0xffffffffu){result.status=TranslationStatus::MultipleMatch;return result;}
         result.slot=i;
     }
     if(result.slot==0xffffffffu)return result;
     const auto& entry=entries_[result.slot];
     const u32 mask=entry.mask&0x01ffe000u;
+    if(native&&(entry.lo0&0x80000000u)){
+        // EE Core manual 5.2.5 / 6.4.3: mask=0, equal V/D in both
+        // halves; PFN/cache fields ignored. Undefined layouts and instruction
+        // fetch remain explicit Unsupported until independently qualified.
+        if(mask||(entry.hi&0x2000u)||((entry.lo0^entry.lo1)&6u)||
+           ((entry.lo0&6u)==4u)||access==Access::Fetch){
+            result.status=TranslationStatus::Unsupported;return result;
+        }
+        result.page_size=0x4000;result.cache_mode=2;
+        if(!(entry.lo0&2)){result.status=TranslationStatus::Invalid;return result;}
+        if(access==Access::Write&&!(entry.lo0&4)){result.status=TranslationStatus::Modified;return result;}
+        result.target=Target::Scratchpad;result.scratch_offset=address&0x3fffu;
+        result.contiguous_bytes=0x4000-result.scratch_offset;
+        result.status=TranslationStatus::Mapped;return result;
+    }
     switch(mask){
     case 0:case 0x6000:case 0x1e000:case 0x7e000:
     case 0x1fe000:case 0x7fe000:case 0x1ffe000:break;

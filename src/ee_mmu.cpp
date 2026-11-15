@@ -21,15 +21,21 @@ bool Cpu::resolve_guest(u32 address,unsigned bytes,bool store,bool fetch,u32& bu
     if(address>=0x80000000u&&address<0xc0000000u)bus=address&0x1fffffffu;
     else if(address<0x80000000u&&(cp0.status&status_erl))bus=address;
     else {
-        const auto result=tlb_->translate(address,fetch?EeTlb::Access::Fetch:store?EeTlb::Access::Write:EeTlb::Access::Read);
+        const auto result=tlb_->translate_native(address,fetch?EeTlb::Access::Fetch:store?EeTlb::Access::Write:EeTlb::Access::Read);
         switch(result.status){
         case EeTlb::TranslationStatus::Mapped:
             if(bytes>result.contiguous_bytes)return false;
+            if(result.target==EeTlb::Target::Scratchpad){
+                // Only an explicit SPR result may enter the host scratch view.
+                // Ordinary physical PFNs still pass the isolation check below.
+                if(fetch||result.scratch_offset>=scratch_size||bytes>scratch_size-result.scratch_offset)return false;
+                bus=scratch_base+result.scratch_offset;return true;
+            }
             bus=result.physical;break;
         case EeTlb::TranslationStatus::Miss:fault={store?3u:2u,true};return false;
         case EeTlb::TranslationStatus::Invalid:fault.code=store?3:2;return false;
         case EeTlb::TranslationStatus::Modified:fault.code=1;return false;
-        default:return false; // Ambiguous/illegal/SPR entries stay explicit Unsupported.
+        default:return false; // Ambiguous/illegal/unqualified accesses are Unsupported.
         }
     }
     // Existing flat helpers recognize virtual SDK aliases above 0x20000000.
