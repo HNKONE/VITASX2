@@ -35,8 +35,10 @@ the original effective VA, EPC/BD and common/refill vector rules.
 
 Raw descriptor storage retains its established PCSX2 cache normalization,
 including C=3 for stored SPR words; native SPR resolution ignores those C
-fields and exposes the effective uncached attribute. TLBR and TLBP are still
-the prior descriptor lab, not a claim of a complete hardware MMU. Cache
+fields and exposes the effective uncached attribute. In 0.98, TLBR and TLBP still use the prior descriptor lab.
+[0.99 adds native TLBR readback](NATIVE_TLBR.md) with EntryLo0.S preserved;
+the historical flat APIs keep their earlier masks. This is not a complete
+hardware MMU. Cache
 coherency, SPR instruction fetching, DMA arbitration, TLBWR/Random, timing,
 level-2 faults and BIOS/game compatibility remain outside this increment.
 

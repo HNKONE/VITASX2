@@ -1,0 +1,17 @@
+FAIL NATIVE TLBR 01 Guest probe/read/Dirty update/write preserves SPR and directs SW/LW to scratch
+FAIL NATIVE TLBR 02 Native readback puts S in EntryLo0 and clears reserved EntryLo1 S
+FAIL NATIVE TLBR 03 All 48 slots mask reserved fields, reconstruct Global and preserve GPR high halves
+PASS NATIVE TLBR 04 Read/write round trips preserve all seven ordinary page sizes and both Global combinations
+FAIL NATIVE TLBR 05 SPR read/write round trips retain Invalid, clean and dirty mappings over the full window
+FAIL NATIVE TLBR 06 Reserved S in EntryLo1 cannot manufacture scratchpad on native readback
+PASS NATIVE TLBR 07 Invalid indices stop before mutating staging words, entries or counters
+PASS NATIVE TLBR 08 Unwritten slots are deterministic and readback does not mark a descriptor written
+FAIL NATIVE TLBR 09 Native TLBR executes normally in a branch delay slot
+PASS NATIVE TLBR 10 Annulled likely-branch TLBR has no bank or counter effect
+FAIL NATIVE TLBR 11 Guest Modified handler probes/reads/updates the real entry and ERET retries SW
+FAIL NATIVE TLBR 12 Delay-slot Modified repair preserves branch EPC/BD and retries the branch/store
+PASS NATIVE TLBR 13 Flat descriptor lab retains its old masks independently of native mode
+PASS NATIVE TLBR 14 Detached native bank remains Unsupported without a fabricated fault
+PASS NATIVE TLBR 15 Noncanonical TLBR encoding stops without descriptor effects
+FAIL NATIVE TLBR 16 Guest read/modify/write sequence is invariant across instruction budgets
+NATIVE TLBR 7/16 FAIL

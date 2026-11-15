@@ -1,6 +1,6 @@
 {
-  "version": "0.98.0",
-  "branch": "codex/scratchpad-mmu-0.98.0",
+  "version": "0.99.0",
+  "branch": "codex/native-tlbr-0.99.0",
   "publish": false,
-  "milestone": "Development: native EE scratchpad data translation; accepted 0.97 Vita diagnostic retained, no new device test"
+  "milestone": "Development: preserve native EntryLo0.S across guest TLBR permission updates and TLBWI; accepted Vita diagnostic retained"
 }
